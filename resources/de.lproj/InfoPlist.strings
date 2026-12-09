@@ -1,0 +1,5 @@
+/* macOS permission prompts, in German. */
+"NSCameraUsageDescription" = "Midulive nutzt die Kamera als Videoquelle für deine Streams und Aufnahmen.";
+"NSMicrophoneUsageDescription" = "Midulive nutzt das Mikrofon als Audioquelle für deine Streams und Aufnahmen.";
+"NSScreenCaptureUsageDescription" = "Midulive nimmt die Bildschirme und Fenster auf, die du als Quellen hinzufügst.";
+"NSAudioCaptureUsageDescription" = "Midulive nimmt das Systemaudio auf, um es in deine Streams einzubinden.";

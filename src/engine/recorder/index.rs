@@ -108,6 +108,9 @@ impl<'a> Boxes<'a> {
                     "MP4 index too large",
                     "Index MP4 trop volumineux",
                     "Índice MP4 grande demais",
+                    "Индекс MP4 слишком большой",
+                    "MP4-Index zu groß",
+                    "MP4 のインデックスが大きすぎます",
                 ),
             ));
         }

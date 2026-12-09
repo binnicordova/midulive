@@ -92,6 +92,9 @@ impl YouTube {
                     "YouTube Client ID missing",
                     "Client ID YouTube manquant",
                     "falta o Client ID do YouTube",
+                    "Нет Client ID для YouTube",
+                    "YouTube-Client-ID fehlt",
+                    "YouTube の Client ID がありません",
                 )
                 .into(),
             );
@@ -205,6 +208,9 @@ impl YouTube {
                     "YouTube Client ID missing.",
                     "Client ID YouTube manquant.",
                     "Falta o Client ID do YouTube.",
+                    "Нет Client ID для YouTube.",
+                    "YouTube-Client-ID fehlt.",
+                    "YouTube の Client ID がありません。",
                 )
                 .into(),
             );
@@ -327,14 +333,20 @@ impl YouTube {
                 "Conectado como {name}. El chat aparecerá al empezar el directo.",
                 "Connected as {name}. The chat will appear when the stream starts.",
                 "Connecté en tant que {name}. Le chat apparaîtra au début du live.",
-                "Conectado como {name}. O chat vai aparecer quando a transmissão começar."
+                "Conectado como {name}. O chat vai aparecer quando a transmissão começar.",
+                "Подключено как {name}. Чат появится, когда начнётся трансляция.",
+                "Verbunden als {name}. Der Chat erscheint, sobald der Stream startet.",
+                "{name} として接続しました。配信が始まるとチャットが表示されます。",
             ))
         } else {
             Notification::warning(trf!(
                 "Conectado como {name}, pero no se pudo leer la clave de emisión.",
                 "Connected as {name}, but the stream key couldn't be read.",
                 "Connecté en tant que {name}, mais la clé de flux n’a pas pu être lue.",
-                "Conectado como {name}, mas não foi possível ler a chave de transmissão."
+                "Conectado como {name}, mas não foi possível ler a chave de transmissão.",
+                "Подключено как {name}, но прочитать ключ трансляции не удалось.",
+                "Verbunden als {name}, aber der Stream-Schlüssel konnte nicht gelesen werden.",
+                "{name} として接続しましたが、ストリームキーを読み取れませんでした。",
             ))
         };
         self.toast(notification.title("YouTube"), cx);
@@ -525,6 +537,9 @@ impl YouTube {
                                 "YouTube: couldn't queue the message",
                                 "YouTube : impossible de mettre le message en file d’attente",
                                 "YouTube: não foi possível enfileirar a mensagem",
+                                "YouTube: не удалось поставить сообщение в очередь",
+                                "YouTube: Nachricht konnte nicht eingereiht werden",
+                                "YouTube: メッセージをキューに入れられませんでした",
                             )
                             .into(),
                         ),
@@ -541,6 +556,9 @@ impl YouTube {
                             "YouTube: there's no active live stream with chat",
                             "YouTube : aucun live actif avec chat",
                             "YouTube: não há nenhuma transmissão ao vivo ativa com chat",
+                            "YouTube: нет активной трансляции с чатом",
+                            "YouTube: Es gibt keinen aktiven Livestream mit Chat",
+                            "YouTube: チャット付きの配信がありません",
                         )
                         .into(),
                     ),
@@ -650,7 +668,15 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                     .outline()
                     .small()
                     .icon(lucide("external-link"))
-                    .label(tr("Abrir Google Cloud", "Open Google Cloud", "Ouvrir Google Cloud", "Abrir o Google Cloud"))
+                    .label(tr(
+                        "Abrir Google Cloud",
+                        "Open Google Cloud",
+                        "Ouvrir Google Cloud",
+                        "Abrir o Google Cloud",
+                        "Открыть Google Cloud",
+                        "Google Cloud öffnen",
+                        "Google Cloud を開く",
+                    ))
                     .on_click(|_, _, cx| cx.open_url("https://console.cloud.google.com/apis/credentials")),
             )
             .child(div().flex_1().min_w_0().text_xs().text_color(muted).child(tr(
@@ -660,6 +686,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                  and paste its Client ID and secret above.",
                 "Pour voir le chat YouTube, active la YouTube Data API v3, crée un client OAuth « App de bureau » et colle son Client ID et son secret ci-dessus.",
                 "Para ver o chat do YouTube, ative a YouTube Data API v3, crie um cliente OAuth “App para computador” e cole acima o Client ID e o segredo dele.",
+                "Чтобы видеть чат YouTube, включите YouTube Data API v3, создайте OAuth-клиент «Desktop app» и вставьте его Client ID и секрет выше.",
+                "Um den YouTube-Chat zu sehen, aktiviere die YouTube Data API v3, erstelle einen OAuth-Client vom Typ „Desktop app“ und füge oben seine Client-ID und sein Secret ein.",
+                "YouTube のチャットを見るには、YouTube Data API v3 を有効にし、「Desktop app」の OAuth クライアントを作成して、その Client ID とシークレットを上に貼り付けてください。",
             )))
             .into_any_element();
     }
@@ -673,26 +702,43 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                     "{}'s session has expired",
                     "La session de {} a expiré",
                     "A sessão de {} expirou",
-                    channel.title
+                    "Сеанс {} истёк",
+                    "Die Sitzung von {} ist abgelaufen",
+                    "{} のセッションが期限切れです",
+                    channel.title,
                 ),
                 tr(
                     "Vuelve a conectar para usar el chat de YouTube.",
                     "Reconnect to use the YouTube chat.",
                     "Reconnecte-toi pour utiliser le chat YouTube.",
                     "Conecte de novo para usar o chat do YouTube.",
+                    "Переподключитесь, чтобы пользоваться чатом YouTube.",
+                    "Verbinde dich neu, um den YouTube-Chat zu nutzen.",
+                    "YouTube のチャットを使うには再接続してください。",
                 )
                 .to_string(),
             )
         } else {
             let detail = match &t.status {
                 Status::Live { title } => {
-                    trf!("En directo: {title}", "Live: {title}", "En direct : {title}", "Ao vivo: {title}",)
+                    trf!(
+                        "En directo: {title}",
+                        "Live: {title}",
+                        "En direct : {title}",
+                        "Ao vivo: {title}",
+                        "В эфире: {title}",
+                        "Live: {title}",
+                        "配信中: {title}",
+                    )
                 }
                 Status::Waiting => tr(
                     "El chat aparecerá al empezar el directo.",
                     "The chat will appear when the stream starts.",
                     "Le chat apparaîtra au début du live.",
                     "O chat vai aparecer quando a transmissão começar.",
+                    "Чат появится, когда начнётся трансляция.",
+                    "Der Chat erscheint, sobald der Stream startet.",
+                    "配信が始まるとチャットが表示されます。",
                 )
                 .into(),
                 Status::Error(e) => e.clone(),
@@ -704,7 +750,10 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                     "Connected as {}",
                     "Connecté en tant que {}",
                     "Conectado como {}",
-                    channel.title
+                    "Подключено как {}",
+                    "Verbunden als {}",
+                    "{} として接続中",
+                    channel.title,
                 ),
                 detail,
             )
@@ -723,7 +772,15 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                     Button::new("yt-relogin")
                         .primary()
                         .small()
-                        .label(tr("Volver a conectar", "Reconnect", "Reconnecter", "Conectar de novo"))
+                        .label(tr(
+                            "Volver a conectar",
+                            "Reconnect",
+                            "Reconnecter",
+                            "Conectar de novo",
+                            "Переподключить",
+                            "Neu verbinden",
+                            "再接続",
+                        ))
                         .on_click(act(YouTube::begin_login)),
                 )
             })
@@ -739,6 +796,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                             "Show the chat panel",
                             "Afficher le panneau du chat",
                             "Mostrar o painel do chat",
+                            "Показать панель чата",
+                            "Chat-Panel anzeigen",
+                            "チャットパネルを表示",
                         ))
                         .on_click(move |_, _, cx| {
                             main.update(cx, |m, cx| {
@@ -752,7 +812,15 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                 Button::new("yt-logout")
                     .ghost()
                     .small()
-                    .label(tr("Desconectar", "Disconnect", "Déconnecter", "Desconectar"))
+                    .label(tr(
+                        "Desconectar",
+                        "Disconnect",
+                        "Déconnecter",
+                        "Desconectar",
+                        "Отключить",
+                        "Trennen",
+                        "切断",
+                    ))
                     .on_click(act(YouTube::logout)),
             )
             .into_any_element();
@@ -773,6 +841,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                                 "Connect to YouTube",
                                 "Se connecter à YouTube",
                                 "Conectar com o YouTube",
+                                "Подключить YouTube",
+                                "Mit YouTube verbinden",
+                                "YouTube に接続",
                             ))
                             .on_click(act(YouTube::begin_login)),
                     )
@@ -786,6 +857,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                                 "Sets up the stream key for you and adds the YouTube chat to the panel. Or paste the key manually:",
                                 "Configure la clé de flux pour toi et ajoute le chat YouTube au panneau. Ou colle la clé manuellement :",
                                 "Configura a chave de transmissão para você e adiciona o chat do YouTube ao painel. Ou cole a chave manualmente:",
+                                "Сам настраивает ключ трансляции и добавляет чат YouTube на панель. Или вставьте ключ вручную:",
+                                "Richtet den Stream-Schlüssel für dich ein und fügt den YouTube-Chat zum Panel hinzu. Oder füge den Schlüssel manuell ein:",
+                                "ストリームキーを自動で設定し、YouTube のチャットをパネルに追加します。キーを手動で貼り付けることもできます:",
                             )),
                     ),
             )
@@ -818,6 +892,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                     "Authorize Midulive with your Google account in the browser.",
                     "Autorise Midulive avec ton compte Google dans le navigateur.",
                     "Autorize o Midulive com sua conta do Google no navegador.",
+                    "Разрешите доступ Midulive своим аккаунтом Google в браузере.",
+                    "Autorisiere Midulive im Browser mit deinem Google-Konto.",
+                    "ブラウザで Google アカウントを使って Midulive を承認してください。",
                 )))
                 .child(
                     h_flex()
@@ -827,7 +904,15 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                                 .outline()
                                 .small()
                                 .icon(lucide("external-link"))
-                                .label(tr("Abrir de nuevo", "Open again", "Rouvrir", "Abrir de novo"))
+                                .label(tr(
+                                    "Abrir de nuevo",
+                                    "Open again",
+                                    "Rouvrir",
+                                    "Abrir de novo",
+                                    "Открыть снова",
+                                    "Erneut öffnen",
+                                    "もう一度開く",
+                                ))
                                 .on_click(reopen),
                         )
                         .child(div().flex_1())
@@ -836,6 +921,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                             "Cancel",
                             "Annuler",
                             "Cancelar",
+                            "Отмена",
+                            "Abbrechen",
+                            "キャンセル",
                         )).on_click(act(YouTube::cancel_login))),
                 )
                 .into_any_element()
@@ -846,6 +934,9 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
                 "Authorized. Getting your channel and stream key…",
                 "Autorisé. Récupération de ta chaîne et de ta clé de flux…",
                 "Autorizado. Obtendo seu canal e sua chave de transmissão…",
+                "Доступ разрешён. Получаем канал и ключ трансляции…",
+                "Autorisiert. Hole deinen Kanal und Stream-Schlüssel…",
+                "承認されました。チャンネルとストリームキーを取得中…",
             )))
             .child(div().flex_1())
             .child(Button::new("yt-finishing").ghost().small().loading(true).disabled(true))

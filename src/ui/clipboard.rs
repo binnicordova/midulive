@@ -14,8 +14,26 @@ pub enum Clip {
 impl Clip {
     pub fn label(&self) -> String {
         match self {
-            Clip::Scene(scene) => trf!("Escena «{}»", "Scene “{}”", "Scène « {} »", "Cena “{}”", scene.name),
-            Clip::Source(source) => trf!("Fuente «{}»", "Source “{}”", "Source « {} »", "Fonte “{}”", source.name),
+            Clip::Scene(scene) => trf!(
+                "Escena «{}»",
+                "Scene “{}”",
+                "Scène « {} »",
+                "Cena “{}”",
+                "Сцена «{}»",
+                "Szene „{}“",
+                "シーン「{}」",
+                scene.name,
+            ),
+            Clip::Source(source) => trf!(
+                "Fuente «{}»",
+                "Source “{}”",
+                "Source « {} »",
+                "Fonte “{}”",
+                "Источник «{}»",
+                "Quelle „{}“",
+                "ソース「{}」",
+                source.name,
+            ),
         }
     }
 }
@@ -32,9 +50,25 @@ pub fn unique_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
     (1..)
         .map(|n| {
             if n == 1 {
-                trf!("{base} (copia)", "{base} (copy)", "{base} (copie)", "{base} (cópia)")
+                trf!(
+                    "{base} (copia)",
+                    "{base} (copy)",
+                    "{base} (copie)",
+                    "{base} (cópia)",
+                    "{base} (копия)",
+                    "{base} (Kopie)",
+                    "{base}（コピー）",
+                )
             } else {
-                trf!("{base} (copia {n})", "{base} (copy {n})", "{base} (copie {n})", "{base} (cópia {n})")
+                trf!(
+                    "{base} (copia {n})",
+                    "{base} (copy {n})",
+                    "{base} (copie {n})",
+                    "{base} (cópia {n})",
+                    "{base} (копия {n})",
+                    "{base} (Kopie {n})",
+                    "{base}（コピー {n}）",
+                )
             }
         })
         .find(|candidate| !taken(candidate))

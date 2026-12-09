@@ -43,7 +43,10 @@ fn body(cx: &App) -> Div {
                             "Version {} · by midudev",
                             "Version {} · par midudev",
                             "Versão {} · por midudev",
-                            env!("CARGO_PKG_VERSION")
+                            "Версия {} · от midudev",
+                            "Version {} · von midudev",
+                            "バージョン {} · midudev 作",
+                            env!("CARGO_PKG_VERSION"),
                         )),
                 ),
         )
@@ -55,6 +58,9 @@ fn body(cx: &App) -> Div {
              with the additional attribution and trademark terms in NOTICE.md. It comes with ABSOLUTELY NO WARRANTY.",
             "Logiciel libre : tu peux le redistribuer et le modifier selon la GNU General Public License version 3, avec les conditions supplémentaires d’attribution et de marque de NOTICE.md. Il est fourni SANS AUCUNE GARANTIE.",
             "Software livre: você pode redistribuí-lo e modificá-lo sob a GNU General Public License versão 3, com os termos adicionais de atribuição e marca de NOTICE.md. Ele é fornecido SEM NENHUMA GARANTIA.",
+            "Свободное ПО: вы можете распространять и изменять его на условиях GNU General Public License версии 3 с дополнительными условиями об указании авторства и товарном знаке из NOTICE.md. Предоставляется БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ.",
+            "Freie Software: Du darfst sie unter der GNU General Public License Version 3 weitergeben und ändern, mit den zusätzlichen Namensnennungs- und Markenbedingungen aus NOTICE.md. Sie wird OHNE JEDE GEWÄHRLEISTUNG bereitgestellt.",
+            "フリーソフトウェアです。GNU General Public License バージョン 3 と NOTICE.md の帰属表示・商標に関する追加条項に従って再配布・改変できます。いかなる保証もありません。",
         )))
         .child(
             h_flex()
@@ -63,22 +69,46 @@ fn body(cx: &App) -> Div {
                 .justify_center()
                 .child(link(
                     "about-source",
-                    tr("Código fuente", "Source code", "Code source", "Código-fonte"),
+                    tr(
+                        "Código fuente",
+                        "Source code",
+                        "Code source",
+                        "Código-fonte",
+                        "Исходный код",
+                        "Quellcode",
+                        "ソースコード",
+                    ),
                     REPO.into(),
                 ))
                 .child(link(
                     "about-license",
-                    tr("Licencia", "License", "Licence", "Licença"),
+                    tr("Licencia", "License", "Licence", "Licença", "Лицензия", "Lizenz", "ライセンス"),
                     format!("{REPO}/blob/main/LICENSE"),
                 ))
                 .child(link(
                     "about-notice",
-                    tr("Términos adicionales", "Additional terms", "Conditions supplémentaires", "Termos adicionais"),
+                    tr(
+                        "Términos adicionales",
+                        "Additional terms",
+                        "Conditions supplémentaires",
+                        "Termos adicionais",
+                        "Дополнительные условия",
+                        "Zusätzliche Bedingungen",
+                        "追加条項",
+                    ),
                     format!("{REPO}/blob/main/NOTICE.md"),
                 ))
                 .child(link(
                     "about-third-party",
-                    tr("Licencias de terceros", "Third-party licenses", "Licences tierces", "Licenças de terceiros"),
+                    tr(
+                        "Licencias de terceros",
+                        "Third-party licenses",
+                        "Licences tierces",
+                        "Licenças de terceiros",
+                        "Сторонние лицензии",
+                        "Lizenzen von Drittanbietern",
+                        "サードパーティのライセンス",
+                    ),
                     format!("{REPO}/blob/main/THIRD_PARTY_LICENSES.md"),
                 )),
         )

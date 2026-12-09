@@ -174,6 +174,9 @@ pub fn connect(client: Arc<Client>, events: async_channel::Sender<Event>) -> Cha
             "could not start the chat thread: {e}",
             "impossible de démarrer le fil du chat : {e}",
             "não foi possível iniciar a thread do chat: {e}",
+            "не удалось запустить поток чата: {e}",
+            "der Chat-Thread konnte nicht gestartet werden: {e}",
+            "チャットスレッドを開始できませんでした: {e}",
         ))));
     }
     handle
@@ -291,6 +294,9 @@ impl Poller {
                     "There is no active stream on YouTube",
                     "Aucun live actif sur YouTube",
                     "Não há nenhuma transmissão ao vivo ativa no YouTube",
+                    "На YouTube нет активной трансляции",
+                    "Auf YouTube läuft kein Stream",
+                    "YouTube で配信中の配信がありません",
                 )
                 .into(),
             ));
@@ -493,6 +499,9 @@ impl Poller {
                     "The YouTube stream has ended",
                     "Le live YouTube est terminé",
                     "A transmissão do YouTube terminou",
+                    "Трансляция YouTube завершилась",
+                    "Der YouTube-Stream ist beendet",
+                    "YouTube の配信が終了しました",
                 )
                 .into(),
             ));
@@ -510,15 +519,27 @@ impl Poller {
         let title = match chats.len() {
             1 => first.broadcast.title.clone(),
             2 => {
-                trf!("{} (+1 directo)", "{} (+1 stream)", "{} (+1 live)", "{} (+1 transmissão)", first.broadcast.title)
+                trf!(
+                    "{} (+1 directo)",
+                    "{} (+1 stream)",
+                    "{} (+1 live)",
+                    "{} (+1 transmissão)",
+                    "{} (+1 трансляция)",
+                    "{} (+1 Stream)",
+                    "{}（+1 配信）",
+                    first.broadcast.title,
+                )
             }
             n => trf!(
                 "{} (+{} directos)",
                 "{} (+{} streams)",
                 "{} (+{} lives)",
                 "{} (+{} transmissões)",
+                "{} (+{} трансляций)",
+                "{} (+{} Streams)",
+                "{}（+{} 配信）",
                 first.broadcast.title,
-                n - 1
+                n - 1,
             ),
         };
         self.emit(Event::Status(Status::Live { title }));
@@ -597,6 +618,9 @@ pub fn parse_item(item: &Value) -> Option<Event> {
                 "The YouTube chat has ended",
                 "Le chat YouTube est terminé",
                 "O chat do YouTube terminou",
+                "Чат YouTube завершился",
+                "Der YouTube-Chat ist beendet",
+                "YouTube のチャットが終了しました",
             )
             .into(),
         )),

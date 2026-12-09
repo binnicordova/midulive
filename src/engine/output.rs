@@ -279,6 +279,9 @@ impl Broadcaster {
                     "Could not start sending: {e}",
                     "Impossible de démarrer l’envoi : {e}",
                     "Não foi possível iniciar o envio: {e}",
+                    "Не удалось начать отправку: {e}",
+                    "Senden konnte nicht gestartet werden: {e}",
+                    "送信を開始できませんでした: {e}",
                 )));
             }
         }
@@ -731,6 +734,9 @@ fn friendly_io_error(e: &std::io::Error) -> String {
             "Timed out while sending (network congested)",
             "Délai dépassé pendant l’envoi (réseau saturé)",
             "Tempo esgotado durante o envio (rede congestionada)",
+            "Превышено время отправки (сеть перегружена)",
+            "Zeitüberschreitung beim Senden (Netz überlastet)",
+            "送信がタイムアウトしました（ネットワークが混雑しています）",
         )
         .into(),
         BrokenPipe | ConnectionReset | ConnectionAborted => tr(
@@ -738,6 +744,9 @@ fn friendly_io_error(e: &std::io::Error) -> String {
             "The server closed the connection",
             "Le serveur a fermé la connexion",
             "O servidor fechou a conexão",
+            "Сервер закрыл соединение",
+            "Der Server hat die Verbindung geschlossen",
+            "サーバーが接続を閉じました",
         )
         .into(),
         _ => e.to_string(),

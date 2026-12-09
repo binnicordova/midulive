@@ -32,18 +32,21 @@ const VIEWERS_EVERY: Duration = Duration::from_secs(20);
 /// con su nombre en el idioma de la interfaz.
 pub fn languages() -> [(&'static str, &'static str); 12] {
     [
-        ("es", tr("Español", "Spanish", "Espagnol", "Espanhol")),
-        ("en", tr("Inglés", "English", "Anglais", "Inglês")),
-        ("ca", tr("Catalán", "Catalan", "Catalan", "Catalão")),
-        ("pt", tr("Portugués", "Portuguese", "Portugais", "Português")),
-        ("fr", tr("Francés", "French", "Français", "Francês")),
-        ("de", tr("Alemán", "German", "Allemand", "Alemão")),
-        ("it", tr("Italiano", "Italian", "Italien", "Italiano")),
-        ("ja", tr("Japonés", "Japanese", "Japonais", "Japonês")),
-        ("ko", tr("Coreano", "Korean", "Coréen", "Coreano")),
-        ("zh", tr("Chino", "Chinese", "Chinois", "Chinês")),
-        ("ru", tr("Ruso", "Russian", "Russe", "Russo")),
-        ("other", tr("Otro", "Other", "Autre", "Outro")),
+        ("es", tr("Español", "Spanish", "Espagnol", "Espanhol", "Испанский", "Spanisch", "スペイン語")),
+        ("en", tr("Inglés", "English", "Anglais", "Inglês", "Английский", "Englisch", "英語")),
+        ("ca", tr("Catalán", "Catalan", "Catalan", "Catalão", "Каталанский", "Katalanisch", "カタルーニャ語")),
+        (
+            "pt",
+            tr("Portugués", "Portuguese", "Portugais", "Português", "Португальский", "Portugiesisch", "ポルトガル語"),
+        ),
+        ("fr", tr("Francés", "French", "Français", "Francês", "Французский", "Französisch", "フランス語")),
+        ("de", tr("Alemán", "German", "Allemand", "Alemão", "Немецкий", "Deutsch", "ドイツ語")),
+        ("it", tr("Italiano", "Italian", "Italien", "Italiano", "Итальянский", "Italienisch", "イタリア語")),
+        ("ja", tr("Japonés", "Japanese", "Japonais", "Japonês", "Японский", "Japanisch", "日本語")),
+        ("ko", tr("Coreano", "Korean", "Coréen", "Coreano", "Корейский", "Koreanisch", "韓国語")),
+        ("zh", tr("Chino", "Chinese", "Chinois", "Chinês", "Китайский", "Chinesisch", "中国語")),
+        ("ru", tr("Ruso", "Russian", "Russe", "Russo", "Русский", "Russisch", "ロシア語")),
+        ("other", tr("Otro", "Other", "Autre", "Outro", "Другой", "Andere", "その他")),
     ]
 }
 
@@ -63,6 +66,9 @@ pub async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> +
             "The request to Twitch was interrupted",
             "La requête à Twitch a été interrompue",
             "A solicitação à Twitch foi interrompida",
+            "Запрос к Twitch прерван",
+            "Die Anfrage an Twitch wurde unterbrochen",
+            "Twitch へのリクエストが中断されました",
         ))
     })?
 }
@@ -188,6 +194,9 @@ impl Twitch {
                     "Twitch Client ID missing",
                     "Client ID Twitch manquant",
                     "falta o Client ID da Twitch",
+                    "Нет Client ID для Twitch",
+                    "Twitch-Client-ID fehlt",
+                    "Twitch の Client ID がありません",
                 )
                 .into(),
             );
@@ -381,6 +390,9 @@ impl Twitch {
                     "Twitch Client ID missing (MIDULIVE_TWITCH_CLIENT_ID).",
                     "Client ID Twitch manquant (MIDULIVE_TWITCH_CLIENT_ID).",
                     "Falta o Client ID da Twitch (MIDULIVE_TWITCH_CLIENT_ID).",
+                    "Нет Client ID для Twitch (MIDULIVE_TWITCH_CLIENT_ID).",
+                    "Twitch-Client-ID fehlt (MIDULIVE_TWITCH_CLIENT_ID).",
+                    "Twitch の Client ID がありません（MIDULIVE_TWITCH_CLIENT_ID）。",
                 )
                     .into(),
             );
@@ -440,7 +452,10 @@ impl Twitch {
                 "Conectado como {name}. La clave de emisión ya está configurada.",
                 "Connected as {name}. The stream key is already set up.",
                 "Connecté en tant que {name}. La clé de flux est déjà configurée.",
-                "Conectado como {name}. A chave de transmissão já está configurada."
+                "Conectado como {name}. A chave de transmissão já está configurada.",
+                "Подключено как {name}. Ключ трансляции уже настроен.",
+                "Verbunden als {name}. Der Stream-Schlüssel ist schon eingerichtet.",
+                "{name} として接続しました。ストリームキーは設定済みです。",
             ))
                 .title("Twitch"),
             cx,
@@ -603,6 +618,9 @@ impl Twitch {
                             "A moderator cleared the Twitch chat",
                             "Un modérateur a vidé le chat Twitch",
                             "Um moderador limpou o chat da Twitch",
+                            "Модератор очистил чат Twitch",
+                            "Ein Moderator hat den Twitch-Chat geleert",
+                            "モデレーターが Twitch のチャットをクリアしました",
                         )
                         .into(),
                     ));
@@ -677,6 +695,9 @@ impl Twitch {
                         "Twitch: couldn't queue the message",
                         "Twitch : impossible de mettre le message en file d’attente",
                         "Twitch: não foi possível enfileirar a mensagem",
+                        "Twitch: не удалось поставить сообщение в очередь",
+                        "Twitch: Nachricht konnte nicht eingereiht werden",
+                        "Twitch: メッセージをキューに入れられませんでした",
                     )
                     .into(),
                 ),
@@ -716,6 +737,9 @@ impl Twitch {
                         "Reconnect Twitch to use commands",
                         "Reconnecte Twitch pour utiliser les commandes",
                         "Conecte a Twitch de novo para usar os comandos",
+                        "Переподключите Twitch, чтобы использовать команды",
+                        "Verbinde Twitch neu, um Befehle zu nutzen",
+                        "コマンドを使うには Twitch を再接続してください",
                     )
                     .into(),
                 ),
@@ -917,6 +941,9 @@ impl Twitch {
                                 "Stream info updated",
                                 "Infos du stream mises à jour",
                                 "Informações da transmissão atualizadas",
+                                "Информация о трансляции обновлена",
+                                "Stream-Infos aktualisiert",
+                                "配信情報を更新しました",
                             ))
                             .title("Twitch"),
                             cx,
@@ -963,14 +990,14 @@ async fn run_login(
         true
     })?;
     if !still_active {
-        bail!(tr("Cancelado", "Cancelled", "Annulé", "Cancelado"));
+        bail!(tr("Cancelado", "Cancelled", "Annulé", "Cancelado", "Отменено", "Abgebrochen", "キャンセルしました"));
     }
     let deadline = Instant::now() + Duration::from_secs(code.expires_in.max(60));
     let interval = Duration::from_secs(code.interval.clamp(1, 30));
     let tokens = loop {
         cx.background_executor().timer(interval).await;
         if !this.update(cx, |this, _| this.login_attempt == attempt)? {
-            bail!(tr("Cancelado", "Cancelled", "Annulé", "Cancelado"));
+            bail!(tr("Cancelado", "Cancelled", "Annulé", "Cancelado", "Отменено", "Abgebrochen", "キャンセルしました"));
         }
         if Instant::now() > deadline {
             bail!(tr(
@@ -978,6 +1005,9 @@ async fn run_login(
                 "The code has expired. Try again.",
                 "Le code a expiré. Réessaie.",
                 "O código expirou. Tente de novo.",
+                "Срок действия кода истёк. Попробуйте ещё раз.",
+                "Der Code ist abgelaufen. Versuch es noch einmal.",
+                "コードの有効期限が切れました。もう一度お試しください。",
             ));
         }
         let (id, device_code) = (client_id.clone(), code.device_code.clone());
@@ -1096,6 +1126,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                  dev.twitch.tv/console (client type “Public”), in MIDULIVE_TWITCH_CLIENT_ID or, at build time, in .env.local.",
                 "La connexion avec Twitch nécessite le Client ID d’une app enregistrée sur dev.twitch.tv/console (type de client « Public »), dans MIDULIVE_TWITCH_CLIENT_ID ou, à la compilation, dans .env.local.",
                 "Entrar com a Twitch requer o Client ID de um app registrado em dev.twitch.tv/console (tipo de cliente “Público”), em MIDULIVE_TWITCH_CLIENT_ID ou, ao compilar, em .env.local.",
+                "Для входа через Twitch нужен Client ID приложения, зарегистрированного на dev.twitch.tv/console (тип клиента «Public»), в MIDULIVE_TWITCH_CLIENT_ID или, при сборке, в .env.local.",
+                "Für die Anmeldung mit Twitch brauchst du die Client-ID einer App, die unter dev.twitch.tv/console registriert ist (Client-Typ „Public“), in MIDULIVE_TWITCH_CLIENT_ID oder beim Build in .env.local.",
+                "Twitch でのサインインには、dev.twitch.tv/console に登録したアプリ（クライアントタイプ「Public」）の Client ID が必要です。MIDULIVE_TWITCH_CLIENT_ID に、またはビルド時に .env.local に設定してください。",
             ))
             .into_any_element();
     }
@@ -1110,13 +1143,19 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                     "{}'s session has expired",
                     "La session de {} a expiré",
                     "A sessão de {} expirou",
-                    user.display_name
+                    "Сеанс {} истёк",
+                    "Die Sitzung von {} ist abgelaufen",
+                    "{} のセッションが期限切れです",
+                    user.display_name,
                 ),
                 tr(
                     "Vuelve a conectar para usar el chat y la información del stream.",
                     "Reconnect to use the chat and stream info.",
                     "Reconnecte-toi pour utiliser le chat et les infos du stream.",
                     "Conecte de novo para usar o chat e as informações da transmissão.",
+                    "Переподключитесь, чтобы пользоваться чатом и информацией о трансляции.",
+                    "Verbinde dich neu, um Chat und Stream-Infos zu nutzen.",
+                    "チャットと配信情報を使うには再接続してください。",
                 ),
             )
         } else if t.missing_scopes {
@@ -1127,13 +1166,19 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                     "Connected as {}",
                     "Connecté en tant que {}",
                     "Conectado como {}",
-                    user.display_name
+                    "Подключено как {}",
+                    "Verbunden als {}",
+                    "{} として接続中",
+                    user.display_name,
                 ),
                 tr(
                     "Vuelve a conectar para conceder los permisos de los comandos del chat (/ban, /slow, /raid…).",
                     "Reconnect to grant the permissions for chat commands (/ban, /slow, /raid…).",
                     "Reconnecte-toi pour accorder les autorisations des commandes du chat (/ban, /slow, /raid…).",
                     "Conecte de novo para conceder as permissões dos comandos do chat (/ban, /slow, /raid…).",
+                    "Переподключитесь, чтобы выдать разрешения для команд чата (/ban, /slow, /raid…).",
+                    "Verbinde dich neu, um die Berechtigungen für Chat-Befehle zu erteilen (/ban, /slow, /raid…).",
+                    "チャットコマンド（/ban、/slow、/raid…）の権限を付与するには再接続してください。",
                 ),
             )
         } else {
@@ -1144,13 +1189,19 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                     "Connected as {}",
                     "Connecté en tant que {}",
                     "Conectado como {}",
-                    user.display_name
+                    "Подключено как {}",
+                    "Verbunden als {}",
+                    "{} として接続中",
+                    user.display_name,
                 ),
                 tr(
                     "La clave de emisión se obtiene de tu cuenta.",
                     "The stream key comes from your account.",
                     "La clé de flux vient de ton compte.",
                     "A chave de transmissão vem da sua conta.",
+                    "Ключ трансляции берётся из вашего аккаунта.",
+                    "Der Stream-Schlüssel kommt aus deinem Konto.",
+                    "ストリームキーはアカウントから取得します。",
                 ),
             )
         };
@@ -1172,6 +1223,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                     "Show Twitch badges in the chat",
                     "Afficher les badges Twitch dans le chat",
                     "Mostrar as insígnias da Twitch no chat",
+                    "Показывать значки Twitch в чате",
+                    "Twitch-Abzeichen im Chat anzeigen",
+                    "チャットに Twitch のバッジを表示",
                 )))
                 .child(Switch::new("twitch-badges").small().checked(main.read(cx).config.ui.twitch_badges).on_change(
                     move |on, _, cx| {
@@ -1197,7 +1251,15 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                     Button::new("twitch-relogin")
                         .primary()
                         .small()
-                        .label(tr("Volver a conectar", "Reconnect", "Reconnecter", "Conectar de novo"))
+                        .label(tr(
+                            "Volver a conectar",
+                            "Reconnect",
+                            "Reconnecter",
+                            "Conectar de novo",
+                            "Переподключить",
+                            "Neu verbinden",
+                            "再接続",
+                        ))
                         .on_click(act(Twitch::begin_login)),
                 )
             })
@@ -1212,6 +1274,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                             "Show the Twitch panel",
                             "Afficher le panneau Twitch",
                             "Mostrar o painel da Twitch",
+                            "Показать панель Twitch",
+                            "Twitch-Panel anzeigen",
+                            "Twitch パネルを表示",
                         ))
                         .on_click(show_panel),
                 )
@@ -1220,7 +1285,15 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                 Button::new("twitch-logout")
                     .ghost()
                     .small()
-                    .label(tr("Desconectar", "Disconnect", "Déconnecter", "Desconectar"))
+                    .label(tr(
+                        "Desconectar",
+                        "Disconnect",
+                        "Déconnecter",
+                        "Desconectar",
+                        "Отключить",
+                        "Trennen",
+                        "切断",
+                    ))
                     .on_click(act(Twitch::logout)),
             );
         return v_flex().gap_2().child(status).child(badges).into_any_element();
@@ -1239,6 +1312,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                         "Connect to Twitch",
                         "Se connecter à Twitch",
                         "Conectar com a Twitch",
+                        "Подключить Twitch",
+                        "Mit Twitch verbinden",
+                        "Twitch に接続",
                     )))
                     .child(
                         div()
@@ -1250,6 +1326,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                                 "Sets up the stream key for you and opens the chat and stream info. Or paste the key manually:",
                                 "Configure la clé de flux pour toi et ouvre le chat et les infos du stream. Ou colle la clé manuellement :",
                                 "Configura a chave de transmissão para você e abre o chat e as informações da transmissão. Ou cole a chave manualmente:",
+                                "Сам настраивает ключ трансляции и открывает чат и информацию о трансляции. Или вставьте ключ вручную:",
+                                "Richtet den Stream-Schlüssel für dich ein und öffnet Chat und Stream-Infos. Oder füge den Schlüssel manuell ein:",
+                                "ストリームキーを自動で設定し、チャットと配信情報を開きます。キーを手動で貼り付けることもできます:",
                             )),
                     ),
             )
@@ -1267,6 +1346,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                 "Connecting to Twitch…",
                 "Connexion à Twitch…",
                 "Conectando com a Twitch…",
+                "Подключаемся к Twitch…",
+                "Verbinde mit Twitch…",
+                "Twitch に接続中…",
             )).disabled(true))
             .into_any_element(),
         Login::Waiting { user_code, uri } => {
@@ -1282,6 +1364,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                     "Authorize Midulive in the tab that opened in your browser.",
                     "Autorise Midulive dans l’onglet qui s’est ouvert dans ton navigateur.",
                     "Autorize o Midulive na aba que abriu no seu navegador.",
+                    "Разрешите доступ Midulive во вкладке, открывшейся в браузере.",
+                    "Autorisiere Midulive im Tab, der sich in deinem Browser geöffnet hat.",
+                    "ブラウザで開いたタブで Midulive を承認してください。",
                 )))
                 .child(
                     h_flex()
@@ -1291,6 +1376,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                             "If asked, enter the code:",
                             "Si on te le demande, saisis le code :",
                             "Se pedir, digite o código:",
+                            "Если попросят, введите код:",
+                            "Falls gefragt, gib den Code ein:",
+                            "求められたらコードを入力してください:",
                         )))
                         .child(div().text_lg().font_bold().font_family("Menlo").child(code.clone())),
                 )
@@ -1303,6 +1391,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                                 "Open again",
                                 "Rouvrir",
                                 "Abrir de novo",
+                                "Открыть снова",
+                                "Erneut öffnen",
+                                "もう一度開く",
                             )).on_click(
                                 move |_, _, cx| cx.open_url(&uri),
                             ),
@@ -1312,6 +1403,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                             "Copy code",
                             "Copier le code",
                             "Copiar código",
+                            "Копировать код",
+                            "Code kopieren",
+                            "コードをコピー",
                         )).on_click(
                             move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(code.clone())),
                         ))
@@ -1321,6 +1415,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                             "Cancel",
                             "Annuler",
                             "Cancelar",
+                            "Отмена",
+                            "Abbrechen",
+                            "キャンセル",
                         )).on_click(act(Twitch::cancel_login))),
                 )
                 .into_any_element()
@@ -1331,6 +1428,9 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                 "Authorized. Getting your channel and stream key…",
                 "Autorisé. Récupération de ta chaîne et de ta clé de flux…",
                 "Autorizado. Obtendo seu canal e sua chave de transmissão…",
+                "Доступ разрешён. Получаем канал и ключ трансляции…",
+                "Autorisiert. Hole deinen Kanal und Stream-Schlüssel…",
+                "承認されました。チャンネルとストリームキーを取得中…",
             )))
             .into_any_element(),
     }

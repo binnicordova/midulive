@@ -273,7 +273,10 @@ fn open_session(cfg: &VideoEncoderConfig, input_size: (u32, u32), kbps: u32, ctx
                 "Could not create the {} encoder (VideoToolbox {status})",
                 "Impossible de créer l’encodeur {} (VideoToolbox {status})",
                 "Não foi possível criar o codificador {} (VideoToolbox {status})",
-                cfg.kind.label()
+                "Не удалось создать кодировщик {} (VideoToolbox {status})",
+                "Der {}-Encoder konnte nicht erstellt werden (VideoToolbox {status})",
+                "{} エンコーダーを作成できませんでした（VideoToolbox {status}）",
+                cfg.kind.label(),
             )
         ),
     };

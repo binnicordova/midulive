@@ -182,6 +182,9 @@ pub fn connect(client: Arc<Client>, login: String, events: async_channel::Sender
             "could not start the chat thread: {e}",
             "impossible de démarrer le fil du chat : {e}",
             "não foi possível iniciar a thread do chat: {e}",
+            "не удалось запустить поток чата: {e}",
+            "der Chat-Thread konnte nicht gestartet werden: {e}",
+            "チャットスレッドを開始できませんでした: {e}",
         ))));
     }
     handle
@@ -230,6 +233,9 @@ fn session(
                     "The chat stopped responding",
                     "Le chat ne répond plus",
                     "O chat parou de responder",
+                    "Чат перестал отвечать",
+                    "Der Chat reagiert nicht mehr",
+                    "チャットが応答しなくなりました",
                 )
             ),
             Some(_) => {}
@@ -251,6 +257,9 @@ fn session(
                         "Chat connection lost",
                         "Connexion au chat perdue",
                         "Conexão com o chat perdida",
+                        "Соединение с чатом потеряно",
+                        "Chat-Verbindung verloren",
+                        "チャットとの接続が切れました",
                     ))
                 })?
                 .plaintext_bytes_to_read()
@@ -272,6 +281,9 @@ fn session(
                     "The chat server closed the connection",
                     "Le serveur du chat a fermé la connexion",
                     "O servidor do chat fechou a conexão",
+                    "Сервер чата закрыл соединение",
+                    "Der Chat-Server hat die Verbindung geschlossen",
+                    "チャットサーバーが接続を閉じました",
                 )
             ),
             Ok(n) => {
@@ -288,6 +300,9 @@ fn session(
                     "Chat connection lost",
                     "Connexion au chat perdue",
                     "Conexão com o chat perdida",
+                    "Соединение с чатом потеряно",
+                    "Chat-Verbindung verloren",
+                    "チャットとの接続が切れました",
                 )));
             }
         }
@@ -320,6 +335,9 @@ fn session(
                                 "Chat authentication rejected; retrying with a new token",
                                 "Authentification du chat refusée ; nouvel essai avec un nouveau jeton",
                                 "Autenticação do chat recusada; tentando de novo com um token novo",
+                                "Аутентификация в чате отклонена; повторяем с новым токеном",
+                                "Chat-Anmeldung abgelehnt; neuer Versuch mit neuem Token",
+                                "チャットの認証が拒否されました。新しいトークンで再試行します",
                             )))
                         });
                         break;
@@ -343,7 +361,15 @@ fn session(
         if pending.len() > 64 * 1024 {
             bail!(
                 "{}",
-                tr("Línea IRC demasiado larga", "IRC line too long", "Ligne IRC trop longue", "Linha IRC longa demais",)
+                tr(
+                    "Línea IRC demasiado larga",
+                    "IRC line too long",
+                    "Ligne IRC trop longue",
+                    "Linha IRC longa demais",
+                    "Слишком длинная строка IRC",
+                    "IRC-Zeile zu lang",
+                    "IRC の行が長すぎます",
+                )
             );
         }
     }
@@ -477,19 +503,40 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
     let param = |name: &str| msg.tag(&format!("msg-param-{name}"));
     let count = |name: &str| param(name).and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
     match msg.tag("msg-id").unwrap_or_default() {
-        "announcement" => (NoticeKind::Announcement, tr("Anuncio", "Announcement", "Annonce", "Anúncio").into()),
+        "announcement" => (
+            NoticeKind::Announcement,
+            tr("Anuncio", "Announcement", "Annonce", "Anúncio", "Объявление", "Ankündigung", "お知らせ").into(),
+        ),
         id @ ("sub" | "resub") => {
             let plan = match param("sub-plan") {
-                Some("Prime") => {
-                    tr("Suscripción con Prime", "Prime subscription", "Abonnement Prime", "Inscrição com Prime")
-                }
-                Some("2000") => {
-                    tr("Suscripción de nivel 2", "Tier 2 subscription", "Abonnement de niveau 2", "Inscrição nível 2")
-                }
-                Some("3000") => {
-                    tr("Suscripción de nivel 3", "Tier 3 subscription", "Abonnement de niveau 3", "Inscrição nível 3")
-                }
-                _ => tr("Suscripción", "Subscription", "Abonnement", "Inscrição"),
+                Some("Prime") => tr(
+                    "Suscripción con Prime",
+                    "Prime subscription",
+                    "Abonnement Prime",
+                    "Inscrição com Prime",
+                    "Подписка Prime",
+                    "Prime-Abo",
+                    "Prime サブスク",
+                ),
+                Some("2000") => tr(
+                    "Suscripción de nivel 2",
+                    "Tier 2 subscription",
+                    "Abonnement de niveau 2",
+                    "Inscrição nível 2",
+                    "Подписка уровня 2",
+                    "Stufe-2-Abo",
+                    "ティア 2 サブスク",
+                ),
+                Some("3000") => tr(
+                    "Suscripción de nivel 3",
+                    "Tier 3 subscription",
+                    "Abonnement de niveau 3",
+                    "Inscrição nível 3",
+                    "Подписка уровня 3",
+                    "Stufe-3-Abo",
+                    "ティア 3 サブスク",
+                ),
+                _ => tr("Suscripción", "Subscription", "Abonnement", "Inscrição", "Подписка", "Abo", "サブスク"),
             };
             let months = count("cumulative-months");
             let text = if months > 1 {
@@ -498,6 +545,9 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
                     "{plan} · {months} months",
                     "{plan} · {months} mois",
                     "{plan} · {months} meses",
+                    "{plan} · месяцев: {months}",
+                    "{plan} · {months} Monate",
+                    "{plan} · {months} か月",
                 )
             } else {
                 plan.into()
@@ -513,12 +563,18 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
                     "Gifts a subscription to {to}",
                     "Offre un abonnement à {to}",
                     "Presenteia uma inscrição para {to}",
+                    "Дарит подписку {to}",
+                    "Verschenkt ein Abo an {to}",
+                    "{to} にサブスクをギフト",
                 ),
                 None => tr(
                     "Regala una suscripción",
                     "Gifts a subscription",
                     "Offre un abonnement",
                     "Presenteia uma inscrição",
+                    "Дарит подписку",
+                    "Verschenkt ein Abo",
+                    "サブスクをギフト",
                 )
                 .into(),
             };
@@ -526,28 +582,48 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
         }
         "submysterygift" => {
             let text = match count("mass-gift-count") {
-                1 => tr("Regala 1 suscripción", "Gifts 1 subscription", "Offre 1 abonnement", "Presenteia 1 inscrição")
+                1 => tr(
+                    "Regala 1 suscripción",
+                    "Gifts 1 subscription",
+                    "Offre 1 abonnement",
+                    "Presenteia 1 inscrição",
+                    "Дарит 1 подписку",
+                    "Verschenkt 1 Abo",
+                    "サブスクを 1 件ギフト",
+                )
                     .into(),
                 n => trf!(
                     "Regala {n} suscripciones",
                     "Gifts {n} subscriptions",
                     "Offre {n} abonnements",
                     "Presenteia {n} inscrições",
+                    "Дарит подписки: {n}",
+                    "Verschenkt {n} Abos",
+                    "サブスクを {n} 件ギフト",
                 ),
             };
             (NoticeKind::Gift { bundled: false }, text)
         }
         "raid" => {
             let text = match count("viewerCount") {
-                1 => {
-                    tr("Raid con 1 espectador", "Raid with 1 viewer", "Raid avec 1 spectateur", "Raid com 1 espectador")
-                        .into()
-                }
+                1 => tr(
+                    "Raid con 1 espectador",
+                    "Raid with 1 viewer",
+                    "Raid avec 1 spectateur",
+                    "Raid com 1 espectador",
+                    "Рейд с 1 зрителем",
+                    "Raid mit 1 Zuschauer",
+                    "1 人の視聴者とレイド",
+                )
+                .into(),
                 n => trf!(
                     "Raid con {n} espectadores",
                     "Raid with {n} viewers",
                     "Raid avec {n} spectateurs",
                     "Raid com {n} espectadores",
+                    "Рейд, зрителей: {n}",
+                    "Raid mit {n} Zuschauern",
+                    "{n} 人の視聴者とレイド",
                 ),
             };
             (NoticeKind::Raid, text)
@@ -559,6 +635,9 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
                     "1-stream watch streak",
                     "Série de 1 live regardé",
                     "Sequência de 1 live assistida",
+                    "Серия просмотров: 1 стрим",
+                    "Zuschauerserie: 1 Stream",
+                    "連続視聴 1 回",
                 )
                 .into(),
                 n => trf!(
@@ -566,19 +645,26 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
                     "{n}-stream watch streak",
                     "Série de {n} lives regardés",
                     "Sequência de {n} lives assistidas",
+                    "Серия просмотров, стримов: {n}",
+                    "Zuschauerserie: {n} Streams",
+                    "連続視聴 {n} 回",
                 ),
             };
             (NoticeKind::Streak, text)
         }
         // El resto, como lo cuenta Twitch (en inglés).
-        _ => (NoticeKind::Other, msg.tag("system-msg").unwrap_or(tr("Aviso", "Notice", "Avis", "Aviso")).to_string()),
+        _ => (
+            NoticeKind::Other,
+            msg.tag("system-msg")
+                .unwrap_or(tr("Aviso", "Notice", "Avis", "Aviso", "Уведомление", "Hinweis", "通知"))
+                .to_string(),
+        ),
     }
 }
 
 fn to_event(msg: &IrcMessage, channel: &str) -> Option<ChatEvent> {
-    let display_name = |msg: &IrcMessage| {
-        msg.tag("display-name").map(str::to_string).or_else(|| msg.nick.clone()).unwrap_or_default()
-    };
+    let display_name =
+        |msg: &IrcMessage| msg.tag("display-name").map(str::to_string).or_else(|| msg.nick.clone()).unwrap_or_default();
     match msg.command.as_str() {
         "JOIN" if msg.nick.as_deref() == Some(channel) => Some(ChatEvent::Status(ChatStatus::Connected)),
         "PRIVMSG" => {

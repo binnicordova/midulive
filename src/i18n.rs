@@ -1,10 +1,10 @@
-//! Idioma de la interfaz: español, inglés, francés o portugués.
+//! Idioma de la interfaz: español, inglés, francés, portugués, ruso, alemán o japonés.
 //!
 //! Cada texto visible lleva todas sus versiones junto al código que lo usa, en
-//! el orden de [`Locale::ALL`] (español, inglés, francés y portugués):
-//! `tr("Escenas", "Scenes", "Scènes", "Cenas")` para textos fijos y
-//! `trf!("{n} fuentes", "{n} sources", "{n} sources", "{n} fontes")` para
-//! textos con formato. Así no puede faltar una traducción y el compilador
+//! el orden de [`Locale::ALL`] (español, inglés, francés, portugués, ruso,
+//! alemán y japonés): `tr("Escenas", "Scenes", "Scènes", "Cenas", "Сцены",
+//! "Szenen", "シーン")` para textos fijos y `trf!` con los mismos siete
+//! literales para textos con formato. Así no puede faltar una traducción y el compilador
 //! comprueba cada formato, también que cada versión use todos los argumentos.
 //!
 //! El idioma es global: al cambiarlo en Ajustes se repintan las ventanas y
@@ -24,11 +24,22 @@ pub enum Locale {
     English,
     French,
     Portuguese,
+    Russian,
+    German,
+    Japanese,
 }
 
 impl Locale {
     /// En el orden de las versiones de `tr` y `trf!`.
-    pub const ALL: [Locale; 4] = [Locale::Spanish, Locale::English, Locale::French, Locale::Portuguese];
+    pub const ALL: [Locale; 7] = [
+        Locale::Spanish,
+        Locale::English,
+        Locale::French,
+        Locale::Portuguese,
+        Locale::Russian,
+        Locale::German,
+        Locale::Japanese,
+    ];
 
     /// Código ISO 639-1, el de las preferencias del sistema.
     pub const fn code(self) -> &'static str {
@@ -37,6 +48,9 @@ impl Locale {
             Locale::English => "en",
             Locale::French => "fr",
             Locale::Portuguese => "pt",
+            Locale::Russian => "ru",
+            Locale::German => "de",
+            Locale::Japanese => "ja",
         }
     }
 
@@ -47,15 +61,18 @@ impl Locale {
             Locale::English => "English",
             Locale::French => "Français",
             Locale::Portuguese => "Português",
+            Locale::Russian => "Русский",
+            Locale::German => "Deutsch",
+            Locale::Japanese => "日本語",
         }
     }
 
     /// Separador de miles: «1.234», «1,234», «1 234» (espacio fino).
     pub const fn thousands_separator(self) -> char {
         match self {
-            Locale::Spanish | Locale::Portuguese => '.',
-            Locale::English => ',',
-            Locale::French => '\u{202F}',
+            Locale::Spanish | Locale::Portuguese | Locale::German => '.',
+            Locale::English | Locale::Japanese => ',',
+            Locale::French | Locale::Russian => '\u{202F}',
         }
     }
 
@@ -74,16 +91,28 @@ pub struct Text {
     pub en: &'static str,
     pub fr: &'static str,
     pub pt: &'static str,
+    pub ru: &'static str,
+    pub de: &'static str,
+    pub ja: &'static str,
 }
 
 impl Text {
-    pub const fn new(es: &'static str, en: &'static str, fr: &'static str, pt: &'static str) -> Self {
-        Self { es, en, fr, pt }
+    #[allow(clippy::too_many_arguments, reason = "una versión por idioma, en el orden de Locale::ALL")]
+    pub const fn new(
+        es: &'static str,
+        en: &'static str,
+        fr: &'static str,
+        pt: &'static str,
+        ru: &'static str,
+        de: &'static str,
+        ja: &'static str,
+    ) -> Self {
+        Self { es, en, fr, pt, ru, de, ja }
     }
 
     /// Un texto que no se traduce (nombres propios, cifras): el mismo en todos.
     pub const fn same(text: &'static str) -> Self {
-        Self::new(text, text, text, text)
+        Self::new(text, text, text, text, text, text, text)
     }
 
     pub const fn get(self, locale: Locale) -> &'static str {
@@ -92,6 +121,9 @@ impl Text {
             Locale::English => self.en,
             Locale::French => self.fr,
             Locale::Portuguese => self.pt,
+            Locale::Russian => self.ru,
+            Locale::German => self.de,
+            Locale::Japanese => self.ja,
         }
     }
 
@@ -112,11 +144,22 @@ pub enum Language {
     English,
     French,
     Portuguese,
+    Russian,
+    German,
+    Japanese,
 }
 
 impl Language {
-    pub const ALL: [Language; 5] =
-        [Language::System, Language::English, Language::Spanish, Language::French, Language::Portuguese];
+    pub const ALL: [Language; 8] = [
+        Language::System,
+        Language::English,
+        Language::Spanish,
+        Language::French,
+        Language::Portuguese,
+        Language::Russian,
+        Language::German,
+        Language::Japanese,
+    ];
 
     pub fn locale(self) -> Locale {
         match self {
@@ -125,6 +168,9 @@ impl Language {
             Language::English => Locale::English,
             Language::French => Locale::French,
             Language::Portuguese => Locale::Portuguese,
+            Language::Russian => Locale::Russian,
+            Language::German => Locale::German,
+            Language::Japanese => Locale::Japanese,
         }
     }
 
@@ -137,6 +183,9 @@ impl Language {
                 "System language ({})",
                 "Langue du système ({})",
                 "Idioma do sistema ({})",
+                "Язык системы ({})",
+                "Systemsprache ({})",
+                "システムの言語（{}）",
                 system_locale().native_name()
             ),
             fixed => fixed.locale().native_name().to_string(),
@@ -158,21 +207,34 @@ pub fn locale() -> Locale {
 }
 
 /// El texto en el idioma actual.
-pub fn tr(es: &'static str, en: &'static str, fr: &'static str, pt: &'static str) -> &'static str {
-    Text::new(es, en, fr, pt).current()
+#[allow(clippy::too_many_arguments, reason = "una versión por idioma, en el orden de Locale::ALL")]
+pub fn tr(
+    es: &'static str,
+    en: &'static str,
+    fr: &'static str,
+    pt: &'static str,
+    ru: &'static str,
+    de: &'static str,
+    ja: &'static str,
+) -> &'static str {
+    Text::new(es, en, fr, pt, ru, de, ja).current()
 }
 
-/// `format!` en el idioma actual:
-/// `trf!("{n} fuentes", "{n} sources", "{n} sources", "{n} fontes")`. Admite
-/// los mismos argumentos que `format!` (se pasan a todas las versiones).
+/// `format!` en el idioma actual: `trf!("{n} fuentes", "{n} sources",
+/// "{n} sources", "{n} fontes", "Источников: {n}", "{n} Quellen",
+/// "ソース {n} 個")`. Admite los mismos argumentos que `format!` (se pasan a
+/// todas las versiones).
 #[macro_export]
 macro_rules! trf {
-    ($es:literal, $en:literal, $fr:literal, $pt:literal $(, $($args:tt)*)?) => {
+    ($es:literal, $en:literal, $fr:literal, $pt:literal, $ru:literal, $de:literal, $ja:literal $(, $($args:tt)*)?) => {
         match $crate::i18n::locale() {
             $crate::i18n::Locale::Spanish => format!($es $(, $($args)*)?),
             $crate::i18n::Locale::English => format!($en $(, $($args)*)?),
             $crate::i18n::Locale::French => format!($fr $(, $($args)*)?),
             $crate::i18n::Locale::Portuguese => format!($pt $(, $($args)*)?),
+            $crate::i18n::Locale::Russian => format!($ru $(, $($args)*)?),
+            $crate::i18n::Locale::German => format!($de $(, $($args)*)?),
+            $crate::i18n::Locale::Japanese => format!($ja $(, $($args)*)?),
         }
     };
 }
@@ -206,8 +268,11 @@ mod tests {
         assert_eq!(preferred(["fr-CA", "en-US"]), Locale::French);
         assert_eq!(preferred(["pt-BR", "es-ES"]), Locale::Portuguese);
         assert_eq!(preferred(["pt_PT"]), Locale::Portuguese);
+        assert_eq!(preferred(["ru-RU", "en-US"]), Locale::Russian);
+        assert_eq!(preferred(["de-AT", "en-US"]), Locale::German);
+        assert_eq!(preferred(["ja-JP", "en-US"]), Locale::Japanese);
         assert_eq!(preferred(["ca-ES", "es-419"]), Locale::Spanish, "el catalán no cuenta; luego, español");
-        assert_eq!(preferred(["de-DE", "ja-JP"]), Locale::English, "sin ninguno de los nuestros, inglés");
+        assert_eq!(preferred(["ko-KR", "zh-Hans-CN"]), Locale::English, "sin ninguno de los nuestros, inglés");
         assert_eq!(preferred(std::iter::empty()), Locale::English);
     }
 
@@ -216,24 +281,40 @@ mod tests {
         for (i, locale) in Locale::ALL.into_iter().enumerate() {
             assert_eq!(locale as usize, i, "CURRENT guarda el índice en Locale::ALL");
         }
-        let text = Text::new("Escenas", "Scenes", "Scènes", "Cenas");
+        let versions = ["Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン"];
+        let [es, en, fr, pt, ru, de, ja] = versions;
+        let text = Text::new(es, en, fr, pt, ru, de, ja);
         let got: Vec<_> = Locale::ALL.into_iter().map(|l| text.get(l)).collect();
-        assert_eq!(got, ["Escenas", "Scenes", "Scènes", "Cenas"], "mismo orden que tr y trf!");
+        assert_eq!(got, versions, "mismo orden que tr y trf!");
     }
 
     #[test]
     fn every_language_names_itself() {
         let names: Vec<_> = Language::ALL[1..].iter().map(|l| l.label()).collect();
-        assert_eq!(names, ["English", "Español", "Français", "Português"]);
+        assert_eq!(names, ["English", "Español", "Français", "Português", "Русский", "Deutsch", "日本語"]);
         assert!(Language::System.label().starts_with("Idioma del sistema ("));
     }
 
     #[test]
     fn tests_run_in_spanish() {
         assert_eq!(locale(), Locale::Spanish);
-        assert_eq!(tr("Escenas", "Scenes", "Scènes", "Cenas"), "Escenas");
+        assert_eq!(tr("Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン"), "Escenas");
         let n = 3;
-        assert_eq!(trf!("{n} fuentes", "{n} sources", "{n} sources", "{n} fontes"), "3 fuentes");
-        assert_eq!(trf!("{} de {}", "{} of {}", "{} sur {}", "{} de {}", 1, n), "1 de 3");
+        assert_eq!(
+            trf!(
+                "{n} fuentes",
+                "{n} sources",
+                "{n} sources",
+                "{n} fontes",
+                "Источников: {n}",
+                "{n} Quellen",
+                "ソース {n} 個"
+            ),
+            "3 fuentes"
+        );
+        assert_eq!(
+            trf!("{} de {}", "{} of {}", "{} sur {}", "{} de {}", "{} из {}", "{} von {}", "{} / {}", 1, n),
+            "1 de 3"
+        );
     }
 }

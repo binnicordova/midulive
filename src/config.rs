@@ -54,7 +54,15 @@ impl Platform {
             Platform::Instagram => "Instagram",
             Platform::TikTok => "TikTok",
             Platform::X => "X",
-            Platform::Custom => tr("RTMP personalizado", "Custom RTMP", "RTMP personnalisé", "RTMP personalizado"),
+            Platform::Custom => tr(
+                "RTMP personalizado",
+                "Custom RTMP",
+                "RTMP personnalisé",
+                "RTMP personalizado",
+                "Свой RTMP",
+                "Eigener RTMP",
+                "カスタム RTMP",
+            ),
         }
     }
 
@@ -78,12 +86,18 @@ impl Platform {
                 "YouTube Studio → Go live → Stream key",
                 "YouTube Studio → Passer au direct → Clé de flux",
                 "YouTube Studio → Transmitir ao vivo → Chave de transmissão",
+                "YouTube Студия → Начать трансляцию → Ключ трансляции",
+                "YouTube Studio → Livestream starten → Stream-Schlüssel",
+                "YouTube Studio → ライブ配信を開始 → ストリームキー",
             ),
             Platform::Twitch => tr(
                 "Panel de control del creador → Configuración → Emisión",
                 "Creator Dashboard → Settings → Stream",
                 "Tableau de bord du créateur → Paramètres → Stream",
                 "Painel do criador → Configurações → Transmissão",
+                "Панель автора → Настройки → Трансляция",
+                "Creator-Dashboard → Einstellungen → Stream",
+                "クリエイターダッシュボード → 設定 → 配信",
             ),
             Platform::Kick => "Dashboard → Settings → Stream URL & Key",
             Platform::Instagram => tr(
@@ -91,24 +105,36 @@ impl Platform {
                 "Instagram web → Create → Live video → Stream key",
                 "Instagram web → Créer → Vidéo en direct → Clé de flux",
                 "Instagram web → Criar → Vídeo ao vivo → Chave de transmissão",
+                "Instagram в браузере → Создать → Прямой эфир → Ключ трансляции",
+                "Instagram im Web → Erstellen → Live-Video → Stream-Schlüssel",
+                "Instagram ウェブ版 → 作成 → ライブ動画 → ストリームキー",
             ),
             Platform::TikTok => tr(
                 "TikTok LIVE Studio / LIVE Producer → URL del servidor y clave (requiere acceso RTMP)",
                 "TikTok LIVE Studio / LIVE Producer → Server URL and key (requires RTMP access)",
                 "TikTok LIVE Studio / LIVE Producer → URL du serveur et clé (nécessite l’accès RTMP)",
                 "TikTok LIVE Studio / LIVE Producer → URL do servidor e chave (requer acesso RTMP)",
+                "TikTok LIVE Studio / LIVE Producer → URL сервера и ключ (нужен доступ к RTMP)",
+                "TikTok LIVE Studio / LIVE Producer → Server-URL und Schlüssel (RTMP-Zugang nötig)",
+                "TikTok LIVE Studio / LIVE Producer → サーバー URL とキー（RTMP アクセスが必要）",
             ),
             Platform::X => tr(
                 "Media Studio → Producer → Sources → RTMP (requiere Premium)",
                 "Media Studio → Producer → Sources → RTMP (requires Premium)",
                 "Media Studio → Producer → Sources → RTMP (nécessite Premium)",
                 "Media Studio → Producer → Sources → RTMP (requer Premium)",
+                "Media Studio → Producer → Sources → RTMP (нужен Premium)",
+                "Media Studio → Producer → Sources → RTMP (Premium nötig)",
+                "Media Studio → Producer → Sources → RTMP（Premium が必要）",
             ),
             Platform::Custom => tr(
                 "Cualquier servidor RTMP o RTMPS",
                 "Any RTMP or RTMPS server",
                 "N’importe quel serveur RTMP ou RTMPS",
                 "Qualquer servidor RTMP ou RTMPS",
+                "Любой сервер RTMP или RTMPS",
+                "Jeder RTMP- oder RTMPS-Server",
+                "任意の RTMP / RTMPS サーバー",
             ),
         }
     }
@@ -312,8 +338,24 @@ impl RateControl {
     pub const ALL: [RateControl; 2] = [RateControl::Cbr, RateControl::Abr];
     pub fn label(self) -> &'static str {
         match self {
-            RateControl::Cbr => tr("CBR (constante)", "CBR (constant)", "CBR (constant)", "CBR (constante)"),
-            RateControl::Abr => tr("ABR (medio)", "ABR (average)", "ABR (moyen)", "ABR (média)"),
+            RateControl::Cbr => tr(
+                "CBR (constante)",
+                "CBR (constant)",
+                "CBR (constant)",
+                "CBR (constante)",
+                "CBR (постоянный)",
+                "CBR (konstant)",
+                "CBR（固定）",
+            ),
+            RateControl::Abr => tr(
+                "ABR (medio)",
+                "ABR (average)",
+                "ABR (moyen)",
+                "ABR (média)",
+                "ABR (средний)",
+                "ABR (durchschnittlich)",
+                "ABR（平均）",
+            ),
         }
     }
 }
@@ -335,20 +377,32 @@ impl RecordQuality {
 
     pub fn label(self) -> &'static str {
         match self {
-            RecordQuality::SameAsStream => {
-                tr("Igual que la emisión", "Same as stream", "Comme le stream", "Igual à transmissão")
-            }
+            RecordQuality::SameAsStream => tr(
+                "Igual que la emisión",
+                "Same as stream",
+                "Comme le stream",
+                "Igual à transmissão",
+                "Как у трансляции",
+                "Wie beim Stream",
+                "配信と同じ",
+            ),
             RecordQuality::High => tr(
                 "Alta calidad (recomendado)",
                 "High quality (recommended)",
                 "Haute qualité (recommandé)",
                 "Alta qualidade (recomendado)",
+                "Высокое качество (рекомендуется)",
+                "Hohe Qualität (empfohlen)",
+                "高画質（推奨）",
             ),
             RecordQuality::Indistinguishable => tr(
                 "Calidad muy alta (archivos grandes)",
                 "Very high quality (large files)",
                 "Très haute qualité (fichiers volumineux)",
                 "Qualidade muito alta (arquivos grandes)",
+                "Очень высокое качество (большие файлы)",
+                "Sehr hohe Qualität (große Dateien)",
+                "最高画質（ファイルが大きい）",
             ),
         }
     }
@@ -398,12 +452,18 @@ impl RecordCodec {
                 "HEVC (H.265, recommended)",
                 "HEVC (H.265, recommandé)",
                 "HEVC (H.265, recomendado)",
+                "HEVC (H.265, рекомендуется)",
+                "HEVC (H.265, empfohlen)",
+                "HEVC（H.265、推奨）",
             ),
             RecordCodec::H264 => tr(
                 "H.264 (máxima compatibilidad)",
                 "H.264 (maximum compatibility)",
                 "H.264 (compatibilité maximale)",
                 "H.264 (compatibilidade máxima)",
+                "H.264 (максимальная совместимость)",
+                "H.264 (maximale Kompatibilität)",
+                "H.264（互換性重視）",
             ),
         }
     }
@@ -450,7 +510,19 @@ pub const RESOLUTIONS: Resolutions = Resolutions(&[
     (3840, 2160, Text::same("3840×2160 (4K)")),
     (720, 1280, Text::same("720×1280 (vertical 720p)")),
     (1080, 1920, Text::same("1080×1920 (vertical 1080p)")),
-    (1080, 1080, Text::new("1080×1080 (cuadrado)", "1080×1080 (square)", "1080×1080 (carré)", "1080×1080 (quadrado)")),
+    (
+        1080,
+        1080,
+        Text::new(
+            "1080×1080 (cuadrado)",
+            "1080×1080 (square)",
+            "1080×1080 (carré)",
+            "1080×1080 (quadrado)",
+            "1080×1080 (квадрат)",
+            "1080×1080 (quadratisch)",
+            "1080×1080（正方形）",
+        ),
+    ),
 ]);
 
 pub const FRAME_RATES: [u32; 5] = [24, 25, 30, 50, 60];
@@ -493,11 +565,19 @@ impl TransitionKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            TransitionKind::Cut => tr("Corte", "Cut", "Coupe", "Corte"),
-            TransitionKind::Fade => tr("Fundido", "Fade", "Fondu", "Esmaecer"),
-            TransitionKind::FadeToBlack => {
-                tr("Fundido a negro", "Fade to black", "Fondu au noir", "Esmaecer para preto")
+            TransitionKind::Cut => tr("Corte", "Cut", "Coupe", "Corte", "Склейка", "Schnitt", "カット"),
+            TransitionKind::Fade => {
+                tr("Fundido", "Fade", "Fondu", "Esmaecer", "Растворение", "Überblendung", "フェード")
             }
+            TransitionKind::FadeToBlack => tr(
+                "Fundido a negro",
+                "Fade to black",
+                "Fondu au noir",
+                "Esmaecer para preto",
+                "Затемнение",
+                "Abblende",
+                "黒へフェード",
+            ),
         }
     }
 }
@@ -633,10 +713,14 @@ impl CountdownFont {
         [CountdownFont::System, CountdownFont::Rounded, CountdownFont::Serif, CountdownFont::Mono];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownFont::System => tr("Sistema", "System", "Système", "Sistema"),
-            CountdownFont::Rounded => tr("Redondeada", "Rounded", "Arrondie", "Arredondada"),
+            CountdownFont::System => tr("Sistema", "System", "Système", "Sistema", "Системный", "System", "システム"),
+            CountdownFont::Rounded => {
+                tr("Redondeada", "Rounded", "Arrondie", "Arredondada", "Скруглённый", "Abgerundet", "丸ゴシック")
+            }
             CountdownFont::Serif => "Serif",
-            CountdownFont::Mono => tr("Monoespaciada", "Monospaced", "Chasse fixe", "Monoespaçada"),
+            CountdownFont::Mono => {
+                tr("Monoespaciada", "Monospaced", "Chasse fixe", "Monoespaçada", "Моноширинный", "Monospace", "等幅")
+            }
         }
     }
 }
@@ -655,10 +739,14 @@ impl CountdownWeight {
         [CountdownWeight::Regular, CountdownWeight::Semibold, CountdownWeight::Bold, CountdownWeight::Black];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownWeight::Regular => tr("Normal", "Regular", "Normal", "Normal"),
-            CountdownWeight::Semibold => tr("Seminegrita", "Semibold", "Demi-gras", "Seminegrito"),
-            CountdownWeight::Bold => tr("Negrita", "Bold", "Gras", "Negrito"),
-            CountdownWeight::Black => tr("Extra negrita", "Black", "Extra-gras", "Extranegrito"),
+            CountdownWeight::Regular => tr("Normal", "Regular", "Normal", "Normal", "Обычный", "Normal", "レギュラー"),
+            CountdownWeight::Semibold => {
+                tr("Seminegrita", "Semibold", "Demi-gras", "Seminegrito", "Полужирный", "Halbfett", "セミボールド")
+            }
+            CountdownWeight::Bold => tr("Negrita", "Bold", "Gras", "Negrito", "Жирный", "Fett", "ボールド"),
+            CountdownWeight::Black => {
+                tr("Extra negrita", "Black", "Extra-gras", "Extranegrito", "Сверхжирный", "Extrafett", "ブラック")
+            }
         }
     }
 }
@@ -682,10 +770,12 @@ impl CountdownFormat {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownFormat::Auto => tr("Automático", "Automatic", "Automatique", "Automático"),
+            CountdownFormat::Auto => {
+                tr("Automático", "Automatic", "Automatique", "Automático", "Автоматически", "Automatisch", "自動")
+            }
             CountdownFormat::HoursMinutesSeconds => "HH:MM:SS",
             CountdownFormat::MinutesSeconds => "MM:SS",
-            CountdownFormat::Seconds => tr("Segundos", "Seconds", "Secondes", "Segundos"),
+            CountdownFormat::Seconds => tr("Segundos", "Seconds", "Secondes", "Segundos", "Секунды", "Sekunden", "秒"),
         }
     }
 
@@ -958,9 +1048,19 @@ impl Mask {
 
     pub fn label(self) -> &'static str {
         match self {
-            Mask::None => tr("Rectangular", "Rectangle", "Rectangle", "Retângulo"),
-            Mask::Rounded => tr("Esquinas redondeadas", "Rounded corners", "Coins arrondis", "Cantos arredondados"),
-            Mask::Circle => tr("Círculo", "Circle", "Cercle", "Círculo"),
+            Mask::None => {
+                tr("Rectangular", "Rectangle", "Rectangle", "Retângulo", "Прямоугольник", "Rechteck", "長方形")
+            }
+            Mask::Rounded => tr(
+                "Esquinas redondeadas",
+                "Rounded corners",
+                "Coins arrondis",
+                "Cantos arredondados",
+                "Скруглённые углы",
+                "Abgerundete Ecken",
+                "角丸",
+            ),
+            Mask::Circle => tr("Círculo", "Circle", "Cercle", "Círculo", "Круг", "Kreis", "円"),
         }
     }
 }
@@ -1067,7 +1167,7 @@ impl ChatPlatforms {
 
     pub fn label(self) -> &'static str {
         match self {
-            ChatPlatforms::Both => tr("Ambos", "Both", "Les deux", "Ambos"),
+            ChatPlatforms::Both => tr("Ambos", "Both", "Les deux", "Ambos", "Оба", "Beide", "両方"),
             ChatPlatforms::Twitch => "Twitch",
             ChatPlatforms::YouTube => "YouTube",
         }
@@ -1097,8 +1197,10 @@ impl ChatBackground {
 
     pub fn label(self) -> &'static str {
         match self {
-            ChatBackground::None => tr("Sin fondo", "No background", "Sans fond", "Sem fundo"),
-            ChatBackground::Bubbles => tr("Burbujas", "Bubbles", "Bulles", "Balões"),
+            ChatBackground::None => {
+                tr("Sin fondo", "No background", "Sans fond", "Sem fundo", "Без фона", "Kein Hintergrund", "背景なし")
+            }
+            ChatBackground::Bubbles => tr("Burbujas", "Bubbles", "Bulles", "Balões", "Пузыри", "Blasen", "吹き出し"),
             ChatBackground::Panel => "Panel",
         }
     }
@@ -1317,20 +1419,44 @@ impl SourceKind {
 
     pub fn type_label(&self) -> &'static str {
         match self {
-            SourceKind::Display { .. } => tr("Pantalla", "Screen", "Écran", "Tela"),
-            SourceKind::Window { .. } => tr("Ventana", "Window", "Fenêtre", "Janela"),
-            SourceKind::Camera { .. } => tr("Cámara", "Camera", "Caméra", "Câmera"),
-            SourceKind::Image { .. } => tr("Imagen", "Image", "Image", "Imagem"),
-            SourceKind::Video { .. } => tr("Vídeo", "Video", "Vidéo", "Vídeo"),
+            SourceKind::Display { .. } => tr("Pantalla", "Screen", "Écran", "Tela", "Экран", "Bildschirm", "画面"),
+            SourceKind::Window { .. } => tr("Ventana", "Window", "Fenêtre", "Janela", "Окно", "Fenster", "ウインドウ"),
+            SourceKind::Camera { .. } => tr("Cámara", "Camera", "Caméra", "Câmera", "Камера", "Kamera", "カメラ"),
+            SourceKind::Image { .. } => tr("Imagen", "Image", "Image", "Imagem", "Изображение", "Bild", "画像"),
+            SourceKind::Video { .. } => tr("Vídeo", "Video", "Vidéo", "Vídeo", "Видео", "Video", "動画"),
             SourceKind::Color { .. } => "Color",
-            SourceKind::Text { .. } => tr("Texto", "Text", "Texte", "Texto"),
-            SourceKind::Countdown(_) => tr("Cuenta atrás", "Countdown", "Compte à rebours", "Contagem regressiva"),
-            SourceKind::Chat(_) => tr("Chat individual", "Chat message", "Message du chat", "Mensagem do chat"),
+            SourceKind::Text { .. } => tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト"),
+            SourceKind::Countdown(_) => tr(
+                "Cuenta atrás",
+                "Countdown",
+                "Compte à rebours",
+                "Contagem regressiva",
+                "Обратный отсчёт",
+                "Countdown",
+                "カウントダウン",
+            ),
+            SourceKind::Chat(_) => tr(
+                "Chat individual",
+                "Chat message",
+                "Message du chat",
+                "Mensagem do chat",
+                "Сообщение чата",
+                "Chat-Nachricht",
+                "チャットメッセージ",
+            ),
             SourceKind::ChatFeed(_) => "Chat",
-            SourceKind::Browser(_) => tr("Navegador", "Browser", "Navigateur", "Navegador"),
-            SourceKind::TwitchAlerts(_) => {
-                tr("Alertas de Twitch", "Twitch alerts", "Alertes Twitch", "Alertas da Twitch")
+            SourceKind::Browser(_) => {
+                tr("Navegador", "Browser", "Navigateur", "Navegador", "Браузер", "Browser", "ブラウザ")
             }
+            SourceKind::TwitchAlerts(_) => tr(
+                "Alertas de Twitch",
+                "Twitch alerts",
+                "Alertes Twitch",
+                "Alertas da Twitch",
+                "Оповещения Twitch",
+                "Twitch-Alerts",
+                "Twitch アラート",
+            ),
         }
     }
 }
@@ -1772,7 +1898,7 @@ pub struct UiSettings {
 
 impl Default for Config {
     fn default() -> Self {
-        let scene = Scene::new(tr("Escena", "Scene", "Scène", "Cena"));
+        let scene = Scene::new(tr("Escena", "Scene", "Scène", "Cena", "Сцена", "Szene", "シーン"));
         let active_scene = scene.id;
         Self {
             video: VideoSettings::default(),
@@ -1877,7 +2003,7 @@ impl Config {
             crop.bottom = finite_clamp(crop.bottom, 0.0, 0.0, 32768.0);
         }
         if self.scenes.is_empty() {
-            self.scenes.push(Scene::new(tr("Escena", "Scene", "Scène", "Cena")));
+            self.scenes.push(Scene::new(tr("Escena", "Scene", "Scène", "Cena", "Сцена", "Szene", "シーン")));
         }
         self.video.fps = self.video.fps.clamp(1, 120);
         self.video.width = self.video.width.clamp(160, 7680) & !1;
@@ -2098,7 +2224,16 @@ impl Config {
             let SourceKind::Chat(style) = &mut source.kind else { continue };
             // El nombre que se le ponía antes.
             if source.name == "Mensaje del chat" {
-                source.name = tr("Chat individual", "Chat message", "Message du chat", "Mensagem do chat").into();
+                source.name = tr(
+                    "Chat individual",
+                    "Chat message",
+                    "Message du chat",
+                    "Mensagem do chat",
+                    "Сообщение чата",
+                    "Chat-Nachricht",
+                    "チャットメッセージ",
+                )
+                .into();
             }
             if style.size == ChatOverlayStyle::OLD_SIZE {
                 style.size = ChatOverlayStyle::SIZE;

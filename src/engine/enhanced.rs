@@ -82,6 +82,9 @@ pub fn request(key: &str, canvases: &[CanvasInfo]) -> Result<Plan> {
         "Could not request the configuration from Twitch",
         "Impossible de demander la configuration à Twitch",
         "Não foi possível solicitar a configuração à Twitch",
+        "Не удалось запросить конфигурацию у Twitch",
+        "Die Konfiguration konnte nicht von Twitch abgerufen werden",
+        "Twitch から設定を取得できませんでした",
     ))?;
     if !response.ok() {
         bail!(
@@ -91,8 +94,11 @@ pub fn request(key: &str, canvases: &[CanvasInfo]) -> Result<Plan> {
                 "Twitch responded {}: {}",
                 "Twitch a répondu {} : {}",
                 "A Twitch respondeu {}: {}",
+                "Twitch ответил {}: {}",
+                "Twitch hat {} geantwortet: {}",
+                "Twitch の応答 {}: {}",
                 response.status,
-                response.error_message()
+                response.error_message(),
             )
         );
     }
@@ -257,7 +263,10 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                 "Twitch no permite Enhanced Broadcasting ahora",
                 "Twitch does not allow Enhanced Broadcasting right now",
                 "Twitch n’autorise pas Enhanced Broadcasting pour le moment",
-                "A Twitch não permite o Enhanced Broadcasting no momento"
+                "A Twitch não permite o Enhanced Broadcasting no momento",
+                "Twitch сейчас не разрешает Enhanced Broadcasting",
+                "Twitch erlaubt Enhanced Broadcasting gerade nicht",
+                "Twitch は現在 Enhanced Broadcasting を許可していません",
             )
             .into())
         ),
@@ -269,6 +278,9 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                     "Twitch returned no qualities",
                     "Twitch n’a renvoyé aucune qualité",
                     "A Twitch não retornou nenhuma qualidade",
+                    "Twitch не вернул варианты качества",
+                    "Twitch hat keine Qualitäten geliefert",
+                    "Twitch から画質が返されませんでした",
                 )
                 .into())
             )
@@ -283,6 +295,9 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                 "Twitch returned no qualities to encode",
                 "Twitch n’a renvoyé aucune qualité à encoder",
                 "A Twitch não retornou nenhuma qualidade para codificar",
+                "Twitch не вернул варианты качества для кодирования",
+                "Twitch hat keine Qualitäten zum Encodieren geliefert",
+                "Twitch からエンコードする画質が返されませんでした",
             )
         );
     }
@@ -295,6 +310,9 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
             "Twitch returned no ingest server",
             "Twitch n’a renvoyé aucun serveur d’ingestion",
             "A Twitch não retornou nenhum servidor de ingestão",
+            "Twitch не вернул сервер приёма",
+            "Twitch hat keinen Ingest-Server geliefert",
+            "Twitch から取り込みサーバーが返されませんでした",
         ))?;
     let server = endpoint.url_template.split("/{stream_key}").next().unwrap_or_default().trim_end_matches('/');
     super::rtmp::parse_url(server)?;
@@ -311,7 +329,10 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                     "Twitch asked for a canvas that does not exist ({})",
                     "Twitch a demandé un canevas qui n’existe pas ({})",
                     "A Twitch pediu um canvas que não existe ({})",
-                    e.canvas_index
+                    "Twitch запросил несуществующий холст ({})",
+                    "Twitch hat eine Leinwand angefordert, die es nicht gibt ({})",
+                    "Twitch が存在しないキャンバスを要求しました（{}）",
+                    e.canvas_index,
                 )
             );
         };
@@ -321,7 +342,10 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                 "Unsupported encoder: {}",
                 "Encodeur non pris en charge : {}",
                 "Codificador não suportado: {}",
-                e.kind
+                "Неподдерживаемый кодировщик: {}",
+                "Nicht unterstützter Encoder: {}",
+                "対応していないエンコーダー: {}",
+                e.kind,
             )
         })?;
         let fps = e
@@ -337,7 +361,10 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                     "Twitch asked for {fps} fps with the canvas at {} fps",
                     "Twitch a demandé {fps} fps alors que le canevas est à {} fps",
                     "A Twitch pediu {fps} fps com o canvas a {} fps",
-                    canvas.fps
+                    "Twitch запросил {fps} fps, а холст работает на {} fps",
+                    "Twitch hat {fps} fps angefordert, die Leinwand läuft mit {} fps",
+                    "Twitch は {fps} fps を要求しましたが、キャンバスは {} fps です",
+                    canvas.fps,
                 )
             );
         }
@@ -349,6 +376,9 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                     "Incomplete quality configuration",
                     "Configuration de qualité incomplète",
                     "Configuração de qualidade incompleta",
+                    "Неполная настройка качества",
+                    "Unvollständige Qualitätskonfiguration",
+                    "画質設定が不完全です",
                 )
             );
         }
@@ -368,7 +398,18 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
         });
     }
     if tracks.len() > u8::MAX as usize {
-        bail!("{}", tr("Demasiadas calidades", "Too many qualities", "Trop de qualités", "Qualidades demais"));
+        bail!(
+            "{}",
+            tr(
+                "Demasiadas calidades",
+                "Too many qualities",
+                "Trop de qualités",
+                "Qualidades demais",
+                "Слишком много вариантов качества",
+                "Zu viele Qualitäten",
+                "画質が多すぎます",
+            )
+        );
     }
     let warning = (result == "warning").then_some(message).flatten();
     Ok(Plan { server: server.to_string(), key, tracks, warning })

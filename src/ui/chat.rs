@@ -594,17 +594,31 @@ fn badge_element(id: usize, badge: &Badge, twitch: &Twitch, scale: f32) -> Optio
         Badge::Owner => role(
             AppIcon::Radio.icon(),
             0xCC0000,
-            tr("Propietario del canal", "Channel owner", "Propriétaire de la chaîne", "Dono do canal"),
+            tr(
+                "Propietario del canal",
+                "Channel owner",
+                "Propriétaire de la chaîne",
+                "Dono do canal",
+                "Владелец канала",
+                "Kanalinhaber",
+                "チャンネル所有者",
+            ),
         ),
-        Badge::Moderator => {
-            role(AppIcon::Wrench.icon(), 0x5E84F1, tr("Moderador", "Moderator", "Modérateur", "Moderador"))
-        }
-        Badge::Member => {
-            role(Icon::new(gpui_kit::component::IconName::Star), 0x2BA640, tr("Miembro", "Member", "Membre", "Membro"))
-        }
-        Badge::Verified => {
-            role(AppIcon::BadgeCheck.icon(), 0x606060, tr("Verificado", "Verified", "Vérifié", "Verificado"))
-        }
+        Badge::Moderator => role(
+            AppIcon::Wrench.icon(),
+            0x5E84F1,
+            tr("Moderador", "Moderator", "Modérateur", "Moderador", "Модератор", "Moderator", "モデレーター"),
+        ),
+        Badge::Member => role(
+            Icon::new(gpui_kit::component::IconName::Star),
+            0x2BA640,
+            tr("Miembro", "Member", "Membre", "Membro", "Участник", "Mitglied", "メンバー"),
+        ),
+        Badge::Verified => role(
+            AppIcon::BadgeCheck.icon(),
+            0x606060,
+            tr("Verificado", "Verified", "Vérifié", "Verificado", "Подтверждён", "Verifiziert", "認証済み"),
+        ),
     })
 }
 
@@ -681,7 +695,15 @@ fn message_text(chat: &Chat, message: &Message, deleted: bool, muted: Hsla) -> A
     let paid: Option<Hsla> = message.super_chat.as_ref().filter(|_| !deleted).map(|paid| rgb(paid.color).into());
     let color = paid.unwrap_or_else(|| name_color(message));
     let body = if deleted {
-        tr("mensaje eliminado", "message deleted", "message supprimé", "mensagem apagada")
+        tr(
+            "mensaje eliminado",
+            "message deleted",
+            "message supprimé",
+            "mensagem apagada",
+            "сообщение удалено",
+            "Nachricht gelöscht",
+            "メッセージは削除されました",
+        )
     } else {
         message.text.as_str()
     };

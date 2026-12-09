@@ -307,17 +307,42 @@ pub fn set_menus(cx: &mut App) {
     cx.set_menus([
         Menu::new("Midulive").items([
             MenuItem::action(
-                tr("Acerca de Midulive", "About Midulive", "À propos de Midulive", "Sobre o Midulive"),
+                tr(
+                    "Acerca de Midulive",
+                    "About Midulive",
+                    "À propos de Midulive",
+                    "Sobre o Midulive",
+                    "О Midulive",
+                    "Über Midulive",
+                    "Midulive について",
+                ),
                 ShowAbout,
             ),
             MenuItem::separator(),
-            MenuItem::action(tr("Ajustes…", "Settings…", "Réglages…", "Ajustes…"), OpenSettings),
+            MenuItem::action(
+                tr("Ajustes…", "Settings…", "Réglages…", "Ajustes…", "Настройки…", "Einstellungen…", "設定…"),
+                OpenSettings,
+            ),
             MenuItem::separator(),
-            MenuItem::action(tr("Salir de Midulive", "Quit Midulive", "Quitter Midulive", "Sair do Midulive"), Quit),
+            MenuItem::action(
+                tr(
+                    "Salir de Midulive",
+                    "Quit Midulive",
+                    "Quitter Midulive",
+                    "Sair do Midulive",
+                    "Выйти из Midulive",
+                    "Midulive beenden",
+                    "Midulive を終了",
+                ),
+                Quit,
+            ),
         ]),
-        Menu::new(tr("Edición", "Edit", "Édition", "Editar")).items([
-            MenuItem::action(tr("Deshacer", "Undo", "Annuler", "Desfazer"), Undo),
-            MenuItem::action(tr("Rehacer", "Redo", "Rétablir", "Refazer"), Redo),
+        Menu::new(tr("Edición", "Edit", "Édition", "Editar", "Правка", "Bearbeiten", "編集")).items([
+            MenuItem::action(tr("Deshacer", "Undo", "Annuler", "Desfazer", "Отменить", "Widerrufen", "取り消す"), Undo),
+            MenuItem::action(
+                tr("Rehacer", "Redo", "Rétablir", "Refazer", "Повторить", "Wiederholen", "やり直す"),
+                Redo,
+            ),
             MenuItem::separator(),
             MenuItem::action(
                 tr(
@@ -325,18 +350,24 @@ pub fn set_menus(cx: &mut App) {
                     "Copy Scene or Source",
                     "Copier la scène ou la source",
                     "Copiar cena ou fonte",
+                    "Копировать сцену или источник",
+                    "Szene oder Quelle kopieren",
+                    "シーンまたはソースをコピー",
                 ),
                 CopyItem,
             ),
-            MenuItem::action(tr("Pegar", "Paste", "Coller", "Colar"), PasteItem),
+            MenuItem::action(tr("Pegar", "Paste", "Coller", "Colar", "Вставить", "Einfügen", "ペースト"), PasteItem),
         ]),
-        Menu::new(tr("Emisión", "Stream", "Diffusion", "Transmissão")).items([
+        Menu::new(tr("Emisión", "Stream", "Diffusion", "Transmissão", "Трансляция", "Stream", "配信")).items([
             MenuItem::action(
                 tr(
                     "Iniciar / detener transmisión",
                     "Start / Stop Streaming",
                     "Démarrer / arrêter la diffusion",
                     "Iniciar / parar transmissão",
+                    "Начать / остановить трансляцию",
+                    "Stream starten / stoppen",
+                    "配信の開始 / 停止",
                 ),
                 ToggleStream,
             ),
@@ -346,6 +377,9 @@ pub fn set_menus(cx: &mut App) {
                     "Start / Stop Recording",
                     "Démarrer / arrêter l’enregistrement",
                     "Iniciar / parar gravação",
+                    "Начать / остановить запись",
+                    "Aufnahme starten / stoppen",
+                    "録画の開始 / 停止",
                 ),
                 ToggleRecord,
             ),
@@ -356,6 +390,9 @@ pub fn set_menus(cx: &mut App) {
                     "Show / Hide Chat Panel",
                     "Afficher / masquer le panneau du chat",
                     "Mostrar / ocultar painel do chat",
+                    "Показать / скрыть панель чата",
+                    "Chat-Panel ein- / ausblenden",
+                    "チャットパネルの表示 / 非表示",
                 ),
                 ToggleChatPanel,
             ),
@@ -398,6 +435,9 @@ pub fn run() {
                     "Could not open the window: {error:#}",
                     "Impossible d’ouvrir la fenêtre : {error:#}",
                     "Não foi possível abrir a janela: {error:#}",
+                    "Не удалось открыть окно: {error:#}",
+                    "Das Fenster konnte nicht geöffnet werden: {error:#}",
+                    "ウインドウを開けませんでした: {error:#}",
                 )
             );
             cx.quit();

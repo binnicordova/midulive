@@ -114,7 +114,11 @@ The app crate has no `unsafe` code: `src/main.rs` declares `#![forbid(unsafe_cod
 
 ## Translations
 
-Every visible string carries both languages next to the code that uses it: `tr("Escenas", "Scenes")` for fixed text and `trf!("{n} fuentes", "{n} sources")` for formatted text. Tests run in Spanish. Logs and the `--selftest` / `--import-obs` command-line output are not translated.
+Every visible string carries all seven versions next to the code that uses it, in the order of `Locale::ALL` (Spanish, English, French, Portuguese, Russian, German, Japanese): `tr("Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン")` for fixed text and `trf!` with the same seven literals plus `format!` arguments for formatted text. A missing translation doesn't compile, and the compiler checks that each version uses every argument. Tests run in Spanish. Logs and the `--selftest` / `--import-obs` command-line output are not translated.
+
+The app starts in the first of the Mac's preferred languages that it has (English if none) and the user can pick another one in Settings → General. To add a language: a variant in `Locale` and `Language`, a field in `Text`, its version in every `tr`/`trf!` (the compiler points at each one), and a `resources/<code>.lproj/InfoPlist.strings` for the permission prompts.
+
+Icon-only buttons get their VoiceOver name and tooltip from one call, `.hint(text)` (`src/ui/a11y.rs`), and labelled settings rows are accessibility groups.
 
 ## Third-party licenses
 

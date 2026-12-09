@@ -30,6 +30,9 @@ impl std::fmt::Display for NeedsLogin {
             "Your YouTube session has expired: reconnect your account",
             "Ta session YouTube a expiré : reconnecte ton compte",
             "Sua sessão do YouTube expirou: conecte sua conta de novo",
+            "Сеанс YouTube истёк: подключите аккаунт заново",
+            "Deine YouTube-Sitzung ist abgelaufen: Verbinde dein Konto neu",
+            "YouTube のセッションが期限切れです。アカウントを再接続してください",
         ))
     }
 }
@@ -56,12 +59,18 @@ impl std::fmt::Display for ApiError {
                 "The daily YouTube API quota has run out (it resets at midnight Pacific Time)",
                 "Le quota quotidien de l’API YouTube est épuisé (il se réinitialise à minuit, heure du Pacifique)",
                 "A cota diária da API do YouTube acabou (ela é renovada à meia-noite, horário do Pacífico)",
+                "Дневная квота YouTube API исчерпана (сбрасывается в полночь по тихоокеанскому времени)",
+                "Das tägliche YouTube-API-Kontingent ist aufgebraucht (es wird um Mitternacht Pacific Time zurückgesetzt)",
+                "YouTube API の 1 日の割り当てを使い切りました（太平洋時間の午前 0 時にリセット）",
             )),
             "liveStreamingNotEnabled" => f.write_str(tr(
                 "Tu canal no tiene activadas las emisiones en directo (YouTube Studio)",
                 "Live streaming is not enabled on your channel (YouTube Studio)",
                 "Les diffusions en direct ne sont pas activées sur ta chaîne (YouTube Studio)",
                 "As transmissões ao vivo não estão ativadas no seu canal (YouTube Studio)",
+                "На вашем канале не включены прямые трансляции (YouTube Студия)",
+                "Livestreaming ist auf deinem Kanal nicht aktiviert (YouTube Studio)",
+                "チャンネルでライブ配信が有効になっていません（YouTube Studio）",
             )),
             _ => write!(f, "{} ({})", self.message, self.status),
         }
@@ -130,8 +139,11 @@ fn token_request(fields: &[(&str, &str)]) -> Result<Tokens> {
                 "Google rejected the sign-in: {} {}",
                 "Google a refusé la connexion : {} {}",
                 "O Google recusou o login: {} {}",
+                "Google отклонил вход: {} {}",
+                "Google hat die Anmeldung abgelehnt: {} {}",
+                "Google がサインインを拒否しました: {} {}",
                 e.error,
-                e.error_description
+                e.error_description,
             )
         ),
         Err(_) => bail!(
@@ -141,7 +153,10 @@ fn token_request(fields: &[(&str, &str)]) -> Result<Tokens> {
                 "Google rejected the sign-in ({})",
                 "Google a refusé la connexion ({})",
                 "O Google recusou o login ({})",
-                resp.status
+                "Google отклонил вход ({})",
+                "Google hat die Anmeldung abgelehnt ({})",
+                "Google がサインインを拒否しました（{}）",
+                resp.status,
             )
         ),
     }
@@ -170,6 +185,9 @@ impl Authorization {
             "Could not open the local port for sign-in",
             "Impossible d’ouvrir le port local pour la connexion",
             "Não foi possível abrir a porta local para o login",
+            "Не удалось открыть локальный порт для входа",
+            "Der lokale Port für die Anmeldung konnte nicht geöffnet werden",
+            "サインイン用のローカルポートを開けませんでした",
         ))?;
         listener.set_nonblocking(true)?;
         let redirect_uri = format!("http://127.0.0.1:{}", listener.local_addr()?.port());
@@ -203,7 +221,10 @@ impl Authorization {
         let deadline = Instant::now() + Duration::from_secs(10 * 60);
         loop {
             if cancel.load(Ordering::Relaxed) {
-                bail!("{}", tr("Cancelado", "Canceled", "Annulé", "Cancelado"));
+                bail!(
+                    "{}",
+                    tr("Cancelado", "Canceled", "Annulé", "Cancelado", "Отменено", "Abgebrochen", "キャンセルしました")
+                );
             }
             if Instant::now() > deadline {
                 bail!(
@@ -213,6 +234,9 @@ impl Authorization {
                         "Sign-in was not completed in time. Try again.",
                         "La connexion n’a pas été terminée à temps. Réessaie.",
                         "O login não foi concluído a tempo. Tente de novo.",
+                        "Вход не завершён вовремя. Попробуйте ещё раз.",
+                        "Die Anmeldung wurde nicht rechtzeitig abgeschlossen. Versuch es noch einmal.",
+                        "時間内にサインインが完了しませんでした。もう一度お試しください。",
                     )
                 );
             }
@@ -280,12 +304,23 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "400 Bad Request",
-            tr("Petición no válida", "Invalid request", "Requête invalide", "Solicitação inválida"),
+            tr(
+                "Petición no válida",
+                "Invalid request",
+                "Requête invalide",
+                "Solicitação inválida",
+                "Недопустимый запрос",
+                "Ungültige Anfrage",
+                "無効なリクエストです",
+            ),
             tr(
                 "Vuelve a Midulive e inténtalo de nuevo.",
                 "Go back to Midulive and try again.",
                 "Reviens sur Midulive et réessaie.",
                 "Volte para o Midulive e tente de novo.",
+                "Вернитесь в Midulive и попробуйте ещё раз.",
+                "Geh zurück zu Midulive und versuch es noch einmal.",
+                "Midulive に戻ってもう一度お試しください。",
             ),
         );
         return Ok(None);
@@ -299,12 +334,18 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
                 "YouTube was not connected",
                 "YouTube n’a pas été connecté",
                 "O YouTube não foi conectado",
+                "YouTube не подключён",
+                "YouTube wurde nicht verbunden",
+                "YouTube に接続できませんでした",
             ),
             tr(
                 "Puedes cerrar esta pestaña.",
                 "You can close this tab.",
                 "Tu peux fermer cet onglet.",
                 "Você pode fechar esta aba.",
+                "Эту вкладку можно закрыть.",
+                "Du kannst diesen Tab schließen.",
+                "このタブは閉じてかまいません。",
             ),
         );
         if error == "access_denied" {
@@ -315,6 +356,9 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
                     "You denied access on Google.",
                     "Tu as refusé l’accès sur Google.",
                     "Você recusou o acesso no Google.",
+                    "Вы отказали в доступе в Google.",
+                    "Du hast den Zugriff bei Google verweigert.",
+                    "Google でアクセスを拒否しました。",
                 )
             );
         }
@@ -325,18 +369,32 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
                 "Google returned an error: {error}",
                 "Google a renvoyé une erreur : {error}",
                 "O Google retornou um erro: {error}",
+                "Google вернул ошибку: {error}",
+                "Google hat einen Fehler gemeldet: {error}",
+                "Google からエラーが返されました: {error}",
             )
         );
     }
     respond(
         &mut stream,
         "200 OK",
-        tr("YouTube conectado", "YouTube connected", "YouTube connecté", "YouTube conectado"),
+        tr(
+            "YouTube conectado",
+            "YouTube connected",
+            "YouTube connecté",
+            "YouTube conectado",
+            "YouTube подключён",
+            "YouTube verbunden",
+            "YouTube に接続しました",
+        ),
         tr(
             "Ya puedes cerrar esta pestaña y volver a Midulive.",
             "You can now close this tab and go back to Midulive.",
             "Tu peux maintenant fermer cet onglet et revenir sur Midulive.",
             "Agora você pode fechar esta aba e voltar para o Midulive.",
+            "Теперь можно закрыть вкладку и вернуться в Midulive.",
+            "Du kannst diesen Tab jetzt schließen und zu Midulive zurückkehren.",
+            "このタブを閉じて Midulive に戻ってください。",
         ),
     );
     Ok(code)
@@ -572,6 +630,9 @@ impl Client {
                 "This Google account has no YouTube channel",
                 "Ce compte Google n’a pas de chaîne YouTube",
                 "Esta conta do Google não tem canal no YouTube",
+                "У этого аккаунта Google нет канала YouTube",
+                "Dieses Google-Konto hat keinen YouTube-Kanal",
+                "この Google アカウントには YouTube チャンネルがありません",
             ))
         })?;
         Ok(Channel {
@@ -589,6 +650,9 @@ impl Client {
                 "There is no stream key: create one in YouTube Studio → Go live",
                 "Aucune clé de flux : crées-en une dans YouTube Studio → Passer au direct",
                 "Não há chave de transmissão: crie uma em YouTube Studio → Transmitir ao vivo",
+                "Нет ключа трансляции: создайте его в YouTube Студия → Начать трансляцию",
+                "Es gibt keinen Stream-Schlüssel: Erstelle einen in YouTube Studio → Livestream starten",
+                "ストリームキーがありません。YouTube Studio → ライブ配信を開始 で作成してください",
             ))
         })
     }

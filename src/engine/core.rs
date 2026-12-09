@@ -1000,6 +1000,9 @@ impl Engine {
                     "No encoding session",
                     "Aucune session d’encodage",
                     "Nenhuma sessão de codificação",
+                    "Нет сеанса кодирования",
+                    "Keine Encoding-Sitzung",
+                    "エンコードセッションがありません",
                 ))
             };
             return Ok((hub, info, self.keyframe_requester(Canvas::Main)));
@@ -1081,6 +1084,9 @@ impl Engine {
                 "Midulive is closing",
                 "Midulive est en train de se fermer",
                 "O Midulive está fechando",
+                "Midulive закрывается",
+                "Midulive wird beendet",
+                "Midulive を終了しています",
             ));
         }
         if self.is_streaming() {
@@ -1094,6 +1100,9 @@ impl Engine {
                 "No active destinations with a server and stream key. Set them up in Settings → Stream.",
                 "Aucune destination active avec un serveur et une clé de flux. Configure-les dans Réglages → Diffusion.",
                 "Nenhum destino ativo com servidor e chave de transmissão. Configure-os em Ajustes → Transmissão.",
+                "Нет активных назначений с сервером и ключом трансляции. Настройте их в Настройки → Трансляция.",
+                "Keine aktiven Ziele mit Server und Stream-Schlüssel. Richte sie unter Einstellungen → Stream ein.",
+                "サーバーとストリームキーが設定された有効な配信先がありません。設定 → 配信 で設定してください。",
             ));
         }
         // Twitch con Enhanced Broadcasting va por su cuenta (su servidor lo da Twitch).
@@ -1180,7 +1189,10 @@ impl Engine {
                     "{}: missing server or stream key",
                     "{} : serveur ou clé de flux manquant",
                     "{}: falta o servidor ou a chave de transmissão",
-                    dest.name
+                    "{}: нет сервера или ключа трансляции",
+                    "{}: Server oder Stream-Schlüssel fehlt",
+                    "{}: サーバーまたはストリームキーがありません",
+                    dest.name,
                 )
             );
         }
@@ -1304,6 +1316,9 @@ impl Engine {
                 "Midulive is closing",
                 "Midulive est en train de se fermer",
                 "O Midulive está fechando",
+                "Midulive закрывается",
+                "Midulive wird beendet",
+                "Midulive を終了しています",
             ));
         }
         if let Some(path) = self.inner.last_record_path.lock().clone().filter(|_| self.is_recording()) {
@@ -1425,7 +1440,9 @@ impl Engine {
                     canvas: Canvas::Main,
                     kind: recording.kind,
                     hardware: recording.encoder.hardware(),
-                    detail: Some(tr("Grabación", "Recording", "Enregistrement", "Gravação").into()),
+                    detail: Some(
+                        tr("Grabación", "Recording", "Enregistrement", "Gravação", "Запись", "Aufnahme", "録画").into(),
+                    ),
                 });
                 if let Some(r) = recording.hub.recorder.read().as_ref() {
                     stats.record_bytes = r.bytes.load(Ordering::Relaxed);

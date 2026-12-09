@@ -38,6 +38,9 @@ pub fn parse_url(server: &str) -> Result<RtmpUrl> {
                 "The URL must start with rtmp:// or rtmps://",
                 "L’URL doit commencer par rtmp:// ou rtmps://",
                 "A URL deve começar com rtmp:// ou rtmps://",
+                "URL должен начинаться с rtmp:// или rtmps://",
+                "Die URL muss mit rtmp:// oder rtmps:// beginnen",
+                "URL は rtmp:// または rtmps:// で始まる必要があります",
             )
         );
     };
@@ -50,6 +53,9 @@ pub fn parse_url(server: &str) -> Result<RtmpUrl> {
                 "The URL is missing the server",
                 "Il manque le serveur dans l’URL",
                 "Falta o servidor na URL",
+                "В URL нет сервера",
+                "In der URL fehlt der Server",
+                "URL にサーバーがありません",
             )
         );
     }
@@ -57,7 +63,15 @@ pub fn parse_url(server: &str) -> Result<RtmpUrl> {
     let (host, port) = match authority.rsplit_once(':') {
         Some((host, port)) if !host.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => (
             host.to_string(),
-            port.parse::<u16>().context(tr("Puerto inválido", "Invalid port", "Port invalide", "Porta inválida"))?,
+            port.parse::<u16>().context(tr(
+                "Puerto inválido",
+                "Invalid port",
+                "Port invalide",
+                "Porta inválida",
+                "Неверный порт",
+                "Ungültiger Port",
+                "無効なポートです",
+            ))?,
         ),
         _ => (authority.to_string(), default_port),
     };
@@ -128,6 +142,9 @@ fn write_all_vectored(w: &mut impl Write, mut bufs: &mut [IoSlice<'_>]) -> io::R
                     "timed out while sending",
                     "délai dépassé pendant l’envoi",
                     "tempo esgotado durante o envio",
+                    "превышено время отправки",
+                    "Zeitüberschreitung beim Senden",
+                    "送信がタイムアウトしました",
                 ),
             ));
         }
@@ -141,6 +158,9 @@ fn write_all_vectored(w: &mut impl Write, mut bufs: &mut [IoSlice<'_>]) -> io::R
                         "could not write the whole message",
                         "impossible d’écrire le message entier",
                         "não foi possível escrever a mensagem inteira",
+                        "не удалось записать сообщение целиком",
+                        "die Nachricht konnte nicht vollständig geschrieben werden",
+                        "メッセージ全体を書き込めませんでした",
                     ),
                 ));
             }
@@ -251,7 +271,15 @@ impl ChunkReader {
         if prev.is_none() && self.states.len() >= 64 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                tr("demasiados canales RTMP", "too many RTMP channels", "trop de canaux RTMP", "canais RTMP demais"),
+                tr(
+                    "demasiados canales RTMP",
+                    "too many RTMP channels",
+                    "trop de canaux RTMP",
+                    "canais RTMP demais",
+                    "слишком много каналов RTMP",
+                    "zu viele RTMP-Kanäle",
+                    "RTMP チャンネルが多すぎます",
+                ),
             ));
         }
         let mut ts_field = prev.map(|s| s.ts_field).unwrap_or(0);
@@ -288,6 +316,9 @@ impl ChunkReader {
                     "RTMP message too large",
                     "message RTMP trop volumineux",
                     "mensagem RTMP grande demais",
+                    "сообщение RTMP слишком большое",
+                    "RTMP-Nachricht zu groß",
+                    "RTMP メッセージが大きすぎます",
                 ),
             ));
         }
@@ -467,6 +498,9 @@ impl RtmpClient {
                     "The stream key is missing",
                     "La clé de flux est manquante",
                     "Falta a chave de transmissão",
+                    "Не указан ключ трансляции",
+                    "Der Stream-Schlüssel fehlt",
+                    "ストリームキーがありません",
                 )
             );
         }
@@ -478,7 +512,10 @@ impl RtmpClient {
                     "Could not resolve {}",
                     "Impossible de résoudre {}",
                     "Não foi possível resolver {}",
-                    url.host
+                    "Не удалось разрешить {}",
+                    "{} konnte nicht aufgelöst werden",
+                    "{} を名前解決できませんでした",
+                    url.host,
                 )
             })?
             .collect();
@@ -507,6 +544,9 @@ impl RtmpClient {
                     "Could not connect to {}:{} ({})",
                     "Impossible de se connecter à {}:{} ({})",
                     "Não foi possível conectar a {}:{} ({})",
+                    "Не удалось подключиться к {}:{} ({})",
+                    "Verbindung zu {}:{} fehlgeschlagen ({})",
+                    "{}:{} に接続できませんでした（{}）",
                     url.host,
                     url.port,
                     last_err.map(|e| e.to_string()).unwrap_or_else(|| tr(
@@ -514,8 +554,11 @@ impl RtmpClient {
                         "no addresses",
                         "aucune adresse",
                         "nenhum endereço",
+                        "нет адресов",
+                        "keine Adressen",
+                        "アドレスがありません",
                     )
-                    .into())
+                    .into()),
                 )
             )
         })?;
@@ -532,6 +575,9 @@ impl RtmpClient {
                         "Invalid server name for TLS",
                         "Nom de serveur invalide pour TLS",
                         "Nome de servidor inválido para TLS",
+                        "Недопустимое имя сервера для TLS",
+                        "Ungültiger Servername für TLS",
+                        "TLS のサーバー名が無効です",
                     )
                 )
             })?;
@@ -557,6 +603,9 @@ impl RtmpClient {
             "RTMP handshake failed",
             "Échec du handshake RTMP",
             "Falha no handshake RTMP",
+            "Ошибка рукопожатия RTMP",
+            "RTMP-Handshake fehlgeschlagen",
+            "RTMP ハンドシェイクに失敗しました",
         ))?;
         client.send_raw(2, 1, 0, 0, &(OUT_CHUNK_SIZE as u32).to_be_bytes())?;
 
@@ -575,6 +624,9 @@ impl RtmpClient {
             "The server rejected the connection",
             "Le serveur a refusé la connexion",
             "O servidor recusou a conexão",
+            "Сервер отклонил соединение",
+            "Der Server hat die Verbindung abgelehnt",
+            "サーバーが接続を拒否しました",
         ))?;
 
         let key_amf = Amf::str(key);
@@ -586,6 +638,9 @@ impl RtmpClient {
             "Could not create the stream",
             "Impossible de créer le stream",
             "Não foi possível criar o stream",
+            "Не удалось создать поток",
+            "Der Stream konnte nicht erstellt werden",
+            "ストリームを作成できませんでした",
         ))?;
         client.stream_id = result.get(3).and_then(Amf::as_f64).unwrap_or(1.0) as u32;
 
@@ -596,6 +651,9 @@ impl RtmpClient {
             "The server rejected publishing (wrong key?)",
             "Le serveur a refusé la publication (mauvaise clé ?)",
             "O servidor recusou a publicação (chave errada?)",
+            "Сервер отклонил публикацию (неверный ключ?)",
+            "Der Server hat die Veröffentlichung abgelehnt (falscher Schlüssel?)",
+            "サーバーが公開を拒否しました（キーが違う？）",
         ))?;
         Ok(client)
     }
@@ -627,7 +685,10 @@ impl RtmpClient {
                     "Unsupported RTMP version: {}",
                     "Version RTMP non prise en charge : {}",
                     "Versão RTMP não suportada: {}",
-                    s0s1s2[0]
+                    "Неподдерживаемая версия RTMP: {}",
+                    "Nicht unterstützte RTMP-Version: {}",
+                    "対応していない RTMP バージョン: {}",
+                    s0s1s2[0],
                 )
             );
         }
@@ -683,6 +744,9 @@ impl RtmpClient {
                     "The server closed the connection",
                     "Le serveur a fermé la connexion",
                     "O servidor fechou a conexão",
+                    "Сервер закрыл соединение",
+                    "Der Server hat die Verbindung geschlossen",
+                    "サーバーが接続を閉じました",
                 )
             ),
             Ok(n) => n,
@@ -695,6 +759,9 @@ impl RtmpClient {
                         "The server closed the connection",
                         "Le serveur a fermé la connexion",
                         "O servidor fechou a conexão",
+                        "Сервер закрыл соединение",
+                        "Der Server hat die Verbindung geschlossen",
+                        "サーバーが接続を閉じました",
                     )
                 )
             }
@@ -706,6 +773,9 @@ impl RtmpClient {
                         "The server did not respond in time",
                         "Le serveur n’a pas répondu à temps",
                         "O servidor não respondeu a tempo",
+                        "Сервер не ответил вовремя",
+                        "Der Server hat nicht rechtzeitig geantwortet",
+                        "サーバーが時間内に応答しませんでした",
                     )
                 )
             }
@@ -776,6 +846,9 @@ impl RtmpClient {
                         "The server did not respond in time",
                         "Le serveur n’a pas répondu à temps",
                         "O servidor não respondeu a tempo",
+                        "Сервер не ответил вовремя",
+                        "Der Server hat nicht rechtzeitig geantwortet",
+                        "サーバーが時間内に応答しませんでした",
                     )
                 );
             }
@@ -815,6 +888,9 @@ impl RtmpClient {
                             "The server closed the connection",
                             "Le serveur a fermé la connexion",
                             "O servidor fechou a conexão",
+                            "Сервер закрыл соединение",
+                            "Der Server hat die Verbindung geschlossen",
+                            "サーバーが接続を閉じました",
                         )
                     ));
                     break;
@@ -839,6 +915,9 @@ impl RtmpClient {
                             "The server closed the connection",
                             "Le serveur a fermé la connexion",
                             "O servidor fechou a conexão",
+                            "Сервер закрыл соединение",
+                            "Der Server hat die Verbindung geschlossen",
+                            "サーバーが接続を閉じました",
                         )
                     ));
                     break;
@@ -941,6 +1020,9 @@ fn check_fatal_status(cmd: &[Amf]) -> Result<()> {
                 "The server closed the stream",
                 "Le serveur a fermé le stream",
                 "O servidor fechou o stream",
+                "Сервер закрыл поток",
+                "Der Server hat den Stream geschlossen",
+                "サーバーがストリームを閉じました",
             )
         );
     }

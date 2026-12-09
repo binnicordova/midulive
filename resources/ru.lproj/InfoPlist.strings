@@ -1,0 +1,5 @@
+/* macOS permission prompts, in Russian. */
+"NSCameraUsageDescription" = "Midulive использует камеру как источник видео для ваших трансляций и записей.";
+"NSMicrophoneUsageDescription" = "Midulive использует микрофон как источник звука для ваших трансляций и записей.";
+"NSScreenCaptureUsageDescription" = "Midulive захватывает экраны и окна, которые вы добавляете как источники.";
+"NSAudioCaptureUsageDescription" = "Midulive захватывает системный звук, чтобы добавить его в ваши трансляции.";

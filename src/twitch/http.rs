@@ -27,6 +27,9 @@ impl Response {
             "Unexpected JSON response",
             "Réponse JSON inattendue",
             "Resposta JSON inesperada",
+            "Неожиданный ответ JSON",
+            "Unerwartete JSON-Antwort",
+            "予期しない JSON 応答です",
         ))
     }
 
@@ -53,7 +56,10 @@ pub fn download(url: &str) -> Result<Vec<u8>> {
                 "Download failed ({}): {url}",
                 "Échec du téléchargement ({}) : {url}",
                 "Falha no download ({}): {url}",
-                resp.status
+                "Ошибка загрузки ({}): {url}",
+                "Download fehlgeschlagen ({}): {url}",
+                "ダウンロードに失敗しました（{}）: {url}",
+                resp.status,
             )
         );
     }
@@ -74,6 +80,9 @@ pub fn tls_connect(
                 "Could not resolve {host}",
                 "Impossible de résoudre {host}",
                 "Não foi possível resolver {host}",
+                "Не удалось разрешить {host}",
+                "{host} konnte nicht aufgelöst werden",
+                "{host} を名前解決できませんでした",
             )
         })?
         .collect();
@@ -90,14 +99,26 @@ pub fn tls_connect(
             TcpStream::connect_timeout(addr, per_addr.min(left)).map_err(|e| last_err = Some(e)).ok()
         })
         .ok_or_else(|| {
-            let reason = last_err
-                .map(|e| e.to_string())
-                .unwrap_or_else(|| tr("sin direcciones", "no addresses", "aucune adresse", "nenhum endereço").into());
+            let reason = last_err.map(|e| e.to_string()).unwrap_or_else(|| {
+                tr(
+                    "sin direcciones",
+                    "no addresses",
+                    "aucune adresse",
+                    "nenhum endereço",
+                    "нет адресов",
+                    "keine Adressen",
+                    "アドレスがありません",
+                )
+                .into()
+            });
             anyhow!(trf!(
                 "No se pudo conectar a {host}:{port} ({reason})",
                 "Could not connect to {host}:{port} ({reason})",
                 "Impossible de se connecter à {host}:{port} ({reason})",
                 "Não foi possível conectar a {host}:{port} ({reason})",
+                "Не удалось подключиться к {host}:{port} ({reason})",
+                "Verbindung zu {host}:{port} fehlgeschlagen ({reason})",
+                "{host}:{port} に接続できませんでした（{reason}）",
             ))
         })?;
     sock.set_nodelay(true).ok();
@@ -109,6 +130,9 @@ pub fn tls_connect(
             "Invalid server name for TLS",
             "Nom de serveur invalide pour TLS",
             "Nome de servidor inválido para TLS",
+            "Недопустимое имя сервера для TLS",
+            "Ungültiger Servername für TLS",
+            "TLS のサーバー名が無効です",
         ))
     })?;
     let conn = rustls::ClientConnection::new(crate::engine::rtmp::tls_config(), name)?;
@@ -123,6 +147,9 @@ fn split_url(url: &str) -> Result<(&str, u16, &str)> {
             "Only https URLs are supported",
             "Seules les URL https sont prises en charge",
             "Só são aceitas URLs https",
+            "Поддерживаются только URL https",
+            "Nur https-URLs werden unterstützt",
+            "https の URL のみ対応しています",
         ))
     })?;
     let (authority, path) = match rest.find('/') {
@@ -130,13 +157,33 @@ fn split_url(url: &str) -> Result<(&str, u16, &str)> {
         None => (rest, "/"),
     };
     let (host, port) = match authority.rsplit_once(':') {
-        Some((host, port)) => {
-            (host, port.parse().context(tr("Puerto inválido", "Invalid port", "Port invalide", "Porta inválida"))?)
-        }
+        Some((host, port)) => (
+            host,
+            port.parse().context(tr(
+                "Puerto inválido",
+                "Invalid port",
+                "Port invalide",
+                "Porta inválida",
+                "Неверный порт",
+                "Ungültiger Port",
+                "無効なポートです",
+            ))?,
+        ),
         None => (authority, 443),
     };
     if host.is_empty() {
-        bail!("{}", tr("URL sin servidor", "URL without a server", "URL sans serveur", "URL sem servidor"));
+        bail!(
+            "{}",
+            tr(
+                "URL sin servidor",
+                "URL without a server",
+                "URL sans serveur",
+                "URL sem servidor",
+                "URL без сервера",
+                "URL ohne Server",
+                "サーバーのない URL です",
+            )
+        );
     }
     Ok((host, port, path))
 }
@@ -215,6 +262,9 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                                 "Response too large",
                                 "Réponse trop volumineuse",
                                 "Resposta grande demais",
+                                "Слишком большой ответ",
+                                "Antwort zu groß",
+                                "応答が大きすぎます",
                             )
                         );
                     }
@@ -227,6 +277,9 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                             "HTTP headers too large",
                             "En-têtes HTTP trop volumineux",
                             "Cabeçalhos HTTP grandes demais",
+                            "Слишком большие заголовки HTTP",
+                            "HTTP-Header zu groß",
+                            "HTTP ヘッダーが大きすぎます",
                         )
                     );
                 }
@@ -244,6 +297,9 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                         "Response too large",
                         "Réponse trop volumineuse",
                         "Resposta grande demais",
+                        "Слишком большой ответ",
+                        "Antwort zu groß",
+                        "応答が大きすぎます",
                     )
                 );
             }
@@ -261,6 +317,9 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                             "Error reading from {host}",
                             "Erreur de lecture depuis {host}",
                             "Erro ao ler de {host}",
+                            "Ошибка чтения с {host}",
+                            "Fehler beim Lesen von {host}",
+                            "{host} からの読み込みエラー",
                         )
                     });
                 }
@@ -286,6 +345,9 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
             "Too many HTTP redirects",
             "Trop de redirections HTTP",
             "Redirecionamentos HTTP demais",
+            "Слишком много перенаправлений HTTP",
+            "Zu viele HTTP-Weiterleitungen",
+            "HTTP リダイレクトが多すぎます",
         )
     )
 }
@@ -305,6 +367,9 @@ fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
         "Invalid HTTP headers",
         "En-têtes HTTP invalides",
         "Cabeçalhos HTTP inválidos",
+        "Недопустимые заголовки HTTP",
+        "Ungültige HTTP-Header",
+        "無効な HTTP ヘッダーです",
     ))?;
     let mut lines = text.split("\r\n");
     let status_line = lines.next().unwrap_or_default();
@@ -314,6 +379,9 @@ fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
             "Invalid HTTP response: {status_line}",
             "Réponse HTTP invalide : {status_line}",
             "Resposta HTTP inválida: {status_line}",
+            "Недопустимый ответ HTTP: {status_line}",
+            "Ungültige HTTP-Antwort: {status_line}",
+            "無効な HTTP 応答: {status_line}",
         ))
     })?;
     let (mut content_length, mut chunked, mut location) = (None, false, None);
@@ -326,6 +394,9 @@ fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
                 "Invalid Content-Length",
                 "Content-Length invalide",
                 "Content-Length inválido",
+                "Недопустимый Content-Length",
+                "Ungültige Content-Length",
+                "無効な Content-Length です",
             ))?);
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             chunked = value.to_ascii_lowercase().contains("chunked");
@@ -365,6 +436,9 @@ fn parse_response_eof(buf: &[u8]) -> Result<Response> {
             "The connection closed before the response arrived",
             "La connexion s’est fermée avant l’arrivée de la réponse",
             "A conexão foi fechada antes de a resposta chegar",
+            "Соединение закрылось до получения ответа",
+            "Die Verbindung wurde geschlossen, bevor die Antwort kam",
+            "応答が届く前に接続が閉じました",
         ))
     })?;
     if let Some(resp) = finish_response(&head, buf)? {
@@ -378,6 +452,9 @@ fn parse_response_eof(buf: &[u8]) -> Result<Response> {
                 "The connection closed in the middle of the response",
                 "La connexion s’est fermée au milieu de la réponse",
                 "A conexão foi fechada no meio da resposta",
+                "Соединение закрылось посреди ответа",
+                "Die Verbindung wurde mitten in der Antwort geschlossen",
+                "応答の途中で接続が閉じました",
             )
         );
     }
@@ -389,6 +466,9 @@ fn parse_response_eof(buf: &[u8]) -> Result<Response> {
                 "Response too large",
                 "Réponse trop volumineuse",
                 "Resposta grande demais",
+                "Слишком большой ответ",
+                "Antwort zu groß",
+                "応答が大きすぎます",
             )
         );
     }
@@ -414,6 +494,9 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
             "Invalid HTTP chunk",
             "Bloc HTTP invalide",
             "Bloco HTTP inválido",
+            "Недопустимый фрагмент HTTP",
+            "Ungültiger HTTP-Chunk",
+            "無効な HTTP チャンクです",
         ))?;
         let size_text = line.split(';').next().unwrap_or_default().trim();
         let size = usize::from_str_radix(size_text, 16).with_context(|| {
@@ -422,6 +505,9 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
                 "Invalid chunk size: {line}",
                 "Taille de bloc invalide : {line}",
                 "Tamanho de bloco inválido: {line}",
+                "Недопустимый размер фрагмента: {line}",
+                "Ungültige Chunk-Größe: {line}",
+                "無効なチャンクサイズ: {line}",
             )
         })?;
         data = &data[line_end + 2..];
@@ -437,6 +523,9 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
                     "Invalid chunk size: {line}",
                     "Taille de bloc invalide : {line}",
                     "Tamanho de bloco inválido: {line}",
+                    "Недопустимый размер фрагмента: {line}",
+                    "Ungültige Chunk-Größe: {line}",
+                    "無効なチャンクサイズ: {line}",
                 )
             )
         };
@@ -451,6 +540,9 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
                     "HTTP chunk not properly terminated",
                     "Bloc HTTP mal terminé",
                     "Bloco HTTP mal terminado",
+                    "Фрагмент HTTP завершён некорректно",
+                    "HTTP-Chunk nicht korrekt abgeschlossen",
+                    "HTTP チャンクが正しく終端していません",
                 )
             );
         }
@@ -460,6 +552,9 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
                 "Response too large",
                 "Réponse trop volumineuse",
                 "Resposta grande demais",
+                "Слишком большой ответ",
+                "Antwort zu groß",
+                "応答が大きすぎます",
             ))
         })?;
         if let Some(out) = out.as_deref_mut() {

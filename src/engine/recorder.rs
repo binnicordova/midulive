@@ -60,6 +60,9 @@ impl Recorder {
                 "Could not create the folder {dir}",
                 "Impossible de créer le dossier {dir}",
                 "Não foi possível criar a pasta {dir}",
+                "Не удалось создать папку {dir}",
+                "Der Ordner {dir} konnte nicht erstellt werden",
+                "フォルダ {dir} を作成できませんでした",
             )
         })?;
         let dir_path = Path::new(dir);
@@ -71,7 +74,10 @@ impl Recorder {
                 "Could not create {}",
                 "Impossible de créer {}",
                 "Não foi possível criar {}",
-                path.display()
+                "Не удалось создать {}",
+                "{} konnte nicht erstellt werden",
+                "{} を作成できませんでした",
+                path.display(),
             )
         })?;
         let writer = BufWriter::with_capacity(1 << 20, file);
@@ -140,6 +146,9 @@ impl Recorder {
                 "Could not start the recording thread",
                 "Impossible de démarrer le fil d’enregistrement",
                 "Não foi possível iniciar a thread de gravação",
+                "Не удалось запустить поток записи",
+                "Der Aufnahme-Thread konnte nicht gestartet werden",
+                "録画スレッドを開始できませんでした",
             ))?;
         workers.track(worker);
         Ok(Self { tx, path, bytes, error, dropped: AtomicU64::new(0), delivery })
@@ -207,7 +216,10 @@ fn check_free_space(dir: &Path) -> std::io::Result<()> {
             "Queda poco espacio en el disco ({gb:.1} GB): grabación cerrada",
             "Low disk space ({gb:.1} GB): recording closed",
             "Espace disque faible ({gb:.1} Go) : enregistrement fermé",
-            "Pouco espaço em disco ({gb:.1} GB): gravação encerrada"
+            "Pouco espaço em disco ({gb:.1} GB): gravação encerrada",
+            "Мало места на диске ({gb:.1} ГБ): запись остановлена",
+            "Wenig Speicherplatz ({gb:.1} GB): Aufnahme beendet",
+            "ディスクの空き容量が少ないため（{gb:.1} GB）録画を終了しました",
         )));
     }
     Ok(())
@@ -702,6 +714,9 @@ impl<W: Write + Seek + Send + Durable> Container for Mp4Writer<W> {
                     "Sample too large for the stsz table",
                     "Échantillon trop volumineux pour la table stsz",
                     "Amostra grande demais para a tabela stsz",
+                    "Сэмпл слишком большой для таблицы stsz",
+                    "Sample zu groß für die stsz-Tabelle",
+                    "サンプルが stsz テーブルには大きすぎます",
                 ),
             )
         })?;
@@ -828,6 +843,9 @@ impl MovieIndex {
                         "Audio gap out of range",
                         "Trou audio hors limites",
                         "Lacuna de áudio fora do intervalo",
+                        "Разрыв звука вне допустимого диапазона",
+                        "Audiolücke außerhalb des Bereichs",
+                        "音声の隙間が範囲外です",
                     ))
                 })?)?;
                 index.audio_last = next;

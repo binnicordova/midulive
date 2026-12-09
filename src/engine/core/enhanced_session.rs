@@ -262,6 +262,9 @@ impl Engine {
             "Twitch returned no quality levels",
             "Twitch n’a renvoyé aucun niveau de qualité",
             "A Twitch não retornou nenhum nível de qualidade",
+            "Twitch не вернул уровни качества",
+            "Twitch hat keine Qualitätsstufen geliefert",
+            "Twitch から画質レベルが返されませんでした",
         ))?;
         let first_div = first.divisor.max(1);
         let hub = Arc::new(Hub {
@@ -310,8 +313,11 @@ impl Engine {
                     "Could not create the {}×{} encoder",
                     "Impossible de créer l’encodeur {}×{}",
                     "Não foi possível criar o codificador de {}×{}",
+                    "Не удалось создать кодировщик {}×{}",
+                    "Der {}×{}-Encoder konnte nicht erstellt werden",
+                    "{}×{} のエンコーダーを作成できませんでした",
                     t.width,
-                    t.height
+                    t.height,
                 )
             })?;
             sizes[ix(t.canvas)] = Some(match t.canvas {

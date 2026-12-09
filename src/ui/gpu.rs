@@ -39,10 +39,25 @@ pub fn status_item(main: &Entity<MainView>, cx: &App) -> Stateful<Div> {
     let found = findings(s, m.config.output.encoder);
     let level = gpu::level(&found);
     let text = match (&s.gpu.renderer, s.gpu.utilization) {
-        (Renderer::Failed, _) => {
-            tr("GPU: sin Metal", "GPU: no Metal", "GPU : pas de Metal", "GPU: sem Metal").to_string()
-        }
-        (_, Some(u)) => trf!("GPU {u:.0} %", "GPU {u:.0}%", "GPU {u:.0} %", "GPU {u:.0}%"),
+        (Renderer::Failed, _) => tr(
+            "GPU: sin Metal",
+            "GPU: no Metal",
+            "GPU : pas de Metal",
+            "GPU: sem Metal",
+            "GPU: нет Metal",
+            "GPU: kein Metal",
+            "GPU: Metal なし",
+        )
+        .to_string(),
+        (_, Some(u)) => trf!(
+            "GPU {u:.0} %",
+            "GPU {u:.0}%",
+            "GPU {u:.0} %",
+            "GPU {u:.0}%",
+            "GPU {u:.0}%",
+            "GPU {u:.0} %",
+            "GPU {u:.0}%",
+        ),
         (_, None) => "GPU".to_string(),
     };
     let tooltip = match found.first() {
@@ -51,13 +66,19 @@ pub fn status_item(main: &Entity<MainView>, cx: &App) -> Stateful<Div> {
             "{}\nClick to see why and how to fix it.",
             "{}\nClique pour voir pourquoi et comment corriger.",
             "{}\nClique para ver por que e como resolver.",
-            f.title
+            "{}\nНажмите, чтобы узнать причину и как исправить.",
+            "{}\nKlicke, um Ursache und Lösung zu sehen.",
+            "{}\nクリックすると原因と対処法を表示します。",
+            f.title,
         ),
         None => tr(
             "Composición y codificación en la GPU.\nHaz clic para ver los detalles.",
             "Compositing and encoding on the GPU.\nClick for details.",
             "Composition et encodage sur le GPU.\nClique pour les détails.",
             "Composição e codificação na GPU.\nClique para ver os detalhes.",
+            "Композитинг и кодирование на GPU.\nНажмите для подробностей.",
+            "Compositing und Encoding auf der GPU.\nKlicke für Details.",
+            "合成とエンコードは GPU で実行中。\nクリックで詳細を表示。",
         )
         .to_string(),
     };
@@ -115,12 +136,30 @@ fn panel_body(main: &Entity<MainView>, cx: &App) -> Div {
     let level = gpu::level(&found);
     let theme = cx.theme();
     let summary = match level {
-        Level::Ok => {
-            tr("Todo se procesa en la GPU", "Everything runs on the GPU", "Tout tourne sur le GPU", "Tudo roda na GPU")
+        Level::Ok => tr(
+            "Todo se procesa en la GPU",
+            "Everything runs on the GPU",
+            "Tout tourne sur le GPU",
+            "Tudo roda na GPU",
+            "Всё работает на GPU",
+            "Alles läuft auf der GPU",
+            "すべて GPU で動作しています",
+        )
+        .to_string(),
+        _ if found.len() == 1 => {
+            tr("Hay 1 aviso", "1 warning", "1 avertissement", "1 aviso", "1 предупреждение", "1 Warnung", "警告 1 件")
                 .to_string()
         }
-        _ if found.len() == 1 => tr("Hay 1 aviso", "1 warning", "1 avertissement", "1 aviso").to_string(),
-        _ => trf!("Hay {} avisos", "{} warnings", "{} avertissements", "{} avisos", found.len()),
+        _ => trf!(
+            "Hay {} avisos",
+            "{} warnings",
+            "{} avertissements",
+            "{} avisos",
+            "Предупреждений: {}",
+            "{} Warnungen",
+            "警告 {} 件",
+            found.len(),
+        ),
     };
     v_flex()
         .gap_4()
@@ -146,6 +185,9 @@ fn panel_body(main: &Entity<MainView>, cx: &App) -> Div {
                     "Capture, compositing, preview and encoding share GPU buffers (IOSurface): video never goes through the CPU while everything is green.",
                     "Capture, composition, aperçu et encodage partagent des buffers GPU (IOSurface) : la vidéo ne passe jamais par le CPU tant que tout est vert.",
                     "Captura, composição, prévia e codificação compartilham buffers da GPU (IOSurface): o vídeo nunca passa pela CPU enquanto tudo estiver verde.",
+                    "Захват, композитинг, предпросмотр и кодирование используют общие буферы GPU (IOSurface): пока всё зелёное, видео не проходит через CPU.",
+                    "Aufnahme, Compositing, Vorschau und Encoding teilen sich GPU-Puffer (IOSurface): Solange alles grün ist, geht das Video nie über die CPU.",
+                    "キャプチャ・合成・プレビュー・エンコードは GPU バッファ（IOSurface）を共有します。すべて緑の間、映像は CPU を通りません。",
                 )),
         )
 }
@@ -166,7 +208,15 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
     let (composition, composition_level) = match &s.gpu.renderer {
         Renderer::Metal { name, .. } => (format!("Metal · {name}"), Level::Ok),
         Renderer::Pending => (
-            tr("Sin componer todavía", "Not compositing yet", "Pas encore de composition", "Ainda sem composição")
+            tr(
+                "Sin componer todavía",
+                "Not compositing yet",
+                "Pas encore de composition",
+                "Ainda sem composição",
+                "Композитинг ещё не идёт",
+                "Noch kein Compositing",
+                "まだ合成していません",
+            )
                 .into(),
             Level::Ok,
         ),
@@ -176,6 +226,9 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
                 "No GPU: could not create the Metal device",
                 "Pas de GPU : impossible de créer le périphérique Metal",
                 "Sem GPU: não foi possível criar o dispositivo Metal",
+                "Нет GPU: не удалось создать устройство Metal",
+                "Keine GPU: Das Metal-Gerät konnte nicht erstellt werden",
+                "GPU なし: Metal デバイスを作成できませんでした",
             )
             .into(),
             Level::Bad,
@@ -188,9 +241,16 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
             "{} · when streaming or recording",
             "{} · pendant la diffusion ou l’enregistrement",
             "{} · ao transmitir ou gravar",
-            encoder_name(configured, None)
+            "{} · при трансляции или записи",
+            "{} · beim Streamen oder Aufnehmen",
+            "{} · 配信中または録画中",
+            encoder_name(configured, None),
         );
-        vec![row(tr("Codificación", "Encoding", "Encodage", "Codificação"), value, Some(level))]
+        vec![row(
+            tr("Codificación", "Encoding", "Encodage", "Codificação", "Кодирование", "Encoding", "エンコード"),
+            value,
+            Some(level),
+        )]
     } else {
         s.encoders
             .iter()
@@ -201,9 +261,12 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
                         "Encoding (vertical)",
                         "Encodage (vertical)",
                         "Codificação (vertical)",
+                        "Кодирование (вертикальное)",
+                        "Encoding (vertikal)",
+                        "エンコード（縦型）",
                     )
                 } else {
-                    tr("Codificación", "Encoding", "Encodage", "Codificação")
+                    tr("Codificación", "Encoding", "Encodage", "Codificação", "Кодирование", "Encoding", "エンコード")
                 };
                 let value = match &e.detail {
                     Some(detail) => format!("{detail} · {}", encoder_name(e.kind, Some(e))),
@@ -220,20 +283,49 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
                 "{u:.0}% system-wide",
                 "{u:.0} % pour tout le système",
                 "{u:.0}% em todo o sistema",
+                "{u:.0}% по системе",
+                "{u:.0} % systemweit",
+                "システム全体で {u:.0}%",
             ),
             Some(if avg >= gpu::BUSY_PERCENT { Level::Warn } else { Level::Ok }),
         ),
-        _ => (tr("No disponible", "Not available", "Non disponible", "Indisponível").to_string(), None),
+        _ => (
+            tr(
+                "No disponible",
+                "Not available",
+                "Non disponible",
+                "Indisponível",
+                "Недоступно",
+                "Nicht verfügbar",
+                "利用できません",
+            )
+            .to_string(),
+            None,
+        ),
     };
     let thermal = match s.gpu.thermal {
         Thermal::Nominal => ("Normal", Level::Ok),
-        Thermal::Fair => (tr("Algo elevada", "Slightly elevated", "Légèrement élevée", "Um pouco elevada"), Level::Ok),
+        Thermal::Fair => (
+            tr(
+                "Algo elevada",
+                "Slightly elevated",
+                "Légèrement élevée",
+                "Um pouco elevada",
+                "Слегка повышенное",
+                "Leicht erhöht",
+                "やや高め",
+            ),
+            Level::Ok,
+        ),
         Thermal::Serious => (
             tr(
                 "Alta: macOS reduce el rendimiento",
                 "High: macOS reduces performance",
                 "Élevée : macOS réduit les performances",
                 "Alta: o macOS reduz o desempenho",
+                "Высокое: macOS снижает производительность",
+                "Hoch: macOS drosselt die Leistung",
+                "高い: macOS が性能を下げています",
             ),
             Level::Warn,
         ),
@@ -243,13 +335,20 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
                 "Critical: macOS greatly reduces performance",
                 "Critique : macOS réduit fortement les performances",
                 "Crítica: o macOS reduz muito o desempenho",
+                "Критическое: macOS сильно снижает производительность",
+                "Kritisch: macOS drosselt die Leistung stark",
+                "危険: macOS が性能を大きく下げています",
             ),
             Level::Bad,
         ),
     };
     v_flex()
         .text_sm()
-        .child(row(tr("Composición", "Compositing", "Composition", "Composição"), composition, Some(composition_level)))
+        .child(row(
+            tr("Composición", "Compositing", "Composition", "Composição", "Композитинг", "Compositing", "合成"),
+            composition,
+            Some(composition_level),
+        ))
         .child(row(
             "Preview",
             tr(
@@ -257,19 +356,46 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
                 "Scaled on the GPU from the composite",
                 "Mis à l’échelle sur le GPU depuis la composition",
                 "Redimensionado na GPU a partir da composição",
+                "Масштабируется на GPU из общего кадра",
+                "Auf der GPU aus dem Gesamtbild skaliert",
+                "合成結果から GPU で拡大縮小",
             )
             .into(),
             Some(composition_level),
         ))
         .children(encoder_rows)
-        .child(row(tr("Uso de GPU", "GPU usage", "Utilisation du GPU", "Uso da GPU"), usage.0, usage.1))
-        .child(row(tr("Temperatura", "Temperature", "Température", "Temperatura"), thermal.0.into(), Some(thermal.1)))
         .child(row(
-            tr("Bajo consumo", "Low Power Mode", "Mode économie d’énergie", "Pouca Energia"),
+            tr(
+                "Uso de GPU",
+                "GPU usage",
+                "Utilisation du GPU",
+                "Uso da GPU",
+                "Загрузка GPU",
+                "GPU-Auslastung",
+                "GPU 使用率",
+            ),
+            usage.0,
+            usage.1,
+        ))
+        .child(row(
+            tr("Temperatura", "Temperature", "Température", "Temperatura", "Температура", "Temperatur", "温度"),
+            thermal.0.into(),
+            Some(thermal.1),
+        ))
+        .child(row(
+            tr(
+                "Bajo consumo",
+                "Low Power Mode",
+                "Mode économie d’énergie",
+                "Pouca Energia",
+                "Режим энергосбережения",
+                "Stromsparmodus",
+                "低電力モード",
+            ),
             if s.gpu.low_power_mode {
-                tr("Activado", "On", "Activé", "Ativado").into()
+                tr("Activado", "On", "Activé", "Ativado", "Вкл.", "An", "オン").into()
             } else {
-                tr("Desactivado", "Off", "Désactivé", "Desativado").into()
+                tr("Desactivado", "Off", "Désactivé", "Desativado", "Выкл.", "Aus", "オフ").into()
             },
             Some(if s.gpu.low_power_mode { Level::Warn } else { Level::Ok }),
         ))
@@ -284,13 +410,24 @@ fn encoder_name(kind: EncoderKind, status: Option<&EncoderStatus>) -> String {
             "VideoToolbox H.264 software (CPU)",
             "VideoToolbox H.264 logiciel (CPU)",
             "VideoToolbox H.264 por software (CPU)",
+            "VideoToolbox H.264 программный (CPU)",
+            "VideoToolbox H.264 Software (CPU)",
+            "VideoToolbox H.264 ソフトウェア（CPU）",
         ),
     };
     match (kind, status.and_then(|s| s.hardware)) {
         (EncoderKind::H264Software, _) => base.into(),
         (_, Some(true)) => format!("{base} · hardware (Media Engine)"),
         (_, Some(false)) => {
-            trf!("{base} · ¡en la CPU!", "{base} · on the CPU!", "{base} · sur le CPU !", "{base} · na CPU!",)
+            trf!(
+                "{base} · ¡en la CPU!",
+                "{base} · on the CPU!",
+                "{base} · sur le CPU !",
+                "{base} · na CPU!",
+                "{base} · на CPU!",
+                "{base} · auf der CPU!",
+                "{base} · CPU で実行中！",
+            )
         }
         (_, None) => format!("{base} · hardware"),
     }
@@ -316,6 +453,9 @@ fn finding_card(ix: usize, f: Finding, main: &Entity<MainView>, cx: &App) -> Div
                     "Use hardware H.264",
                     "Utiliser le H.264 matériel",
                     "Usar H.264 por hardware",
+                    "Использовать аппаратный H.264",
+                    "Hardware-H.264 verwenden",
+                    "ハードウェア H.264 を使う",
                 ),
                 IconName::Cpu,
             ),
@@ -325,16 +465,31 @@ fn finding_card(ix: usize, f: Finding, main: &Entity<MainView>, cx: &App) -> Div
                     "Open battery settings",
                     "Ouvrir les réglages de la batterie",
                     "Abrir ajustes de bateria",
+                    "Открыть настройки аккумулятора",
+                    "Batterie-Einstellungen öffnen",
+                    "バッテリー設定を開く",
                 ),
                 IconName::ExternalLink,
             ),
-            Fix::OpenVideoSettings => {
-                (tr("Ajustes de vídeo", "Video settings", "Réglages vidéo", "Ajustes de vídeo"), IconName::Settings)
-            }
+            Fix::OpenVideoSettings => (
+                tr(
+                    "Ajustes de vídeo",
+                    "Video settings",
+                    "Réglages vidéo",
+                    "Ajustes de vídeo",
+                    "Настройки видео",
+                    "Video-Einstellungen",
+                    "ビデオ設定",
+                ),
+                IconName::Settings,
+            ),
         };
-        Button::new(("gpu-fix", ix)).small().outline().icon(icon).label(label).on_click(move |_, window, cx| {
-            apply(fix, &main, window, cx)
-        })
+        Button::new(("gpu-fix", ix))
+            .small()
+            .outline()
+            .icon(icon)
+            .label(label)
+            .on_click(move |_, window, cx| apply(fix, &main, window, cx))
     });
     v_flex()
         .gap_1()
@@ -357,7 +512,10 @@ fn finding_card(ix: usize, f: Finding, main: &Entity<MainView>, cx: &App) -> Div
             "What to do: {}",
             "Que faire : {}",
             "O que fazer: {}",
-            f.fix
+            "Что сделать: {}",
+            "Was zu tun ist: {}",
+            "対処法: {}",
+            f.fix,
         )))
         .when_some(action, |el, button| el.child(h_flex().pt_1().child(button)))
 }
