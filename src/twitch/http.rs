@@ -40,10 +40,7 @@ impl Response {
 pub fn download(url: &str) -> Result<Vec<u8>> {
     let resp = request("GET", url, &[], Body::None)?;
     if !resp.ok() {
-        bail!(
-            "{}",
-            tr!("twitch.http.download_failed", { status: resp.status, url })
-        );
+        bail!("{}", tr!("twitch.http.download_failed", { status: resp.status, url }));
     }
     Ok(resp.body)
 }
@@ -98,17 +95,11 @@ fn split_url(url: &str) -> Result<(&str, u16, &str)> {
         None => (rest, "/"),
     };
     let (host, port) = match authority.rsplit_once(':') {
-        Some((host, port)) => (
-            host,
-            port.parse().context(tr!("common.invalid_port"))?,
-        ),
+        Some((host, port)) => (host, port.parse().context(tr!("common.invalid_port"))?),
         None => (authority, 443),
     };
     if host.is_empty() {
-        bail!(
-            "{}",
-            tr!("twitch.http.url_without_a_server")
-        );
+        bail!("{}", tr!("twitch.http.url_without_a_server"));
     }
     Ok((host, port, path))
 }
@@ -180,17 +171,11 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
             if parsed_head.is_none() {
                 if let Some(h) = parse_head(&buf)? {
                     if h.content_length.is_some_and(|len| len > MAX_RESPONSE) {
-                        bail!(
-                            "{}",
-                            tr!("twitch.http.response_too_large")
-                        );
+                        bail!("{}", tr!("twitch.http.response_too_large"));
                     }
                     parsed_head = Some(h);
                 } else if buf.len() > 64 * 1024 {
-                    bail!(
-                        "{}",
-                        tr!("twitch.http.http_headers_too_large")
-                    );
+                    bail!("{}", tr!("twitch.http.http_headers_too_large"));
                 }
             }
             if let Some(h) = &parsed_head
@@ -199,10 +184,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                 break (response, h.location.clone());
             }
             if buf.len() > MAX_RESPONSE + 64 * 1024 {
-                bail!(
-                    "{}",
-                    tr!("twitch.http.response_too_large")
-                );
+                bail!("{}", tr!("twitch.http.response_too_large"));
             }
             match stream.read(&mut chunk) {
                 Ok(0) => break (parse_response_eof(&buf)?, parsed_head.and_then(|h| h.location)),
@@ -231,10 +213,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
         }
         return Ok(resp);
     }
-    bail!(
-        "{}",
-        tr!("twitch.http.too_many_http_redirects")
-    )
+    bail!("{}", tr!("twitch.http.too_many_http_redirects"))
 }
 
 struct Head {
@@ -298,16 +277,10 @@ fn parse_response_eof(buf: &[u8]) -> Result<Response> {
         return Ok(resp);
     }
     if head.chunked || head.content_length.is_some() {
-        bail!(
-            "{}",
-            tr!("twitch.http.the_connection_closed_in_the")
-        );
+        bail!("{}", tr!("twitch.http.the_connection_closed_in_the"));
     }
     if buf.len() - head.body_start > MAX_RESPONSE {
-        bail!(
-            "{}",
-            tr!("twitch.http.response_too_large")
-        );
+        bail!("{}", tr!("twitch.http.response_too_large"));
     }
     Ok(Response { status: head.status, body: buf[head.body_start..].to_vec() })
 }
@@ -337,19 +310,13 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
         }
         // Un tamaño absurdo no puede desbordar la suma (y abortar la app).
         let Some(needed) = size.checked_add(2) else {
-            anyhow::bail!(
-                "{}",
-                tr!("twitch.http.invalid_chunk_size", { line })
-            )
+            anyhow::bail!("{}", tr!("twitch.http.invalid_chunk_size", { line }))
         };
         if data.len() < needed {
             return Ok(None);
         }
         if &data[size..size + 2] != b"\r\n" {
-            bail!(
-                "{}",
-                tr!("twitch.http.http_chunk_not_properly_terminated")
-            );
+            bail!("{}", tr!("twitch.http.http_chunk_not_properly_terminated"));
         }
         total = total.checked_add(size).filter(|&t| t <= MAX_RESPONSE).ok_or_else(|| {
             anyhow!(tr!("twitch.http.response_too_large"))

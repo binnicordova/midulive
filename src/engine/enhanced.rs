@@ -243,18 +243,12 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
             message.unwrap_or_else(|| tr!("engine.enhanced.twitch_does_not_allow_enhanced").into())
         ),
         "warning" if config.encoder_configurations.is_empty() => {
-            bail!(
-                "{}",
-                message.unwrap_or_else(|| tr!("engine.enhanced.twitch_returned_no_qualities").into())
-            )
+            bail!("{}", message.unwrap_or_else(|| tr!("engine.enhanced.twitch_returned_no_qualities").into()))
         }
         _ => {}
     }
     if config.encoder_configurations.is_empty() {
-        bail!(
-            "{}",
-            tr!("engine.enhanced.twitch_returned_no_qualities_to")
-        );
+        bail!("{}", tr!("engine.enhanced.twitch_returned_no_qualities_to"));
     }
     // RTMPS si lo ofrece (Midulive cifra igual que con la ingesta normal).
     let endpoint = ["RTMPS", "RTMP"]
@@ -289,10 +283,7 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
             );
         }
         if e.width == 0 || e.height == 0 || e.settings.bitrate == 0 {
-            bail!(
-                "{}",
-                tr!("engine.enhanced.incomplete_quality_configuration")
-            );
+            bail!("{}", tr!("engine.enhanced.incomplete_quality_configuration"));
         }
         tracks.push(TrackPlan {
             canvas: canvas.canvas,
@@ -310,10 +301,7 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
         });
     }
     if tracks.len() > u8::MAX as usize {
-        bail!(
-            "{}",
-            tr!("engine.enhanced.too_many_qualities")
-        );
+        bail!("{}", tr!("engine.enhanced.too_many_qualities"));
     }
     let warning = (result == "warning").then_some(message).flatten();
     Ok(Plan { server: server.to_string(), key, tracks, warning })

@@ -398,11 +398,7 @@ pub const RESOLUTIONS: Resolutions = Resolutions(&[
     (3840, 2160, Text::same("3840×2160 (4K)")),
     (720, 1280, Text::same("720×1280 (vertical 720p)")),
     (1080, 1920, Text::same("1080×1920 (vertical 1080p)")),
-    (
-        1080,
-        1080,
-        tr_text!("config.1080_1080_square"),
-    ),
+    (1080, 1080, tr_text!("config.1080_1080_square")),
 ]);
 
 pub const FRAME_RATES: [u32; 5] = [24, 25, 30, 50, 60];
@@ -446,9 +442,7 @@ impl TransitionKind {
     pub fn label(self) -> &'static str {
         match self {
             TransitionKind::Cut => tr!("config.cut"),
-            TransitionKind::Fade => {
-                tr!("config.fade")
-            }
+            TransitionKind::Fade => tr!("config.fade"),
             TransitionKind::FadeToBlack => tr!("config.fade_to_black"),
         }
     }
@@ -586,13 +580,9 @@ impl CountdownFont {
     pub fn label(self) -> &'static str {
         match self {
             CountdownFont::System => tr!("config.system"),
-            CountdownFont::Rounded => {
-                tr!("config.rounded")
-            }
+            CountdownFont::Rounded => tr!("config.rounded"),
             CountdownFont::Serif => "Serif",
-            CountdownFont::Mono => {
-                tr!("config.monospaced")
-            }
+            CountdownFont::Mono => tr!("config.monospaced"),
         }
     }
 }
@@ -612,13 +602,9 @@ impl CountdownWeight {
     pub fn label(self) -> &'static str {
         match self {
             CountdownWeight::Regular => tr!("config.regular"),
-            CountdownWeight::Semibold => {
-                tr!("config.semibold")
-            }
+            CountdownWeight::Semibold => tr!("config.semibold"),
             CountdownWeight::Bold => tr!("config.bold"),
-            CountdownWeight::Black => {
-                tr!("config.black")
-            }
+            CountdownWeight::Black => tr!("config.black"),
         }
     }
 }
@@ -642,9 +628,7 @@ impl CountdownFormat {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownFormat::Auto => {
-                tr!("config.automatic")
-            }
+            CountdownFormat::Auto => tr!("config.automatic"),
             CountdownFormat::HoursMinutesSeconds => "HH:MM:SS",
             CountdownFormat::MinutesSeconds => "MM:SS",
             CountdownFormat::Seconds => tr!("common.seconds"),
@@ -920,9 +904,7 @@ impl Mask {
 
     pub fn label(self) -> &'static str {
         match self {
-            Mask::None => {
-                tr!("config.rectangle")
-            }
+            Mask::None => tr!("config.rectangle"),
             Mask::Rounded => tr!("config.rounded_corners"),
             Mask::Circle => tr!("config.circle"),
         }
@@ -1061,9 +1043,7 @@ impl ChatBackground {
 
     pub fn label(self) -> &'static str {
         match self {
-            ChatBackground::None => {
-                tr!("common.no_background")
-            }
+            ChatBackground::None => tr!("common.no_background"),
             ChatBackground::Bubbles => tr!("common.bubbles"),
             ChatBackground::Panel => "Panel",
         }
@@ -1293,9 +1273,7 @@ impl SourceKind {
             SourceKind::Countdown(_) => tr!("common.countdown"),
             SourceKind::Chat(_) => tr!("common.chat_message"),
             SourceKind::ChatFeed(_) => "Chat",
-            SourceKind::Browser(_) => {
-                tr!("common.browser")
-            }
+            SourceKind::Browser(_) => tr!("common.browser"),
             SourceKind::TwitchAlerts(_) => tr!("common.twitch_alerts"),
         }
     }

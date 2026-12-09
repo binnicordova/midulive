@@ -21,131 +21,43 @@ const fn cmd(name: &'static str, args: Text, help: Text) -> Entry {
 }
 
 const ENTRIES: &[Entry] = &[
-    cmd(
-        "me",
-        tr_text!("twitch.commands.message_arg"),
-        tr_text!("twitch.commands.sends_the_message_in_italics"),
-    ),
+    cmd("me", tr_text!("twitch.commands.message_arg"), tr_text!("twitch.commands.sends_the_message_in_italics")),
     cmd(
         "announce",
         tr_text!("twitch.commands.message_arg"),
         tr_text!("twitch.commands.highlights_an_announcement_in_the"),
     ),
-    cmd(
-        "ban",
-        tr_text!("twitch.commands.user_reason_arg"),
-        tr_text!("twitch.commands.bans_a_user_from_the"),
-    ),
-    cmd(
-        "unban",
-        tr_text!("twitch.commands.user_arg"),
-        tr_text!("twitch.commands.unbans_a_user"),
-    ),
+    cmd("ban", tr_text!("twitch.commands.user_reason_arg"), tr_text!("twitch.commands.bans_a_user_from_the")),
+    cmd("unban", tr_text!("twitch.commands.user_arg"), tr_text!("twitch.commands.unbans_a_user")),
     cmd(
         "timeout",
         tr_text!("twitch.commands.user_seconds_reason_arg"),
         tr_text!("twitch.commands.times_a_user_out_600"),
     ),
-    cmd(
-        "untimeout",
-        tr_text!("twitch.commands.user_arg"),
-        tr_text!("twitch.commands.removes_a_timeout"),
-    ),
-    cmd(
-        "clear",
-        Text::same(""),
-        tr_text!("twitch.commands.clears_the_chat_for_everyone"),
-    ),
-    cmd(
-        "slow",
-        tr_text!("twitch.commands.seconds_arg"),
-        tr_text!("twitch.commands.slow_mode_30_s_by"),
-    ),
-    cmd(
-        "slowoff",
-        Text::same(""),
-        tr_text!("twitch.commands.turns_off_slow_mode"),
-    ),
+    cmd("untimeout", tr_text!("twitch.commands.user_arg"), tr_text!("twitch.commands.removes_a_timeout")),
+    cmd("clear", Text::same(""), tr_text!("twitch.commands.clears_the_chat_for_everyone")),
+    cmd("slow", tr_text!("twitch.commands.seconds_arg"), tr_text!("twitch.commands.slow_mode_30_s_by")),
+    cmd("slowoff", Text::same(""), tr_text!("twitch.commands.turns_off_slow_mode")),
     cmd(
         "followers",
         tr_text!("twitch.commands.minutes_arg"),
         tr_text!("twitch.commands.followers_only_with_an_optional"),
     ),
-    cmd(
-        "followersoff",
-        Text::same(""),
-        tr_text!("twitch.commands.turns_off_followers_only_mode"),
-    ),
-    cmd(
-        "subscribers",
-        Text::same(""),
-        tr_text!("common.subscribers_only"),
-    ),
-    cmd(
-        "subscribersoff",
-        Text::same(""),
-        tr_text!("twitch.commands.turns_off_subscribers_only_mode"),
-    ),
-    cmd(
-        "emoteonly",
-        Text::same(""),
-        tr_text!("common.emotes_only"),
-    ),
-    cmd(
-        "emoteonlyoff",
-        Text::same(""),
-        tr_text!("twitch.commands.turns_off_emote_only_mode"),
-    ),
-    cmd(
-        "uniquechat",
-        Text::same(""),
-        tr_text!("twitch.commands.blocks_repeated_messages"),
-    ),
-    cmd(
-        "uniquechatoff",
-        Text::same(""),
-        tr_text!("twitch.commands.allows_repeated_messages"),
-    ),
-    cmd(
-        "shoutout",
-        tr_text!("twitch.commands.channel_arg"),
-        tr_text!("twitch.commands.gives_a_shoutout_to_another"),
-    ),
-    cmd(
-        "raid",
-        tr_text!("twitch.commands.channel_arg"),
-        tr_text!("twitch.commands.starts_a_raid_to_another"),
-    ),
-    cmd(
-        "unraid",
-        Text::same(""),
-        tr_text!("twitch.commands.cancels_the_current_raid"),
-    ),
-    cmd(
-        "mod",
-        tr_text!("twitch.commands.user_arg"),
-        tr_text!("twitch.commands.makes_a_user_a_moderator"),
-    ),
-    cmd(
-        "unmod",
-        tr_text!("twitch.commands.user_arg"),
-        tr_text!("twitch.commands.removes_moderator_status"),
-    ),
-    cmd(
-        "vip",
-        tr_text!("twitch.commands.user_arg"),
-        tr_text!("twitch.commands.makes_a_user_a_vip"),
-    ),
-    cmd(
-        "unvip",
-        tr_text!("twitch.commands.user_arg"),
-        tr_text!("twitch.commands.removes_vip_status"),
-    ),
-    cmd(
-        "marker",
-        tr_text!("twitch.commands.description_arg"),
-        tr_text!("twitch.commands.marks_this_moment_of_the"),
-    ),
+    cmd("followersoff", Text::same(""), tr_text!("twitch.commands.turns_off_followers_only_mode")),
+    cmd("subscribers", Text::same(""), tr_text!("common.subscribers_only")),
+    cmd("subscribersoff", Text::same(""), tr_text!("twitch.commands.turns_off_subscribers_only_mode")),
+    cmd("emoteonly", Text::same(""), tr_text!("common.emotes_only")),
+    cmd("emoteonlyoff", Text::same(""), tr_text!("twitch.commands.turns_off_emote_only_mode")),
+    cmd("uniquechat", Text::same(""), tr_text!("twitch.commands.blocks_repeated_messages")),
+    cmd("uniquechatoff", Text::same(""), tr_text!("twitch.commands.allows_repeated_messages")),
+    cmd("shoutout", tr_text!("twitch.commands.channel_arg"), tr_text!("twitch.commands.gives_a_shoutout_to_another")),
+    cmd("raid", tr_text!("twitch.commands.channel_arg"), tr_text!("twitch.commands.starts_a_raid_to_another")),
+    cmd("unraid", Text::same(""), tr_text!("twitch.commands.cancels_the_current_raid")),
+    cmd("mod", tr_text!("twitch.commands.user_arg"), tr_text!("twitch.commands.makes_a_user_a_moderator")),
+    cmd("unmod", tr_text!("twitch.commands.user_arg"), tr_text!("twitch.commands.removes_moderator_status")),
+    cmd("vip", tr_text!("twitch.commands.user_arg"), tr_text!("twitch.commands.makes_a_user_a_vip")),
+    cmd("unvip", tr_text!("twitch.commands.user_arg"), tr_text!("twitch.commands.removes_vip_status")),
+    cmd("marker", tr_text!("twitch.commands.description_arg"), tr_text!("twitch.commands.marks_this_moment_of_the")),
     cmd(
         "commercial",
         Text::same("[30-180]"),
@@ -262,18 +174,11 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
     let tail_after = |n: usize| tail_after(args, n);
     let command = match name.to_lowercase().as_str() {
         "me" if !args.is_empty() => Command::Me(args.to_string()),
-        "me" => {
-            return Err(tr!("twitch.commands.usage_me_message").into());
-        }
+        "me" => return Err(tr!("twitch.commands.usage_me_message").into()),
         "announce" if !args.is_empty() => Command::Announce(args.to_string()),
-        "announce" => {
-            return Err(tr!("twitch.commands.usage_announce_message").into());
-        }
+        "announce" => return Err(tr!("twitch.commands.usage_announce_message").into()),
         "ban" => Command::Ban {
-            user: user_arg(
-                words.next(),
-                tr!("twitch.commands.ban_user_reason"),
-            )?,
+            user: user_arg(words.next(), tr!("twitch.commands.ban_user_reason"))?,
             reason: tail_after(1),
         },
         "unban" => Command::Unban(user_arg(
@@ -281,20 +186,12 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
             tr!("twitch.commands.unban_user"),
         )?),
         "timeout" => {
-            let user = user_arg(
-                words.next(),
-                tr!("twitch.commands.timeout_user_seconds_reason"),
-            )?;
+            let user = user_arg(words.next(), tr!("twitch.commands.timeout_user_seconds_reason"))?;
             let second = words.next();
             match second.map(|s| s.parse::<u32>()) {
                 Some(Ok(_)) => Command::Timeout {
                     user,
-                    seconds: number(
-                        second,
-                        600,
-                        1..=1_209_600,
-                        tr!("common.seconds"),
-                    )?,
+                    seconds: number(second, 600, 1..=1_209_600, tr!("common.seconds"))?,
                     reason: tail_after(2),
                 },
                 _ => Command::Timeout { user, seconds: 600, reason: tail_after(1) },
@@ -334,34 +231,10 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
             tr!("twitch.commands.raid_channel"),
         )?),
         "unraid" => Command::Unraid,
-        "mod" => Command::Mod(
-            user_arg(
-                words.next(),
-                tr!("twitch.commands.mod_user"),
-            )?,
-            true,
-        ),
-        "unmod" => Command::Mod(
-            user_arg(
-                words.next(),
-                tr!("twitch.commands.unmod_user"),
-            )?,
-            false,
-        ),
-        "vip" => Command::Vip(
-            user_arg(
-                words.next(),
-                tr!("twitch.commands.vip_user"),
-            )?,
-            true,
-        ),
-        "unvip" => Command::Vip(
-            user_arg(
-                words.next(),
-                tr!("twitch.commands.unvip_user"),
-            )?,
-            false,
-        ),
+        "mod" => Command::Mod(user_arg(words.next(), tr!("twitch.commands.mod_user"))?, true),
+        "unmod" => Command::Mod(user_arg(words.next(), tr!("twitch.commands.unmod_user"))?, false),
+        "vip" => Command::Vip(user_arg(words.next(), tr!("twitch.commands.vip_user"))?, true),
+        "unvip" => Command::Vip(user_arg(words.next(), tr!("twitch.commands.unvip_user"))?, false),
         "marker" => Command::Marker(args.chars().take(140).collect()),
         "commercial" => Command::Commercial(number(
             words.next(),
@@ -369,9 +242,7 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
             30..=180,
             tr!("common.duration"),
         )?),
-        other => {
-            return Err(tr!("twitch.commands.unknown_command", { other }));
-        }
+        other => return Err(tr!("twitch.commands.unknown_command", { other })),
     };
     Ok(Some(command))
 }

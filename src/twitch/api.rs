@@ -93,19 +93,10 @@ pub fn poll_device(client_id: &str, device_code: &str) -> Result<DevicePoll> {
     match resp.error_message().as_str() {
         "authorization_pending" | "slow_down" => Ok(DevicePoll::Pending),
         "invalid device code" | "expired_token" => {
-            bail!(
-                "{}",
-                tr!("common.the_code_has_expired_try")
-            )
+            bail!("{}", tr!("common.the_code_has_expired_try"))
         }
-        "access_denied" => bail!(
-            "{}",
-            tr!("twitch.api.you_denied_access_on_twitch")
-        ),
-        other => bail!(
-            "{}",
-            tr!("twitch.api.twitch_rejected_the_sign_in", { status: resp.status, other })
-        ),
+        "access_denied" => bail!("{}", tr!("twitch.api.you_denied_access_on_twitch")),
+        other => bail!("{}", tr!("twitch.api.twitch_rejected_the_sign_in", { status: resp.status, other })),
     }
 }
 
@@ -409,10 +400,7 @@ impl Client {
         };
         let switch = |on: bool, enabled: &str, disabled: &str| if on { enabled.to_string() } else { disabled.to_string() };
         match command {
-            Command::Me(_) => bail!(
-                "{}",
-                tr!("twitch.api.me_is_sent_through_the")
-            ),
+            Command::Me(_) => bail!("{}", tr!("twitch.api.me_is_sent_through_the")),
             Command::Announce(message) => {
                 self.helix("POST", &format!("/chat/announcements?{ids}"), Some(&json!({ "message": message })))?;
                 Ok(tr!("twitch.api.announcement_sent").into())
@@ -446,10 +434,7 @@ impl Client {
                 json!({ "slow_mode": true, "slow_mode_wait_time": secs }),
                 &tr!("twitch.api.slow_mode_s", { secs }),
             ),
-            Command::Slow(None) => settings(
-                json!({ "slow_mode": false }),
-                tr!("twitch.api.slow_mode_off"),
-            ),
+            Command::Slow(None) => settings(json!({ "slow_mode": false }), tr!("twitch.api.slow_mode_off")),
             Command::Followers(Some(min)) => settings(
                 json!({ "follower_mode": true, "follower_mode_duration": min }),
                 &if *min == 0 {
@@ -472,11 +457,7 @@ impl Client {
             ),
             Command::EmoteOnly(on) => settings(
                 json!({ "emote_mode": on }),
-                &switch(
-                    *on,
-                    tr!("common.emotes_only"),
-                    tr!("twitch.api.emote_only_mode_off"),
-                ),
+                &switch(*on, tr!("common.emotes_only"), tr!("twitch.api.emote_only_mode_off")),
             ),
             Command::UniqueChat(on) => settings(
                 json!({ "unique_chat_mode": on }),

@@ -34,10 +34,7 @@ pub fn languages() -> [(&'static str, &'static str); 12] {
         ("es", tr!("ui.twitch.spanish")),
         ("en", tr!("ui.twitch.english")),
         ("ca", tr!("ui.twitch.catalan")),
-        (
-            "pt",
-            tr!("ui.twitch.portuguese"),
-        ),
+        ("pt", tr!("ui.twitch.portuguese")),
         ("fr", tr!("ui.twitch.french")),
         ("de", tr!("ui.twitch.german")),
         ("it", tr!("ui.twitch.italian")),
@@ -179,9 +176,7 @@ impl Twitch {
             // Sin Client ID no se puede usar la sesión guardada: se ofrece volver a conectar.
             self.user = Some(user);
             self.expired = true;
-            self.chat_status = ChatStatus::Disconnected(
-                tr!("ui.twitch.twitch_client_id_missing").into(),
-            );
+            self.chat_status = ChatStatus::Disconnected(tr!("ui.twitch.twitch_client_id_missing").into());
             cx.notify();
             return;
         };
@@ -643,12 +638,7 @@ impl Twitch {
             return false;
         }
         if !chat.send(if action { format!("/me {text}") } else { text.to_string() }) {
-            self.push(
-                Line::Error(
-                    tr!("ui.twitch.twitch_couldnt_queue_the_message").into(),
-                ),
-                cx,
-            );
+            self.push(Line::Error(tr!("ui.twitch.twitch_couldnt_queue_the_message").into()), cx);
             return false;
         }
         let me = self.me.clone().unwrap_or_else(|| Me {
@@ -676,12 +666,7 @@ impl Twitch {
 
     fn run_command(&mut self, command: Command, cx: &mut Context<Self>) {
         let (Some(client), Some(user)) = (self.client.clone(), self.user.clone()) else {
-            self.push(
-                Line::Error(
-                    tr!("ui.twitch.reconnect_twitch_to_use_commands").into(),
-                ),
-                cx,
-            );
+            self.push(Line::Error(tr!("ui.twitch.reconnect_twitch_to_use_commands").into()), cx);
             cx.notify();
             return;
         };
@@ -872,10 +857,7 @@ impl Twitch {
                         this.channel = Some(info);
                         this.channel_revision += 1;
                         this.sync_tokens(cx);
-                        this.toast(
-                            Notification::success(tr!("ui.twitch.stream_info_updated")).title("Twitch"),
-                            cx,
-                        );
+                        this.toast(Notification::success(tr!("ui.twitch.stream_info_updated")).title("Twitch"), cx);
                     }
                     Err(e) => {
                         this.channel_error = Some(format!("{e:#}"));

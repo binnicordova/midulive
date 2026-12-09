@@ -383,36 +383,16 @@ impl Logos {
 /// en el idioma de la interfaz. Nunca sale en el directo ni en la grabación.
 fn sample_messages() -> Vec<ChatMessage> {
     [
-        (
-            Platform::Twitch,
-            "ana_dev",
-            0xFF8FB1,
-            tr!("engine.compositor.chat_feed.hi_everyone"),
-        ),
-        (
-            Platform::YouTube,
-            "@carlos",
-            0x7FB2FF,
-            tr!("engine.compositor.chat_feed.whats_on_today"),
-        ),
-        (
-            Platform::Twitch,
-            "lucia",
-            0x6FE3C1,
-            tr!("engine.compositor.chat_feed.cant_wait_to_get_started"),
-        ),
+        (Platform::Twitch, "ana_dev", 0xFF8FB1, tr!("engine.compositor.chat_feed.hi_everyone")),
+        (Platform::YouTube, "@carlos", 0x7FB2FF, tr!("engine.compositor.chat_feed.whats_on_today")),
+        (Platform::Twitch, "lucia", 0x6FE3C1, tr!("engine.compositor.chat_feed.cant_wait_to_get_started")),
         (
             Platform::YouTube,
             "@pablo",
             0xFFC46B,
             tr!("engine.compositor.chat_feed.looks_and_sounds_perfect_thanks"),
         ),
-        (
-            Platform::Twitch,
-            "marta",
-            0xC4A1FF,
-            tr!("engine.compositor.chat_feed.greetings_from_barcelona"),
-        ),
+        (Platform::Twitch, "marta", 0xC4A1FF, tr!("engine.compositor.chat_feed.greetings_from_barcelona")),
         (
             Platform::YouTube,
             tr!("engine.compositor.chat_feed.example"),

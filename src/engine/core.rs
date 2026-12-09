@@ -1157,10 +1157,7 @@ impl Engine {
             return Ok(());
         }
         if !dest.is_configured() {
-            bail!(
-                "{}",
-                tr!("engine.core.missing_server_or_stream_key", { destination: dest.name })
-            );
+            bail!("{}", tr!("engine.core.missing_server_or_stream_key", { destination: dest.name }));
         }
         let dest = &dest.for_stream();
         if dest.uses_enhanced(config) {
@@ -1398,9 +1395,7 @@ impl Engine {
                     canvas: Canvas::Main,
                     kind: recording.kind,
                     hardware: recording.encoder.hardware(),
-                    detail: Some(
-                        tr!("common.recording").into(),
-                    ),
+                    detail: Some(tr!("common.recording").into()),
                 });
                 if let Some(r) = recording.hub.recorder.read().as_ref() {
                     stats.record_bytes = r.bytes.load(Ordering::Relaxed);

@@ -30,17 +30,11 @@ pub fn parse_url(server: &str) -> Result<RtmpUrl> {
     } else if let Some(rest) = server.strip_prefix("rtmp://") {
         (false, rest)
     } else {
-        bail!(
-            "{}",
-            tr!("engine.rtmp.the_url_must_start_with")
-        );
+        bail!("{}", tr!("engine.rtmp.the_url_must_start_with"));
     };
     let (authority, path) = rest.split_once('/').unwrap_or((rest, ""));
     if authority.is_empty() {
-        bail!(
-            "{}",
-            tr!("engine.rtmp.the_url_is_missing_the")
-        );
+        bail!("{}", tr!("engine.rtmp.the_url_is_missing_the"));
     }
     let default_port = if tls { 443 } else { 1935 };
     let (host, port) = match authority.rsplit_once(':') {
@@ -434,10 +428,7 @@ impl RtmpClient {
         let url = parse_url(server)?;
         let key = key.trim();
         if key.is_empty() {
-            bail!(
-                "{}",
-                tr!("engine.rtmp.the_stream_key_is_missing")
-            );
+            bail!("{}", tr!("engine.rtmp.the_stream_key_is_missing"));
         }
         let addrs: Vec<_> = (url.host.as_str(), url.port)
             .to_socket_addrs()
@@ -472,10 +463,7 @@ impl RtmpClient {
 
         let io = if url.tls {
             let name = rustls::pki_types::ServerName::try_from(url.host.clone()).map_err(|_| {
-                anyhow!(
-                    "{}",
-                    tr!("common.invalid_server_name_for_tls")
-                )
+                anyhow!("{}", tr!("common.invalid_server_name_for_tls"))
             })?;
             let conn = rustls::ClientConnection::new(tls_config(), name)?;
             Transport::Tls(Box::new(rustls::StreamOwned::new(conn, sock)))
@@ -542,10 +530,7 @@ impl RtmpClient {
         let mut s0s1s2 = vec![0u8; 1 + 1536 + 1536];
         self.io.read_exact(&mut s0s1s2)?;
         if s0s1s2[0] != 3 {
-            bail!(
-                "{}",
-                tr!("engine.rtmp.unsupported_rtmp_version", { version: s0s1s2[0] })
-            );
+            bail!("{}", tr!("engine.rtmp.unsupported_rtmp_version", { version: s0s1s2[0] }));
         }
         self.io.write_all(&s0s1s2[1..1537])?;
         self.io.flush()?;
@@ -592,23 +577,14 @@ impl RtmpClient {
     fn read_messages_blocking(&mut self) -> Result<Vec<Message>> {
         let mut buf = [0u8; 4096];
         let n = match self.io.read(&mut buf) {
-            Ok(0) => bail!(
-                "{}",
-                tr!("common.the_server_closed_the_connection")
-            ),
+            Ok(0) => bail!("{}", tr!("common.the_server_closed_the_connection")),
             Ok(n) => n,
             // Mensajes claros para los dos casos habituales de clave o servidor incorrectos.
             Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => {
-                bail!(
-                    "{}",
-                    tr!("common.the_server_closed_the_connection")
-                )
+                bail!("{}", tr!("common.the_server_closed_the_connection"))
             }
             Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
-                bail!(
-                    "{}",
-                    tr!("engine.rtmp.the_server_did_not_respond")
-                )
+                bail!("{}", tr!("engine.rtmp.the_server_did_not_respond"))
             }
             Err(e) => return Err(e.into()),
         };
@@ -670,10 +646,7 @@ impl RtmpClient {
         let deadline = std::time::Instant::now() + IO_TIMEOUT * 2;
         loop {
             if std::time::Instant::now() >= deadline {
-                bail!(
-                    "{}",
-                    tr!("engine.rtmp.the_server_did_not_respond")
-                );
+                bail!("{}", tr!("engine.rtmp.the_server_did_not_respond"));
             }
             let mut found = None;
             for msg in self.read_messages_blocking()? {
@@ -820,10 +793,7 @@ fn describe_status(cmd: &[Amf]) -> String {
 fn check_fatal_status(cmd: &[Amf]) -> Result<()> {
     let name = cmd.first().and_then(Amf::as_str).unwrap_or("");
     if name == "close" {
-        bail!(
-            "{}",
-            tr!("engine.rtmp.the_server_closed_the_stream")
-        );
+        bail!("{}", tr!("engine.rtmp.the_server_closed_the_stream"));
     }
     let Some(info) = status_info(cmd) else { return Ok(()) };
     let level = info.get("level").and_then(Amf::as_str).unwrap_or("");

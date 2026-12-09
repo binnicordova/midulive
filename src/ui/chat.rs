@@ -590,26 +590,10 @@ fn badge_element(id: usize, badge: &Badge, twitch: &Twitch, scale: f32) -> Optio
             let (image, title) = twitch.badge(key)?;
             badge_box(id, title, scale).when_some(image, |el, image| el.child(img(image).size_full())).into_any_element()
         }
-        Badge::Owner => role(
-            AppIcon::Radio.icon(),
-            0xCC0000,
-            tr!("ui.chat.channel_owner"),
-        ),
-        Badge::Moderator => role(
-            AppIcon::Wrench.icon(),
-            0x5E84F1,
-            tr!("ui.chat.moderator"),
-        ),
-        Badge::Member => role(
-            Icon::new(gpui_kit::component::IconName::Star),
-            0x2BA640,
-            tr!("ui.chat.member"),
-        ),
-        Badge::Verified => role(
-            AppIcon::BadgeCheck.icon(),
-            0x606060,
-            tr!("ui.chat.verified"),
-        ),
+        Badge::Owner => role(AppIcon::Radio.icon(), 0xCC0000, tr!("ui.chat.channel_owner")),
+        Badge::Moderator => role(AppIcon::Wrench.icon(), 0x5E84F1, tr!("ui.chat.moderator")),
+        Badge::Member => role(Icon::new(gpui_kit::component::IconName::Star), 0x2BA640, tr!("ui.chat.member")),
+        Badge::Verified => role(AppIcon::BadgeCheck.icon(), 0x606060, tr!("ui.chat.verified")),
     })
 }
 

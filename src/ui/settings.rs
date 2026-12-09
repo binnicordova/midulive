@@ -464,9 +464,7 @@ fn twitch_block(ix: usize, dest: &Destination, main: &Entity<MainView>, m: &Main
             EnhancedState::Active { summary, warning } => (
                 match warning {
                     Some(w) => tr!("ui.settings.live_twitch_warning", { summary, w }),
-                    None => {
-                        tr!("ui.settings.live", { summary })
-                    }
+                    None => tr!("ui.settings.live", { summary }),
                 },
                 palette::ok(),
             ),
@@ -974,9 +972,7 @@ impl SettingsView {
                     files: false,
                     directories: true,
                     multiple: false,
-                    prompt: Some(
-                        tr!("ui.settings.choose_folder").into(),
-                    ),
+                    prompt: Some(tr!("ui.settings.choose_folder").into()),
                 });
                 let dir_state = dir_state.clone();
                 cx.spawn_in(window, async move |this, cx| {
@@ -1178,42 +1174,24 @@ fn mouse_button_name(button: i64) -> String {
 /// clic sin querer no debe cortar un directo.
 fn mouse_actions(scenes: &[(u64, String)]) -> Vec<(String, MouseAction)> {
     let mut out = vec![
-        (
-            tr!("ui.settings.next_scene").to_string(),
-            MouseAction::NextScene,
-        ),
-        (
-            tr!("ui.settings.previous_scene").into(),
-            MouseAction::PreviousScene,
-        ),
-        (
-            tr!("ui.settings.back_to_the_last_scene").into(),
-            MouseAction::LastScene,
-        ),
+        (tr!("ui.settings.next_scene").to_string(), MouseAction::NextScene),
+        (tr!("ui.settings.previous_scene").into(), MouseAction::PreviousScene),
+        (tr!("ui.settings.back_to_the_last_scene").into(), MouseAction::LastScene),
     ];
     out.extend(scenes.iter().map(|(id, name)| {
-        (
-            tr!("ui.settings.go_to", { name }),
-            MouseAction::Scene(*id),
-        )
+        (tr!("ui.settings.go_to", { name }), MouseAction::Scene(*id))
     }));
     out.extend([
         (
             tr!("ui.settings.mute_or_unmute_the_mic").into(),
             MouseAction::ToggleMic,
         ),
-        (
-            tr!("ui.settings.mute_or_unmute_system_audio").into(),
-            MouseAction::ToggleSystemAudio,
-        ),
+        (tr!("ui.settings.mute_or_unmute_system_audio").into(), MouseAction::ToggleSystemAudio),
         (
             tr!("ui.settings.start_or_pause_the_scenes").into(),
             MouseAction::ToggleCountdowns,
         ),
-        (
-            tr!("ui.settings.clear_the_highlighted_chat_message").into(),
-            MouseAction::ClearChatHighlight,
-        ),
+        (tr!("ui.settings.clear_the_highlighted_chat_message").into(), MouseAction::ClearChatHighlight),
     ]);
     out
 }

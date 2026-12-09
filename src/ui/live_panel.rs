@@ -233,12 +233,7 @@ impl LivePanel {
             sent |= self.twitch.update(cx, |t, cx| t.send_chat(&text, cx));
         } else if command {
             self.chat.update(cx, |c, cx| {
-                c.push(
-                    chat::Line::Error(
-                        tr!("ui.live_panel.commands_only_work_in_the").into(),
-                    ),
-                    cx,
-                )
+                c.push(chat::Line::Error(tr!("ui.live_panel.commands_only_work_in_the").into()), cx)
             });
         }
         if to_youtube && !command {
@@ -246,12 +241,7 @@ impl LivePanel {
         }
         if !to_twitch && !to_youtube {
             self.chat.update(cx, |c, cx| {
-                c.push(
-                    chat::Line::Error(
-                        tr!("ui.live_panel.connect_twitch_or_youtube_to").into(),
-                    ),
-                    cx,
-                )
+                c.push(chat::Line::Error(tr!("ui.live_panel.connect_twitch_or_youtube_to").into()), cx)
             });
         }
         if sent {
@@ -338,9 +328,7 @@ impl LivePanel {
         let (game_id, game_name) = match &self.category_pick {
             Some(c) => (c.id.clone(), c.name.clone()),
             None if category_text.is_empty() => (String::new(), String::new()),
-            None => {
-                return Err(tr!("ui.live_panel.choose_the_category_from_the").into());
-            }
+            None => return Err(tr!("ui.live_panel.choose_the_category_from_the").into()),
         };
         let tags = api::parse_tags(&self.tags.read(cx).value())?;
         Ok(api::ChannelInfo { title, game_id, game_name, broadcaster_language: self.language.clone(), tags })

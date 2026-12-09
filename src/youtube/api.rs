@@ -111,10 +111,7 @@ fn token_request(fields: &[(&str, &str)]) -> Result<Tokens> {
             "{}",
             tr!("youtube.api.sign_in_rejected_with_error", { error: e.error, description: e.error_description })
         ),
-        Err(_) => bail!(
-            "{}",
-            tr!("youtube.api.sign_in_rejected_with_status", { status: resp.status })
-        ),
+        Err(_) => bail!("{}", tr!("youtube.api.sign_in_rejected_with_status", { status: resp.status })),
     }
 }
 
@@ -169,16 +166,10 @@ impl Authorization {
         let deadline = Instant::now() + Duration::from_secs(10 * 60);
         loop {
             if cancel.load(Ordering::Relaxed) {
-                bail!(
-                    "{}",
-                    tr!("youtube.api.canceled")
-                );
+                bail!("{}", tr!("youtube.api.canceled"));
             }
             if Instant::now() > deadline {
-                bail!(
-                    "{}",
-                    tr!("youtube.api.sign_in_was_not_completed")
-                );
+                bail!("{}", tr!("youtube.api.sign_in_was_not_completed"));
             }
             match self.listener.accept() {
                 Ok((stream, _)) => {
@@ -257,15 +248,9 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
             tr!("youtube.api.you_can_close_this_tab"),
         );
         if error == "access_denied" {
-            bail!(
-                "{}",
-                tr!("youtube.api.you_denied_access_on_google")
-            );
+            bail!("{}", tr!("youtube.api.you_denied_access_on_google"));
         }
-        bail!(
-            "{}",
-            tr!("youtube.api.google_returned_an_error", { error })
-        );
+        bail!("{}", tr!("youtube.api.google_returned_an_error", { error }));
     }
     respond(
         &mut stream,

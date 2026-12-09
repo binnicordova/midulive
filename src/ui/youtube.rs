@@ -85,9 +85,7 @@ impl YouTube {
         let Some(credentials) = self.credentials(cx) else {
             self.channel = Some(channel);
             self.expired = true;
-            self.status = Status::Error(
-                tr!("ui.youtube.client_id_missing_reason").into(),
-            );
+            self.status = Status::Error(tr!("ui.youtube.client_id_missing_reason").into());
             cx.notify();
             return;
         };
@@ -192,9 +190,7 @@ impl YouTube {
 
     pub fn begin_login(&mut self, cx: &mut Context<Self>) {
         let Some(youtube::Credentials { id: client_id, secret: client_secret }) = self.credentials(cx) else {
-            self.login = Login::Failed(
-                tr!("ui.youtube.client_id_missing").into(),
-            );
+            self.login = Login::Failed(tr!("ui.youtube.client_id_missing").into());
             cx.notify();
             return;
         };
@@ -495,22 +491,12 @@ impl YouTube {
             (Some(poller), true) => {
                 let sent = poller.send(text.to_string());
                 if !sent {
-                    self.push(
-                        Line::Error(
-                            tr!("ui.youtube.youtube_couldnt_queue_the_message").into(),
-                        ),
-                        cx,
-                    );
+                    self.push(Line::Error(tr!("ui.youtube.youtube_couldnt_queue_the_message").into()), cx);
                 }
                 sent
             }
             _ => {
-                self.push(
-                    Line::Error(
-                        tr!("ui.youtube.youtube_theres_no_active_live").into(),
-                    ),
-                    cx,
-                );
+                self.push(Line::Error(tr!("ui.youtube.youtube_theres_no_active_live").into()), cx);
                 false
             }
         }
@@ -631,17 +617,11 @@ pub fn settings_block(yt: &Entity<YouTube>, main: &Entity<MainView>, cx: &App) -
             )
         } else {
             let detail = match &t.status {
-                Status::Live { title } => {
-                    tr!("ui.youtube.live", { title })
-                }
+                Status::Live { title } => tr!("ui.youtube.live", { title }),
                 Status::Waiting => tr!("ui.youtube.the_chat_will_appear_when").into(),
                 Status::Error(e) => e.clone(),
             };
-            (
-                palette::ok(),
-                tr!("ui.youtube.connected_as", { channel: channel.title }),
-                detail,
-            )
+            (palette::ok(), tr!("ui.youtube.connected_as", { channel: channel.title }), detail)
         };
         return status_box(color, cx)
             .child(div().flex_none().size(px(8.)).rounded_full().bg(color))
