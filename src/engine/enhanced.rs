@@ -77,12 +77,23 @@ pub struct CanvasInfo {
 /// Pide la configuración a Twitch (bloquea: llamar fuera del hilo de la UI).
 pub fn request(key: &str, canvases: &[CanvasInfo]) -> Result<Plan> {
     let body = post_body(key, canvases);
-    let response = http::request("POST", CONFIG_URL, &[], Body::Json(&body))
-        .context(tr("No se pudo pedir la configuración a Twitch", "Could not request the configuration from Twitch"))?;
+    let response = http::request("POST", CONFIG_URL, &[], Body::Json(&body)).context(tr(
+        "No se pudo pedir la configuración a Twitch",
+        "Could not request the configuration from Twitch",
+        "Impossible de demander la configuration à Twitch",
+        "Não foi possível solicitar a configuração à Twitch",
+    ))?;
     if !response.ok() {
         bail!(
             "{}",
-            trf!("Twitch respondió {}: {}", "Twitch responded {}: {}", response.status, response.error_message())
+            trf!(
+                "Twitch respondió {}: {}",
+                "Twitch responded {}: {}",
+                "Twitch a répondu {} : {}",
+                "A Twitch respondeu {}: {}",
+                response.status,
+                response.error_message()
+            )
         );
     }
     let config: Config = response.json()?;
@@ -244,23 +255,47 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
             "{}",
             message.unwrap_or_else(|| tr(
                 "Twitch no permite Enhanced Broadcasting ahora",
-                "Twitch does not allow Enhanced Broadcasting right now"
+                "Twitch does not allow Enhanced Broadcasting right now",
+                "Twitch n’autorise pas Enhanced Broadcasting pour le moment",
+                "A Twitch não permite o Enhanced Broadcasting no momento"
             )
             .into())
         ),
         "warning" if config.encoder_configurations.is_empty() => {
-            bail!("{}", message.unwrap_or_else(|| tr("Twitch no ha devuelto calidades", "Twitch returned no qualities").into()))
+            bail!(
+                "{}",
+                message.unwrap_or_else(|| tr(
+                    "Twitch no ha devuelto calidades",
+                    "Twitch returned no qualities",
+                    "Twitch n’a renvoyé aucune qualité",
+                    "A Twitch não retornou nenhuma qualidade",
+                )
+                .into())
+            )
         }
         _ => {}
     }
     if config.encoder_configurations.is_empty() {
-        bail!("{}", tr("Twitch no ha devuelto calidades que codificar", "Twitch returned no qualities to encode"));
+        bail!(
+            "{}",
+            tr(
+                "Twitch no ha devuelto calidades que codificar",
+                "Twitch returned no qualities to encode",
+                "Twitch n’a renvoyé aucune qualité à encoder",
+                "A Twitch não retornou nenhuma qualidade para codificar",
+            )
+        );
     }
     // RTMPS si lo ofrece (Midulive cifra igual que con la ingesta normal).
     let endpoint = ["RTMPS", "RTMP"]
         .iter()
         .find_map(|p| config.ingest_endpoints.iter().find(|e| e.protocol.eq_ignore_ascii_case(p)))
-        .context(tr("Twitch no ha devuelto servidor de ingesta", "Twitch returned no ingest server"))?;
+        .context(tr(
+            "Twitch no ha devuelto servidor de ingesta",
+            "Twitch returned no ingest server",
+            "Twitch n’a renvoyé aucun serveur d’ingestion",
+            "A Twitch não retornou nenhum servidor de ingestão",
+        ))?;
     let server = endpoint.url_template.split("/{stream_key}").next().unwrap_or_default().trim_end_matches('/');
     super::rtmp::parse_url(server)?;
     let key = endpoint.authentication.as_deref().filter(|a| !a.is_empty()).unwrap_or(user_key);
@@ -274,11 +309,21 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                 trf!(
                     "Twitch pidió un lienzo que no existe ({})",
                     "Twitch asked for a canvas that does not exist ({})",
+                    "Twitch a demandé un canevas qui n’existe pas ({})",
+                    "A Twitch pediu um canvas que não existe ({})",
                     e.canvas_index
                 )
             );
         };
-        let kind = encoder_kind(&e.kind).with_context(|| trf!("Codificador no soportado: {}", "Unsupported encoder: {}", e.kind))?;
+        let kind = encoder_kind(&e.kind).with_context(|| {
+            trf!(
+                "Codificador no soportado: {}",
+                "Unsupported encoder: {}",
+                "Encodeur non pris en charge : {}",
+                "Codificador não suportado: {}",
+                e.kind
+            )
+        })?;
         let fps = e
             .framerate
             .as_ref()
@@ -290,12 +335,22 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
                 trf!(
                     "Twitch pidió {fps} fps con el lienzo a {} fps",
                     "Twitch asked for {fps} fps with the canvas at {} fps",
+                    "Twitch a demandé {fps} fps alors que le canevas est à {} fps",
+                    "A Twitch pediu {fps} fps com o canvas a {} fps",
                     canvas.fps
                 )
             );
         }
         if e.width == 0 || e.height == 0 || e.settings.bitrate == 0 {
-            bail!("{}", tr("Configuración de calidad incompleta", "Incomplete quality configuration"));
+            bail!(
+                "{}",
+                tr(
+                    "Configuración de calidad incompleta",
+                    "Incomplete quality configuration",
+                    "Configuration de qualité incomplète",
+                    "Configuração de qualidade incompleta",
+                )
+            );
         }
         tracks.push(TrackPlan {
             canvas: canvas.canvas,
@@ -313,7 +368,7 @@ fn plan(config: Config, user_key: &str, canvases: &[CanvasInfo]) -> Result<Plan>
         });
     }
     if tracks.len() > u8::MAX as usize {
-        bail!("{}", tr("Demasiadas calidades", "Too many qualities"));
+        bail!("{}", tr("Demasiadas calidades", "Too many qualities", "Trop de qualités", "Qualidades demais"));
     }
     let warning = (result == "warning").then_some(message).flatten();
     Ok(Plan { server: server.to_string(), key, tracks, warning })

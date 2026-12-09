@@ -103,7 +103,12 @@ impl<'a> Boxes<'a> {
         if self.len() > u64::from(u32::MAX) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                tr("Índice MP4 demasiado grande", "MP4 index too large"),
+                tr(
+                    "Índice MP4 demasiado grande",
+                    "MP4 index too large",
+                    "Index MP4 trop volumineux",
+                    "Índice MP4 grande demais",
+                ),
             ));
         }
         let mut start = 0;

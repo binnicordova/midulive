@@ -274,7 +274,12 @@ impl Broadcaster {
             // Sin hilos libres (el sistema al límite): el destino figura como fallido.
             Err(e) => {
                 log::error!("[{}] no se pudo crear su hilo de envío: {e}", dest.name);
-                status.set(DestState::Failed(trf!("No se pudo iniciar el envío: {e}", "Could not start sending: {e}")));
+                status.set(DestState::Failed(trf!(
+                    "No se pudo iniciar el envío: {e}",
+                    "Could not start sending: {e}",
+                    "Impossible de démarrer l’envoi : {e}",
+                    "Não foi possível iniciar o envio: {e}",
+                )));
             }
         }
         self.outputs.push(Output { tx, rx, status, stop, capacity, audio_track: flv::audio_track(dest.platform.audio_rate()) });
@@ -721,12 +726,20 @@ fn retry_delay(attempt: u32) -> Duration {
 fn friendly_io_error(e: &std::io::Error) -> String {
     use std::io::ErrorKind::*;
     match e.kind() {
-        WouldBlock | TimedOut => {
-            tr("Tiempo de espera agotado al enviar (red saturada)", "Timed out while sending (network congested)").into()
-        }
-        BrokenPipe | ConnectionReset | ConnectionAborted => {
-            tr("El servidor cerró la conexión", "The server closed the connection").into()
-        }
+        WouldBlock | TimedOut => tr(
+            "Tiempo de espera agotado al enviar (red saturada)",
+            "Timed out while sending (network congested)",
+            "Délai dépassé pendant l’envoi (réseau saturé)",
+            "Tempo esgotado durante o envio (rede congestionada)",
+        )
+        .into(),
+        BrokenPipe | ConnectionReset | ConnectionAborted => tr(
+            "El servidor cerró la conexión",
+            "The server closed the connection",
+            "Le serveur a fermé la connexion",
+            "O servidor fechou a conexão",
+        )
+        .into(),
         _ => e.to_string(),
     }
 }

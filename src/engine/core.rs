@@ -992,10 +992,16 @@ impl Engine {
         let video = self.inner.video.lock().clone();
         let Some(video_kbps) = config.output.record_quality.bitrate_kbps(video.width, video.height, video.fps) else {
             let hub = self.ensure_pipeline(Canvas::Main, config)?;
-            let info = self.inner.session.lock().as_ref()
-                .and_then(|s| s.pipelines[0].as_ref())
-                .map(|p| p.info.stream_info());
-            let Some(info) = info else { bail!(tr("No hay sesión de codificación", "No encoding session")) };
+            let info =
+                self.inner.session.lock().as_ref().and_then(|s| s.pipelines[0].as_ref()).map(|p| p.info.stream_info());
+            let Some(info) = info else {
+                bail!(tr(
+                    "No hay sesión de codificación",
+                    "No encoding session",
+                    "Aucune session d’encodage",
+                    "Nenhuma sessão de codificação",
+                ))
+            };
             return Ok((hub, info, self.keyframe_requester(Canvas::Main)));
         };
         let _init = self.inner.pipeline_init.lock();
@@ -1070,7 +1076,12 @@ impl Engine {
 
     pub fn start_stream(&self, config: &Config) -> Result<()> {
         if !self.inner.running.load(Ordering::Relaxed) {
-            bail!(tr("Midulive se está cerrando", "Midulive is closing"));
+            bail!(tr(
+                "Midulive se está cerrando",
+                "Midulive is closing",
+                "Midulive est en train de se fermer",
+                "O Midulive está fechando",
+            ));
         }
         if self.is_streaming() {
             return Ok(());
@@ -1081,6 +1092,8 @@ impl Engine {
             bail!(tr(
                 "No hay destinos activos con servidor y clave. Configúralos en Ajustes → Emisión.",
                 "No active destinations with a server and stream key. Set them up in Settings → Stream.",
+                "Aucune destination active avec un serveur et une clé de flux. Configure-les dans Réglages → Diffusion.",
+                "Nenhum destino ativo com servidor e chave de transmissão. Configure-os em Ajustes → Transmissão.",
             ));
         }
         // Twitch con Enhanced Broadcasting va por su cuenta (su servidor lo da Twitch).
@@ -1160,7 +1173,16 @@ impl Engine {
             return Ok(());
         }
         if !dest.is_configured() {
-            bail!("{}", trf!("{}: falta el servidor o la clave", "{}: missing server or stream key", dest.name));
+            bail!(
+                "{}",
+                trf!(
+                    "{}: falta el servidor o la clave",
+                    "{}: missing server or stream key",
+                    "{} : serveur ou clé de flux manquant",
+                    "{}: falta o servidor ou a chave de transmissão",
+                    dest.name
+                )
+            );
         }
         let dest = &dest.for_stream();
         if dest.uses_enhanced(config) {
@@ -1277,7 +1299,12 @@ impl Engine {
     /// Graba el lienzo principal.
     pub fn start_record(&self, config: &Config) -> Result<PathBuf> {
         if !self.inner.running.load(Ordering::Relaxed) {
-            bail!(tr("Midulive se está cerrando", "Midulive is closing"));
+            bail!(tr(
+                "Midulive se está cerrando",
+                "Midulive is closing",
+                "Midulive est en train de se fermer",
+                "O Midulive está fechando",
+            ));
         }
         if let Some(path) = self.inner.last_record_path.lock().clone().filter(|_| self.is_recording()) {
             return Ok(path);
@@ -1398,7 +1425,7 @@ impl Engine {
                     canvas: Canvas::Main,
                     kind: recording.kind,
                     hardware: recording.encoder.hardware(),
-                    detail: Some(tr("Grabación", "Recording").into()),
+                    detail: Some(tr("Grabación", "Recording", "Enregistrement", "Gravação").into()),
                 });
                 if let Some(r) = recording.hub.recorder.read().as_ref() {
                     stats.record_bytes = r.bytes.load(Ordering::Relaxed);

@@ -38,7 +38,13 @@ fn body(cx: &App) -> Div {
                     div()
                         .text_sm()
                         .text_color(theme.muted_foreground)
-                        .child(trf!("Versión {} · por midudev", "Version {} · by midudev", env!("CARGO_PKG_VERSION"))),
+                        .child(trf!(
+                            "Versión {} · por midudev",
+                            "Version {} · by midudev",
+                            "Version {} · par midudev",
+                            "Versão {} · por midudev",
+                            env!("CARGO_PKG_VERSION")
+                        )),
                 ),
         )
         .child(div().text_sm().child("Copyright © 2026 Miguel Ángel Durán (midudev)"))
@@ -47,18 +53,32 @@ fn body(cx: &App) -> Div {
              con los términos adicionales de atribución y marca de NOTICE.md. Se ofrece SIN NINGUNA GARANTÍA.",
             "Free software: you can redistribute and modify it under the GNU General Public License version 3, \
              with the additional attribution and trademark terms in NOTICE.md. It comes with ABSOLUTELY NO WARRANTY.",
+            "Logiciel libre : tu peux le redistribuer et le modifier selon la GNU General Public License version 3, avec les conditions supplémentaires d’attribution et de marque de NOTICE.md. Il est fourni SANS AUCUNE GARANTIE.",
+            "Software livre: você pode redistribuí-lo e modificá-lo sob a GNU General Public License versão 3, com os termos adicionais de atribuição e marca de NOTICE.md. Ele é fornecido SEM NENHUMA GARANTIA.",
         )))
         .child(
             h_flex()
                 .gap_1()
                 .flex_wrap()
                 .justify_center()
-                .child(link("about-source", tr("Código fuente", "Source code"), REPO.into()))
-                .child(link("about-license", tr("Licencia", "License"), format!("{REPO}/blob/main/LICENSE")))
-                .child(link("about-notice", tr("Términos adicionales", "Additional terms"), format!("{REPO}/blob/main/NOTICE.md")))
+                .child(link(
+                    "about-source",
+                    tr("Código fuente", "Source code", "Code source", "Código-fonte"),
+                    REPO.into(),
+                ))
+                .child(link(
+                    "about-license",
+                    tr("Licencia", "License", "Licence", "Licença"),
+                    format!("{REPO}/blob/main/LICENSE"),
+                ))
+                .child(link(
+                    "about-notice",
+                    tr("Términos adicionales", "Additional terms", "Conditions supplémentaires", "Termos adicionais"),
+                    format!("{REPO}/blob/main/NOTICE.md"),
+                ))
                 .child(link(
                     "about-third-party",
-                    tr("Licencias de terceros", "Third-party licenses"),
+                    tr("Licencias de terceros", "Third-party licenses", "Licences tierces", "Licenças de terceiros"),
                     format!("{REPO}/blob/main/THIRD_PARTY_LICENSES.md"),
                 )),
         )

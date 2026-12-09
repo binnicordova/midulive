@@ -38,6 +38,8 @@ impl std::fmt::Display for NeedsLogin {
         f.write_str(tr(
             "La sesión de Twitch ha caducado: vuelve a conectar tu cuenta",
             "Your Twitch session has expired: reconnect your account",
+            "Ta session Twitch a expiré : reconnecte ton compte",
+            "Sua sessão da Twitch expirou: conecte sua conta de novo",
         ))
     }
 }
@@ -75,7 +77,17 @@ pub fn start_device_flow(client_id: &str) -> Result<DeviceCode> {
     let body = form(&[("client_id", client_id), ("scopes", SCOPES)]);
     let resp = http::request("POST", &format!("{AUTH}/device"), &[], Body::Form(body))?;
     if !resp.ok() {
-        bail!("{}", trf!("Twitch rechazó la solicitud ({}): {}", "Twitch rejected the request ({}): {}", resp.status, resp.error_message()));
+        bail!(
+            "{}",
+            trf!(
+                "Twitch rechazó la solicitud ({}): {}",
+                "Twitch rejected the request ({}): {}",
+                "Twitch a refusé la requête ({}) : {}",
+                "A Twitch recusou a solicitação ({}): {}",
+                resp.status,
+                resp.error_message()
+            )
+        );
     }
     resp.json()
 }
@@ -94,10 +106,35 @@ pub fn poll_device(client_id: &str, device_code: &str) -> Result<DevicePoll> {
     match resp.error_message().as_str() {
         "authorization_pending" | "slow_down" => Ok(DevicePoll::Pending),
         "invalid device code" | "expired_token" => {
-            bail!("{}", tr("El código ha caducado. Vuelve a intentarlo.", "The code has expired. Try again."))
+            bail!(
+                "{}",
+                tr(
+                    "El código ha caducado. Vuelve a intentarlo.",
+                    "The code has expired. Try again.",
+                    "Le code a expiré. Réessaie.",
+                    "O código expirou. Tente de novo.",
+                )
+            )
         }
-        "access_denied" => bail!("{}", tr("Has rechazado el acceso en Twitch.", "You denied access on Twitch.")),
-        other => bail!("{}", trf!("Twitch rechazó el inicio de sesión ({}): {other}", "Twitch rejected the sign-in ({}): {other}", resp.status)),
+        "access_denied" => bail!(
+            "{}",
+            tr(
+                "Has rechazado el acceso en Twitch.",
+                "You denied access on Twitch.",
+                "Tu as refusé l’accès sur Twitch.",
+                "Você recusou o acesso na Twitch.",
+            )
+        ),
+        other => bail!(
+            "{}",
+            trf!(
+                "Twitch rechazó el inicio de sesión ({}): {other}",
+                "Twitch rejected the sign-in ({}): {other}",
+                "Twitch a refusé la connexion ({}) : {other}",
+                "A Twitch recusou o login ({}): {other}",
+                resp.status
+            )
+        ),
     }
 }
 
@@ -113,6 +150,8 @@ fn refresh_tokens(client_id: &str, refresh_token: &str) -> Result<Tokens> {
             trf!(
                 "No se pudo renovar la sesión de Twitch ({status}): {}",
                 "Could not renew the Twitch session ({status}): {}",
+                "Impossible de renouveler la session Twitch ({status}) : {}",
+                "Não foi possível renovar a sessão da Twitch ({status}): {}",
                 resp.error_message()
             )
         ),
@@ -263,7 +302,17 @@ impl Client {
             http::request("GET", &format!("{AUTH}/validate"), &[("Authorization", &auth)], Body::None)
         })?;
         if !resp.ok() {
-            bail!("{}", trf!("Twitch no validó la sesión ({}): {}", "Twitch did not validate the session ({}): {}", resp.status, resp.error_message()));
+            bail!(
+                "{}",
+                trf!(
+                    "Twitch no validó la sesión ({}): {}",
+                    "Twitch did not validate the session ({}): {}",
+                    "Twitch n’a pas validé la session ({}) : {}",
+                    "A Twitch não validou a sessão ({}): {}",
+                    resp.status,
+                    resp.error_message()
+                )
+            );
         }
         Ok(resp.json::<Validation>()?.scopes)
     }
@@ -281,6 +330,8 @@ impl Client {
                 trf!(
                     "Falta un permiso de Twitch ({}). Desconecta y vuelve a conectar tu cuenta en Ajustes → Emisión.",
                     "A Twitch permission is missing ({}). Disconnect and reconnect your account in Settings → Stream.",
+                    "Une autorisation Twitch manque ({}). Déconnecte puis reconnecte ton compte dans Réglages → Diffusion.",
+                    "Falta uma permissão da Twitch ({}). Desconecte e conecte sua conta de novo em Ajustes → Transmissão.",
                     resp.error_message()
                 )
             );
@@ -293,7 +344,14 @@ impl Client {
 
     fn first<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
         let data: Data<T> = self.helix("GET", path, None)?.json()?;
-        data.data.into_iter().next().ok_or_else(|| anyhow!(tr("Twitch devolvió una respuesta vacía", "Twitch returned an empty response")))
+        data.data.into_iter().next().ok_or_else(|| {
+            anyhow!(tr(
+                "Twitch devolvió una respuesta vacía",
+                "Twitch returned an empty response",
+                "Twitch a renvoyé une réponse vide",
+                "A Twitch retornou uma resposta vazia",
+            ))
+        })
     }
 
     pub fn user(&self) -> Result<User> {
@@ -337,7 +395,14 @@ impl Client {
 
     pub fn user_by_login(&self, login: &str) -> Result<User> {
         let data: Data<User> = self.helix("GET", &format!("/users?login={}", http::encode(login)), None)?.json()?;
-        data.data.into_iter().next().ok_or_else(|| anyhow!(trf!("No existe el usuario «{login}»", "The user “{login}” does not exist")))
+        data.data.into_iter().next().ok_or_else(|| {
+            anyhow!(trf!(
+                "No existe el usuario «{login}»",
+                "The user “{login}” does not exist",
+                "L’utilisateur « {login} » n’existe pas",
+                "O usuário “{login}” não existe",
+            ))
+        })
     }
 
     /// URL de la foto de perfil de un usuario.
@@ -402,10 +467,18 @@ impl Client {
         };
         let switch = |on: bool, enabled: &str, disabled: &str| if on { enabled.to_string() } else { disabled.to_string() };
         match command {
-            Command::Me(_) => bail!("{}", tr("/me se envía por el chat", "/me is sent through the chat")),
+            Command::Me(_) => bail!(
+                "{}",
+                tr(
+                    "/me se envía por el chat",
+                    "/me is sent through the chat",
+                    "/me est envoyé par le chat",
+                    "/me é enviado pelo chat",
+                )
+            ),
             Command::Announce(message) => {
                 self.helix("POST", &format!("/chat/announcements?{ids}"), Some(&json!({ "message": message })))?;
-                Ok(tr("Anuncio enviado", "Announcement sent").into())
+                Ok(tr("Anuncio enviado", "Announcement sent", "Annonce envoyée", "Anúncio enviado").into())
             }
             Command::Ban { user, reason } | Command::Timeout { user, reason, .. } => {
                 let target = self.user_by_login(user)?;
@@ -416,9 +489,21 @@ impl Client {
                 let done = match command {
                     Command::Timeout { seconds, .. } => {
                         data["duration"] = json!(seconds);
-                        trf!("{} expulsado durante {seconds} s", "{} timed out for {seconds} s", target.display_name)
+                        trf!(
+                            "{} expulsado durante {seconds} s",
+                            "{} timed out for {seconds} s",
+                            "{} exclu pour {seconds} s",
+                            "{} suspenso por {seconds} s",
+                            target.display_name
+                        )
                     }
-                    _ => trf!("{} ha sido baneado", "{} has been banned", target.display_name),
+                    _ => trf!(
+                        "{} ha sido baneado",
+                        "{} has been banned",
+                        "{} a été banni",
+                        "{} foi banido",
+                        target.display_name
+                    ),
                 };
                 self.helix("POST", &format!("/moderation/bans?{ids}"), Some(&json!({ "data": data })))?;
                 Ok(done)
@@ -426,62 +511,113 @@ impl Client {
             Command::Unban(user) => {
                 let target = self.user_by_login(user)?;
                 self.helix("DELETE", &format!("/moderation/bans?{ids}&user_id={}", http::encode(&target.id)), None)?;
-                Ok(trf!("{} ya puede volver a escribir", "{} can chat again", target.display_name))
+                Ok(trf!(
+                    "{} ya puede volver a escribir",
+                    "{} can chat again",
+                    "{} peut de nouveau écrire",
+                    "{} pode escrever de novo",
+                    target.display_name
+                ))
             }
             Command::Clear => {
                 self.helix("DELETE", &format!("/moderation/chat?{ids}"), None)?;
-                Ok(tr("Chat vaciado", "Chat cleared").into())
+                Ok(tr("Chat vaciado", "Chat cleared", "Chat vidé", "Chat limpo").into())
             }
-            Command::Slow(Some(secs)) => {
-                settings(json!({ "slow_mode": true, "slow_mode_wait_time": secs }), &trf!("Modo lento: {secs} s", "Slow mode: {secs} s"))
-            }
-            Command::Slow(None) => settings(json!({ "slow_mode": false }), tr("Modo lento desactivado", "Slow mode off")),
+            Command::Slow(Some(secs)) => settings(
+                json!({ "slow_mode": true, "slow_mode_wait_time": secs }),
+                &trf!("Modo lento: {secs} s", "Slow mode: {secs} s", "Mode lent : {secs} s", "Modo lento: {secs} s",),
+            ),
+            Command::Slow(None) => settings(
+                json!({ "slow_mode": false }),
+                tr("Modo lento desactivado", "Slow mode off", "Mode lent désactivé", "Modo lento desativado"),
+            ),
             Command::Followers(Some(min)) => settings(
                 json!({ "follower_mode": true, "follower_mode_duration": min }),
                 &if *min == 0 {
-                    tr("Sólo seguidores", "Followers only").to_string()
+                    tr("Sólo seguidores", "Followers only", "Followers uniquement", "Só seguidores").to_string()
                 } else {
-                    trf!("Sólo seguidores desde hace {min} min", "Followers only (following for {min}+ min)")
+                    trf!(
+                        "Sólo seguidores desde hace {min} min",
+                        "Followers only (following for {min}+ min)",
+                        "Followers uniquement (depuis {min} min ou plus)",
+                        "Só seguidores (seguindo há {min}+ min)",
+                    )
                 },
             ),
-            Command::Followers(None) => settings(json!({ "follower_mode": false }), tr("Modo sólo seguidores desactivado", "Followers-only mode off")),
+            Command::Followers(None) => settings(
+                json!({ "follower_mode": false }),
+                tr(
+                    "Modo sólo seguidores desactivado",
+                    "Followers-only mode off",
+                    "Mode followers uniquement désactivé",
+                    "Modo só seguidores desativado",
+                ),
+            ),
             Command::Subscribers(on) => settings(
                 json!({ "subscriber_mode": on }),
                 &switch(
                     *on,
-                    tr("Sólo suscriptores", "Subscribers only"),
-                    tr("Modo sólo suscriptores desactivado", "Subscribers-only mode off"),
+                    tr("Sólo suscriptores", "Subscribers only", "Abonnés uniquement", "Só inscritos"),
+                    tr(
+                        "Modo sólo suscriptores desactivado",
+                        "Subscribers-only mode off",
+                        "Mode abonnés uniquement désactivé",
+                        "Modo só inscritos desativado",
+                    ),
                 ),
             ),
-            Command::EmoteOnly(on) => {
-                settings(
-                    json!({ "emote_mode": on }),
-                    &switch(*on, tr("Sólo emotes", "Emotes only"), tr("Modo sólo emotes desactivado", "Emote-only mode off")),
-                )
-            }
+            Command::EmoteOnly(on) => settings(
+                json!({ "emote_mode": on }),
+                &switch(
+                    *on,
+                    tr("Sólo emotes", "Emotes only", "Emotes uniquement", "Só emotes"),
+                    tr(
+                        "Modo sólo emotes desactivado",
+                        "Emote-only mode off",
+                        "Mode emotes uniquement désactivé",
+                        "Modo só emotes desativado",
+                    ),
+                ),
+            ),
             Command::UniqueChat(on) => settings(
                 json!({ "unique_chat_mode": on }),
                 &switch(
                     *on,
-                    tr("Mensajes repetidos bloqueados", "Repeated messages blocked"),
-                    tr("Mensajes repetidos permitidos", "Repeated messages allowed"),
+                    tr(
+                        "Mensajes repetidos bloqueados",
+                        "Repeated messages blocked",
+                        "Messages répétés bloqués",
+                        "Mensagens repetidas bloqueadas",
+                    ),
+                    tr(
+                        "Mensajes repetidos permitidos",
+                        "Repeated messages allowed",
+                        "Messages répétés autorisés",
+                        "Mensagens repetidas permitidas",
+                    ),
                 ),
             ),
             Command::Shoutout(user) => {
                 let target = self.user_by_login(user)?;
                 let to = http::encode(&target.id);
                 self.helix("POST", &format!("/chat/shoutouts?from_broadcaster_id={b}&to_broadcaster_id={to}&moderator_id={b}"), None)?;
-                Ok(trf!("Shoutout a {}", "Shoutout to {}", target.display_name))
+                Ok(trf!("Shoutout a {}", "Shoutout to {}", "Shoutout à {}", "Shoutout para {}", target.display_name))
             }
             Command::Raid(user) => {
                 let target = self.user_by_login(user)?;
                 let to = http::encode(&target.id);
                 self.helix("POST", &format!("/raids?from_broadcaster_id={b}&to_broadcaster_id={to}"), None)?;
-                Ok(trf!("Raid a {} en preparación", "Preparing a raid to {}", target.display_name))
+                Ok(trf!(
+                    "Raid a {} en preparación",
+                    "Preparing a raid to {}",
+                    "Raid vers {} en préparation",
+                    "Preparando uma raid para {}",
+                    target.display_name
+                ))
             }
             Command::Unraid => {
                 self.helix("DELETE", &format!("/raids?broadcaster_id={b}"), None)?;
-                Ok(tr("Raid cancelada", "Raid canceled").into())
+                Ok(tr("Raid cancelada", "Raid canceled", "Raid annulé", "Raid cancelada").into())
             }
             Command::Mod(user, on) | Command::Vip(user, on) => {
                 let target = self.user_by_login(user)?;
@@ -490,10 +626,30 @@ impl Client {
                 self.helix(method, &format!("{path}?broadcaster_id={b}&user_id={}", http::encode(&target.id)), None)?;
                 let name = &target.display_name;
                 Ok(match (matches!(command, Command::Mod(..)), *on) {
-                    (true, true) => trf!("{name} ahora es moderador", "{name} is now a moderator"),
-                    (true, false) => trf!("{name} ya no es moderador", "{name} is no longer a moderator"),
-                    (false, true) => trf!("{name} ahora es VIP", "{name} is now a VIP"),
-                    (false, false) => trf!("{name} ya no es VIP", "{name} is no longer a VIP"),
+                    (true, true) => trf!(
+                        "{name} ahora es moderador",
+                        "{name} is now a moderator",
+                        "{name} est maintenant modérateur",
+                        "{name} agora é moderador",
+                    ),
+                    (true, false) => trf!(
+                        "{name} ya no es moderador",
+                        "{name} is no longer a moderator",
+                        "{name} n’est plus modérateur",
+                        "{name} não é mais moderador",
+                    ),
+                    (false, true) => trf!(
+                        "{name} ahora es VIP",
+                        "{name} is now a VIP",
+                        "{name} est maintenant VIP",
+                        "{name} agora é VIP",
+                    ),
+                    (false, false) => trf!(
+                        "{name} ya no es VIP",
+                        "{name} is no longer a VIP",
+                        "{name} n’est plus VIP",
+                        "{name} não é mais VIP",
+                    ),
                 })
             }
             Command::Marker(description) => {
@@ -502,11 +658,16 @@ impl Client {
                     body["description"] = json!(description);
                 }
                 self.helix("POST", "/streams/markers", Some(&body))?;
-                Ok(tr("Marcador creado", "Marker created").into())
+                Ok(tr("Marcador creado", "Marker created", "Marqueur créé", "Marcador criado").into())
             }
             Command::Commercial(length) => {
                 self.helix("POST", "/channels/commercial", Some(&json!({ "broadcaster_id": me, "length": length })))?;
-                Ok(trf!("Pausa publicitaria de {length} s", "{length} s commercial break"))
+                Ok(trf!(
+                    "Pausa publicitaria de {length} s",
+                    "{length} s commercial break",
+                    "Pause publicitaire de {length} s",
+                    "Intervalo comercial de {length} s",
+                ))
             }
         }
     }
@@ -528,17 +689,33 @@ pub fn parse_tags(text: &str) -> Result<Vec<String>, String> {
             continue;
         }
         if tag.chars().count() > 25 {
-            return Err(trf!("«{tag}» supera los 25 caracteres", "“{tag}” is longer than 25 characters"));
+            return Err(trf!(
+                "«{tag}» supera los 25 caracteres",
+                "“{tag}” is longer than 25 characters",
+                "« {tag} » dépasse 25 caractères",
+                "“{tag}” tem mais de 25 caracteres",
+            ));
         }
         if !tag.chars().all(char::is_alphanumeric) {
-            return Err(trf!("«{tag}»: sólo se admiten letras y números", "“{tag}”: only letters and numbers are allowed"));
+            return Err(trf!(
+                "«{tag}»: sólo se admiten letras y números",
+                "“{tag}”: only letters and numbers are allowed",
+                "« {tag} » : seuls les lettres et les chiffres sont autorisés",
+                "“{tag}”: só letras e números são permitidos",
+            ));
         }
         if !tags.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
             tags.push(tag.to_string());
         }
     }
     if tags.len() > 10 {
-        return Err(tr("Twitch admite como máximo 10 etiquetas", "Twitch allows at most 10 tags").into());
+        return Err(tr(
+            "Twitch admite como máximo 10 etiquetas",
+            "Twitch allows at most 10 tags",
+            "Twitch autorise 10 tags au maximum",
+            "A Twitch permite no máximo 10 tags",
+        )
+        .into());
     }
     Ok(tags)
 }

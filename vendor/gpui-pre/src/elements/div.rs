@@ -2256,6 +2256,13 @@ pub struct Interactivity {
 }
 
 impl Interactivity {
+    /// Midulive: el nombre accesible de un elemento de otra crate que no expone
+    /// `aria_label` (los `Button` de gpui-component sólo implementan
+    /// `InteractiveElement`, y sin texto propio quedan mudos para VoiceOver).
+    pub fn set_aria_label(&mut self, label: impl Into<SharedString>) {
+        self.aria.label = Some(label.into());
+    }
+
     /// Layout this element according to this interactivity state's configured styles
     pub fn request_layout(
         &mut self,

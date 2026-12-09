@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::config::{ChatBackground, ChatFeed, Platform};
-use crate::i18n::{is_english, tr};
+use crate::i18n::{Locale, locale, tr};
 use platform::cg::Bitmap;
 use platform::consts::NSFontDescriptorSystemDesignMonospaced;
 use dispatch2::{DispatchQoS, GlobalQueueIdentifier};
@@ -54,8 +54,8 @@ struct Column {
     keys: Vec<u64>,
     /// Son los mensajes de ejemplo.
     sample: bool,
-    /// Se preparó con la interfaz en inglés (los de ejemplo van en su idioma).
-    english: bool,
+    /// Idioma de la interfaz al prepararla (los de ejemplo van en su idioma).
+    locale: Locale,
     /// Ya rasterizados, para la siguiente columna.
     rows: Vec<Row>,
 }
@@ -112,7 +112,7 @@ impl Feed {
         let column = self.column.as_ref();
         self.urgent |= self.stale && (changed || arrived) && column.is_some_and(|c| c.lost(messages));
         // Al cambiar el idioma, los de ejemplo se rehacen aunque no llegue nada.
-        self.urgent |= self.job.is_none() && column.is_some_and(|c| c.sample && c.english != is_english());
+        self.urgent |= self.job.is_none() && column.is_some_and(|c| c.sample && c.locale != locale());
         let pause = column.map_or(Duration::ZERO, |c| STEP + READ.mul_f32((c.entering / c.size.1.max(1) as f32).min(1.0)));
         let due = self.urgent || (self.stale && self.since.elapsed() >= pause);
         if due && self.job.is_none() && !self.moving && self.size.0 > 0 && self.size.1 > 0 {
@@ -224,7 +224,7 @@ fn build(
 ) -> Column {
     let wanted = |message: &&ChatMessage| style.platforms.includes(message.platform);
     let sample = !live && !messages.iter().any(|m| wanted(&m));
-    let english = is_english();
+    let locale = locale();
     let samples;
     let messages = if sample {
         samples = sample_messages();
@@ -276,7 +276,7 @@ fn build(
         }
     }
     let buffer = stack(&column, width, height + leaving, gap);
-    Column { style, size, buffer, leaving: leaving as f32, entering: entering as f32, keys, sample, english, rows }
+    Column { style, size, buffer, leaving: leaving as f32, entering: entering as f32, keys, sample, locale, rows }
 }
 
 /// Una imagen con las de `rows`, la primera abajo del todo.
@@ -383,23 +383,60 @@ impl Logos {
 /// en el idioma de la interfaz. Nunca sale en el directo ni en la grabación.
 fn sample_messages() -> Vec<ChatMessage> {
     [
-        (Platform::Twitch, "ana_dev", 0xFF8FB1, tr("¡Hola a todos! 👋", "Hi everyone! 👋")),
-        (Platform::YouTube, "@carlos", 0x7FB2FF, tr("¿Qué toca hoy?", "What's on today?")),
-        (Platform::Twitch, "lucia", 0x6FE3C1, tr("Qué ganas de empezar 🔥", "Can't wait to get started 🔥")),
+        (
+            Platform::Twitch,
+            "ana_dev",
+            0xFF8FB1,
+            tr("¡Hola a todos! 👋", "Hi everyone! 👋", "Salut tout le monde ! 👋", "Oi, pessoal! 👋"),
+        ),
+        (
+            Platform::YouTube,
+            "@carlos",
+            0x7FB2FF,
+            tr("¿Qué toca hoy?", "What's on today?", "On fait quoi aujourd’hui ?", "O que tem pra hoje?"),
+        ),
+        (
+            Platform::Twitch,
+            "lucia",
+            0x6FE3C1,
+            tr(
+                "Qué ganas de empezar 🔥",
+                "Can't wait to get started 🔥",
+                "Trop hâte de commencer 🔥",
+                "Não vejo a hora de começar 🔥",
+            ),
+        ),
         (
             Platform::YouTube,
             "@pablo",
             0xFFC46B,
-            tr("Se ve y se oye perfecto, gracias por el directo", "Looks and sounds perfect, thanks for the stream"),
+            tr(
+                "Se ve y se oye perfecto, gracias por el directo",
+                "Looks and sounds perfect, thanks for the stream",
+                "L’image et le son sont parfaits, merci pour le live",
+                "A imagem e o som estão perfeitos, obrigado pela live",
+            ),
         ),
-        (Platform::Twitch, "marta", 0xC4A1FF, tr("Saludos desde Barcelona", "Greetings from Barcelona")),
+        (
+            Platform::Twitch,
+            "marta",
+            0xC4A1FF,
+            tr(
+                "Saludos desde Barcelona",
+                "Greetings from Barcelona",
+                "Salutations de Barcelone",
+                "Saudações de Barcelona",
+            ),
+        ),
         (
             Platform::YouTube,
-            tr("@ejemplo", "@example"),
+            tr("@ejemplo", "@example", "@exemple", "@exemplo"),
             0xFF9D7A,
             tr(
                 "Así se verá tu chat. Estos mensajes no salen en el directo.",
                 "This is how your chat will look. These messages never go out on stream.",
+                "Voici à quoi ressemblera ton chat. Ces messages ne passent pas en direct.",
+                "É assim que o seu chat vai ficar. Estas mensagens não aparecem na transmissão.",
             ),
         ),
     ]

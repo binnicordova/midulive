@@ -3,6 +3,7 @@
 //! El preview vive en su propia vista: sólo ella se repinta a 30/60 fps; el
 //! resto de la ventana queda cacheado y no consume CPU mientras no cambie.
 
+use super::a11y::Hint as _;
 use super::clipboard::{self, Clip};
 use super::dialogs;
 use super::history::{self, History};
@@ -28,7 +29,7 @@ use crate::engine::compositor;
 use crate::engine::devices::{self, DeviceInfo, ShareableContent};
 use crate::engine::enhanced::EnhancedState;
 use crate::engine::{DestState, DestStats, Engine, FrameHealth, Stats};
-use crate::i18n::tr;
+use crate::i18n::{Text, tr};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::notification::Notification;
@@ -499,8 +500,13 @@ impl MainView {
             if streaming && let Err(error) = self.engine.add_destination(&dest, &self.config) {
                 self.set_dest_flag(id, false);
                 window.push_notification(
-                    Notification::error(format!("{error:#}"))
-                        .title(trf!("No se pudo emitir a {}", "Couldn't stream to {}", dest.name)),
+                    Notification::error(format!("{error:#}")).title(trf!(
+                        "No se pudo emitir a {}",
+                        "Couldn't stream to {}",
+                        "Impossible de diffuser sur {}",
+                        "Não foi possível transmitir para {}",
+                        dest.name
+                    )),
                     cx,
                 );
             }
@@ -517,19 +523,43 @@ impl MainView {
         let last = sending.iter().all(|other| *other == id);
         let (title, detail, confirm) = if last {
             (
-                tr("¿Detener la transmisión?", "Stop streaming?").to_string(),
-                trf!("{} es el único destino en directo.", "{} is the only live destination.", dest.name),
-                tr("Detener", "Stop"),
+                tr("¿Detener la transmisión?", "Stop streaming?", "Arrêter la diffusion ?", "Parar a transmissão?")
+                    .to_string(),
+                trf!(
+                    "{} es el único destino en directo.",
+                    "{} is the only live destination.",
+                    "{} est la seule destination en direct.",
+                    "{} é o único destino ao vivo.",
+                    dest.name
+                ),
+                tr("Detener", "Stop", "Arrêter", "Parar"),
             )
         } else {
             (
-                trf!("¿Dejar de emitir a {}?", "Stop streaming to {}?", dest.name),
-                tr("El resto de destinos sigue en directo.", "The other destinations stay live.").to_string(),
-                tr("Dejar de emitir", "Stop streaming"),
+                trf!(
+                    "¿Dejar de emitir a {}?",
+                    "Stop streaming to {}?",
+                    "Arrêter la diffusion sur {} ?",
+                    "Parar de transmitir para {}?",
+                    dest.name
+                ),
+                tr(
+                    "El resto de destinos sigue en directo.",
+                    "The other destinations stay live.",
+                    "Les autres destinations restent en direct.",
+                    "Os outros destinos continuam ao vivo.",
+                )
+                .to_string(),
+                tr("Dejar de emitir", "Stop streaming", "Arrêter la diffusion", "Parar a transmissão"),
             )
         };
-        let answer =
-            window.prompt(PromptLevel::Warning, &title, Some(&detail), &[confirm, tr("Cancelar", "Cancel")], cx);
+        let answer = window.prompt(
+            PromptLevel::Warning,
+            &title,
+            Some(&detail),
+            &[confirm, tr("Cancelar", "Cancel", "Annuler", "Cancelar")],
+            cx,
+        );
         cx.spawn_in(window, async move |this, cx| {
             if answer.await != Ok(0) {
                 return;
@@ -615,7 +645,11 @@ impl MainView {
         self.chat_highlight = highlight;
         if missing {
             let selected = self.selected;
-            self.add_source(tr("Chat individual", "Chat message").into(), SourceKind::Chat(Default::default()), cx);
+            self.add_source(
+                tr("Chat individual", "Chat message", "Message du chat", "Mensagem do chat").into(),
+                SourceKind::Chat(Default::default()),
+                cx,
+            );
             // Que aparezca no debe quitar la selección con la que se estaba trabajando.
             self.selected = selected;
         }
@@ -724,7 +758,10 @@ impl MainView {
     }
 
     fn set_clip(&mut self, clip: Clip, window: &mut Window, cx: &mut Context<Self>) {
-        window.push_notification(Notification::info(trf!("{} copiada", "{} copied", clip.label())), cx);
+        window.push_notification(
+            Notification::info(trf!("{} copiada", "{} copied", "{} copié", "{} copiado", clip.label())),
+            cx,
+        );
         self.clipboard = Some(clip);
         cx.notify();
     }
@@ -979,7 +1016,7 @@ impl MainView {
     }
 
     pub fn add_scene(&mut self, cx: &mut Context<Self>) {
-        let scene = Scene::new(trf!("Escena {}", "Scene {}", self.config.scenes.len() + 1));
+        let scene = Scene::new(trf!("Escena {}", "Scene {}", "Scène {}", "Cena {}", self.config.scenes.len() + 1));
         self.config.active_scene = scene.id;
         self.config.scenes.push(scene);
         self.selected = None;
@@ -989,7 +1026,7 @@ impl MainView {
     fn duplicate_scene(&mut self, cx: &mut Context<Self>) {
         let mut copy = self.config.active_scene().clone();
         copy.id = crate::config::new_id();
-        copy.name = trf!("{} (copia)", "{} (copy)", copy.name);
+        copy.name = trf!("{} (copia)", "{} (copy)", "{} (copie)", "{} (cópia)", copy.name);
         for source in &mut copy.sources {
             source.id = crate::config::new_id();
         }
@@ -1373,9 +1410,17 @@ impl MainView {
         let detail = problems.iter().map(|p| format!("• {p}")).collect::<Vec<_>>().join("\n");
         let answer = window.prompt(
             PromptLevel::Warning,
-            tr("Revisa esto antes de emitir", "Check this before streaming"),
+            tr(
+                "Revisa esto antes de emitir",
+                "Check this before streaming",
+                "Vérifie ceci avant de diffuser",
+                "Confira isto antes de transmitir",
+            ),
             Some(&detail),
-            &[tr("Emitir igualmente", "Stream anyway"), tr("Cancelar", "Cancel")],
+            &[
+                tr("Emitir igualmente", "Stream anyway", "Diffuser quand même", "Transmitir mesmo assim"),
+                tr("Cancelar", "Cancel", "Annuler", "Cancelar"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1390,8 +1435,12 @@ impl MainView {
     pub fn start_stream(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Err(error) = self.engine.start_stream(&self.config) {
             window.push_notification(
-                Notification::error(format!("{error:#}"))
-                    .title(tr("No se pudo iniciar la transmisión", "Couldn't start streaming")),
+                Notification::error(format!("{error:#}")).title(tr(
+                    "No se pudo iniciar la transmisión",
+                    "Couldn't start streaming",
+                    "Impossible de démarrer la diffusion",
+                    "Não foi possível iniciar a transmissão",
+                )),
                 cx,
             );
         } else {
@@ -1436,7 +1485,12 @@ impl MainView {
             };
             this.update_in(cx, |_, window, cx| {
                 window.push_notification(
-                    Notification::error(error).title(tr("No se pudo abrir Helium", "Couldn't open Helium")),
+                    Notification::error(error).title(tr(
+                        "No se pudo abrir Helium",
+                        "Couldn't open Helium",
+                        "Impossible d’ouvrir Helium",
+                        "Não foi possível abrir o Helium",
+                    )),
                     cx,
                 );
             })
@@ -1459,15 +1513,24 @@ impl MainView {
                 let reveal = path.clone();
                 window.push_notification(
                     Notification::success(path.file_name().unwrap_or_default().to_string_lossy().to_string())
-                        .title(tr("Grabación guardada", "Recording saved"))
+                        .title(tr(
+                            "Grabación guardada",
+                            "Recording saved",
+                            "Enregistrement sauvegardé",
+                            "Gravação salva",
+                        ))
                         .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
                     cx,
                 );
             }
         } else if let Err(error) = self.engine.start_record(&self.config) {
             window.push_notification(
-                Notification::error(format!("{error:#}"))
-                    .title(tr("No se pudo iniciar la grabación", "Couldn't start recording")),
+                Notification::error(format!("{error:#}")).title(tr(
+                    "No se pudo iniciar la grabación",
+                    "Couldn't start recording",
+                    "Impossible de démarrer l’enregistrement",
+                    "Não foi possível iniciar a gravação",
+                )),
                 cx,
             );
         }
@@ -1648,25 +1711,31 @@ impl Shell {
             (true, true) => tr(
                 "Se detendrá la retransmisión y se guardará la grabación antes de salir.",
                 "The stream will stop and the recording will be saved before quitting.",
+                "La diffusion va s’arrêter et l’enregistrement sera sauvegardé avant de quitter.",
+                "A transmissão será parada e a gravação será salva antes de sair.",
             ),
             (true, false) => tr(
                 "Se detendrá la retransmisión antes de salir.",
                 "The stream will stop before quitting.",
+                "La diffusion va s’arrêter avant de quitter.",
+                "A transmissão será parada antes de sair.",
             ),
             (false, true) => tr(
                 "Se guardará la grabación antes de salir.",
                 "The recording will be saved before quitting.",
+                "L’enregistrement sera sauvegardé avant de quitter.",
+                "A gravação será salva antes de sair.",
             ),
             (false, false) => return self.finish_close(window, cx),
         };
         self.close_state = CloseState::Confirming;
         let answer = window.prompt(
             PromptLevel::Warning,
-            tr("¿Quieres salir de Midulive?", "Quit Midulive?"),
+            tr("¿Quieres salir de Midulive?", "Quit Midulive?", "Quitter Midulive ?", "Sair do Midulive?"),
             Some(detail),
             &[
-                PromptButton::cancel(tr("Cancelar", "Cancel")),
-                PromptButton::new(tr("Detener y salir", "Stop and quit")),
+                PromptButton::cancel(tr("Cancelar", "Cancel", "Annuler", "Cancelar")),
+                PromptButton::new(tr("Detener y salir", "Stop and quit", "Arrêter et quitter", "Parar e sair")),
             ],
             cx,
         );
@@ -1787,8 +1856,13 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.close_state == CloseState::Stopping {
-            return v_flex().size_full().bg(cx.theme().background).items_center().justify_center()
-                .child(tr("Cerrando Midulive…", "Closing Midulive…")).into_any_element();
+            return v_flex()
+                .size_full()
+                .bg(cx.theme().background)
+                .items_center()
+                .justify_center()
+                .child(tr("Cerrando Midulive…", "Closing Midulive…", "Fermeture de Midulive…", "Fechando o Midulive…"))
+                .into_any_element();
         }
         let main = &self.main;
         let top_style = StyleRefinement::default().w_full().h(px(TOP_HEIGHT)).flex_none();
@@ -2018,7 +2092,16 @@ impl Render for TopBar {
                     .gap_2()
                     .pr_3()
                     .when(stats.streaming, |el| {
-                        el.child(badge(trf!("EN VIVO  {}", "LIVE  {}", format_clock(stats.stream_secs)), palette::live()))
+                        el.child(badge(
+                            trf!(
+                                "EN VIVO  {}",
+                                "LIVE  {}",
+                                "EN DIRECT  {}",
+                                "AO VIVO  {}",
+                                format_clock(stats.stream_secs)
+                            ),
+                            palette::live(),
+                        ))
                     })
                     .when(stats.recording, |el| {
                         el.child(badge(format!("REC  {}", format_clock(stats.record_secs)), palette::live()))
@@ -2040,11 +2123,28 @@ impl Render for TopBar {
                             let last = on_ && shown.len() == 1;
                             let name = canvas.label().to_lowercase();
                             let tip: SharedString = if last {
-                                tr("Siempre se ve al menos un lienzo", "At least one canvas is always shown").into()
+                                tr(
+                                    "Siempre se ve al menos un lienzo",
+                                    "At least one canvas is always shown",
+                                    "Au moins un canevas reste toujours affiché",
+                                    "Pelo menos um canvas fica sempre visível",
+                                )
+                                .into()
                             } else if on_ {
-                                trf!("Ocultar el lienzo {name} del preview", "Hide the {name} canvas from the preview").into()
+                                trf!(
+                                    "Ocultar el lienzo {name} del preview",
+                                    "Hide the {name} canvas from the preview",
+                                    "Masquer le canevas {name} de l’aperçu",
+                                    "Ocultar o canvas {name} da prévia",
+                                )
+                                .into()
                             } else {
-                                trf!("Ver también el lienzo {name} en el preview", "Also show the {name} canvas in the preview")
+                                trf!(
+                                    "Ver también el lienzo {name} en el preview",
+                                    "Also show the {name} canvas in the preview",
+                                    "Afficher aussi le canevas {name} dans l’aperçu",
+                                    "Mostrar também o canvas {name} na prévia",
+                                )
                                     .into()
                             };
                             h_flex()
@@ -2104,7 +2204,7 @@ impl Render for TopBar {
                                     .ghost()
                                     .small()
                                     .icon(lucide("undo-2"))
-                                    .tooltip(tr("Deshacer (⌘Z)", "Undo (⌘Z)"))
+                                    .hint(tr("Deshacer (⌘Z)", "Undo (⌘Z)", "Annuler (⌘Z)", "Desfazer (⌘Z)"))
                                     .disabled(!m.can_undo())
                                     .on_click(on(&main, |m, _: &ClickEvent, _, cx| m.undo(cx))),
                             )
@@ -2113,7 +2213,7 @@ impl Render for TopBar {
                                     .ghost()
                                     .small()
                                     .icon(lucide("redo-2"))
-                                    .tooltip(tr("Rehacer (⇧⌘Z)", "Redo (⇧⌘Z)"))
+                                    .hint(tr("Rehacer (⇧⌘Z)", "Redo (⇧⌘Z)", "Rétablir (⇧⌘Z)", "Refazer (⇧⌘Z)"))
                                     .disabled(!m.can_redo())
                                     .on_click(on(&main, |m, _: &ClickEvent, _, cx| m.redo(cx))),
                             ),
@@ -2123,7 +2223,7 @@ impl Render for TopBar {
                             .ghost()
                             .small()
                             .icon(IconName::Settings)
-                            .tooltip(tr("Ajustes (⌘,)", "Settings (⌘,)"))
+                            .hint(tr("Ajustes (⌘,)", "Settings (⌘,)", "Réglages (⌘,)", "Ajustes (⌘,)"))
                             .on_click(on(&main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
                     )),
             )
@@ -2307,7 +2407,15 @@ impl PreviewView {
                     .occlude()
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .on_click(move |_, _, cx| chat.update(cx, |c, cx| c.hide_on_stream(cx)))
-                    .tooltip(|window, cx| Tooltip::new(tr("Quitar del directo", "Remove from stream")).build(window, cx))
+                    .tooltip(|window, cx| {
+                        Tooltip::new(tr(
+                            "Quitar del directo",
+                            "Remove from stream",
+                            "Retirer du direct",
+                            "Tirar da transmissão",
+                        ))
+                        .build(window, cx)
+                    })
                     .child(Icon::new(IconName::Close).with_size(px(14.)).text_color(rgb(0x15171C)))
                     .into_any_element(),
             )
@@ -2342,7 +2450,7 @@ impl PreviewView {
                     .text_color(gpui_kit::white())
                     .text_xs()
                     .child(super::twitch_glyph().with_size(px(11.)))
-                    .child(tr("Sólo Twitch", "Twitch only"));
+                    .child(tr("Sólo Twitch", "Twitch only", "Twitch uniquement", "Só Twitch"));
                 marks.push(
                     div()
                         .debug_selector(|| "twitch-only".into())
@@ -2500,10 +2608,17 @@ impl Render for PreviewView {
                                 .gap_1()
                                 .text_color(muted)
                                 .child(AppIcon::Layers.icon().with_size(px(28.)))
-                                .child(div().text_sm().child(tr("Escena vacía", "Empty scene")))
+                                .child(div().text_sm().child(tr(
+                                    "Escena vacía",
+                                    "Empty scene",
+                                    "Scène vide",
+                                    "Cena vazia",
+                                )))
                                 .child(div().text_xs().child(tr(
                                     "Añade una fuente con «+» en el panel Fuentes",
                                     "Add a source with “+” in the Sources panel",
+                                    "Ajoute une source avec « + » dans le panneau Sources",
+                                    "Adicione uma fonte com “+” no painel Fontes",
                                 ))),
                         )
                     })
@@ -2924,19 +3039,13 @@ fn column(ix: usize, width: Option<f32>, content: Div) -> ResizablePanel {
         .child(content.flex_1())
 }
 
-/// `title` y `title_en`: el título en español y en inglés. El selector de los
-/// tests usa siempre el español.
-fn panel(
-    title: &'static str,
-    title_en: &'static str,
-    actions: impl IntoElement,
-    body: impl IntoElement,
-    cx: &App,
-) -> Div {
+/// `title`: el título en cada idioma. El selector de los tests usa siempre el
+/// español.
+fn panel(title: Text, actions: impl IntoElement, body: impl IntoElement, cx: &App) -> Div {
     let theme = cx.theme();
     v_flex()
         // El selector sólo existe para comprobar en los tests que ocupa toda su columna.
-        .debug_selector(move || format!("panel-{title}"))
+        .debug_selector(move || format!("panel-{}", title.es))
         .h_full()
         .min_w_0()
         .overflow_hidden()
@@ -2952,7 +3061,7 @@ fn panel(
                         .text_xs()
                         .font_semibold()
                         .text_color(theme.muted_foreground)
-                        .child(tr(title, title_en).to_uppercase()),
+                        .child(title.current().to_uppercase()),
                 )
                 .child(actions),
         )
@@ -2960,7 +3069,7 @@ fn panel(
 }
 
 fn tool(id: &'static str, icon: impl Into<Icon>, tip: &'static str) -> Button {
-    Button::new(id).ghost().xsmall().icon(icon.into()).tooltip(tip)
+    Button::new(id).ghost().xsmall().icon(icon.into()).hint(tip)
 }
 
 /// Icono del set Lucide incluido en gpui-kit que no tiene variante en `IconName`.
@@ -2981,48 +3090,68 @@ fn menu_item(
 }
 
 fn scene_menu(menu: PopupMenu, main: &WeakEntity<MainView>, id: u64, can_paste: bool, can_delete: bool) -> PopupMenu {
-    menu.item(menu_item(main, tr("Copiar escena", "Copy scene"), move |m, window, cx| m.copy_scene(id, window, cx)).action(Box::new(CopyItem)))
-        .item(
-            menu_item(main, tr("Pegar", "Paste"), move |m, _, cx| {
-                m.focus_scene(id, cx);
-                m.paste(cx);
-            })
-            .action(Box::new(PasteItem))
-            .disabled(!can_paste),
-        )
-        .item(menu_item(main, tr("Duplicar", "Duplicate"), move |m, _, cx| {
+    menu.item(
+        menu_item(main, tr("Copiar escena", "Copy scene", "Copier la scène", "Copiar cena"), move |m, window, cx| {
+            m.copy_scene(id, window, cx)
+        })
+        .action(Box::new(CopyItem)),
+    )
+    .item(
+        menu_item(main, tr("Pegar", "Paste", "Coller", "Colar"), move |m, _, cx| {
             m.focus_scene(id, cx);
-            m.duplicate_scene(cx);
-        }))
-        .separator()
-        .item(menu_item(main, tr("Renombrar…", "Rename…"), move |m, window, cx| {
+            m.paste(cx);
+        })
+        .action(Box::new(PasteItem))
+        .disabled(!can_paste),
+    )
+    .item(menu_item(main, tr("Duplicar", "Duplicate", "Dupliquer", "Duplicar"), move |m, _, cx| {
+        m.focus_scene(id, cx);
+        m.duplicate_scene(cx);
+    }))
+    .separator()
+    .item(menu_item(main, tr("Renombrar…", "Rename…", "Renommer…", "Renomear…"), move |m, window, cx| {
+        m.focus_scene(id, cx);
+        dialogs::rename_scene(m, window, cx);
+    }))
+    .item(
+        menu_item(main, tr("Eliminar", "Delete", "Supprimer", "Apagar"), move |m, _, cx| {
             m.focus_scene(id, cx);
-            dialogs::rename_scene(m, window, cx);
-        }))
-        .item(
-            menu_item(main, tr("Eliminar", "Delete"), move |m, _, cx| {
-                m.focus_scene(id, cx);
-                m.delete_scene(cx);
-            })
-            .disabled(!can_delete),
-        )
+            m.delete_scene(cx);
+        })
+        .disabled(!can_delete),
+    )
 }
 
 fn source_menu(menu: PopupMenu, main: &WeakEntity<MainView>, id: u64, can_paste: bool) -> PopupMenu {
-    menu.item(menu_item(main, tr("Copiar fuente", "Copy source"), move |m, window, cx| m.copy_source(id, window, cx)).action(Box::new(CopyItem)))
-        .item(menu_item(main, tr("Pegar", "Paste"), |m, _, cx| m.paste(cx)).action(Box::new(PasteItem)).disabled(!can_paste))
-        .separator()
-        .item(menu_item(main, tr("Propiedades…", "Properties…"), move |m, window, cx| {
+    menu.item(
+        menu_item(
+            main,
+            tr("Copiar fuente", "Copy source", "Copier la source", "Copiar fonte"),
+            move |m, window, cx| m.copy_source(id, window, cx),
+        )
+        .action(Box::new(CopyItem)),
+    )
+    .item(
+        menu_item(main, tr("Pegar", "Paste", "Coller", "Colar"), |m, _, cx| m.paste(cx))
+            .action(Box::new(PasteItem))
+            .disabled(!can_paste),
+    )
+    .separator()
+    .item(menu_item(
+        main,
+        tr("Propiedades…", "Properties…", "Propriétés…", "Propriedades…"),
+        move |m, window, cx| {
             m.focus_source(id, cx);
             dialogs::edit_source(m, id, window, cx);
-        }))
-        .item(
-            menu_item(main, tr("Eliminar", "Delete"), move |m, _, cx| {
-                m.focus_source(id, cx);
-                m.delete_selected(cx);
-            })
-            .action(Box::new(DeleteSelected)),
-        )
+        },
+    ))
+    .item(
+        menu_item(main, tr("Eliminar", "Delete", "Supprimer", "Apagar"), move |m, _, cx| {
+            m.focus_source(id, cx);
+            m.delete_selected(cx);
+        })
+        .action(Box::new(DeleteSelected)),
+    )
 }
 
 /// Problemas que conviene revisar antes de emitir (vacío: todo en orden).
@@ -3030,12 +3159,22 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
     let mut problems = Vec::new();
     let audio = &config.audio;
     if audio.mic_enabled && audio.mic_muted {
-        problems.push(tr("El micrófono está silenciado.", "The microphone is muted.").to_string());
+        problems.push(
+            tr(
+                "El micrófono está silenciado.",
+                "The microphone is muted.",
+                "Le micro est coupé.",
+                "O microfone está mudo.",
+            )
+            .to_string(),
+        );
     } else if audio.mic_enabled && !mic_live {
         problems.push(
             tr(
                 "El micrófono no recibe señal: revisa que esté conectado y que Midulive tenga permiso.",
                 "The microphone has no signal: check that it's connected and that Midulive has permission.",
+                "Le micro ne reçoit aucun signal : vérifie qu’il est branché et que Midulive a l’autorisation.",
+                "O microfone não recebe sinal: confira se ele está conectado e se o Midulive tem permissão.",
             )
             .into(),
         );
@@ -3047,17 +3186,37 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
             FrameHealth::Missing => problems.push(trf!(
                 "«{}» no muestra imagen: revisa el permiso, el dispositivo o la ventana capturada.",
                 "“{}” shows no image: check the permission, the device or the captured window.",
+                "« {} » n’affiche aucune image : vérifie l’autorisation, l’appareil ou la fenêtre capturée.",
+                "“{}” não mostra imagem: confira a permissão, o dispositivo ou a janela capturada.",
                 source.name
             )),
-            FrameHealth::Black => problems.push(trf!("«{}» se ve en negro.", "“{}” is showing black.", source.name)),
+            FrameHealth::Black => problems.push(trf!(
+                "«{}» se ve en negro.",
+                "“{}” is showing black.",
+                "« {} » s’affiche en noir.",
+                "“{}” aparece preto.",
+                source.name
+            )),
             FrameHealth::Ok => {}
         }
     }
     for dest in config.destinations.iter().filter(|d| d.enabled) {
         if dest.key.trim().is_empty() {
-            problems.push(trf!("{}: falta la clave de emisión.", "{}: stream key missing.", dest.name));
+            problems.push(trf!(
+                "{}: falta la clave de emisión.",
+                "{}: stream key missing.",
+                "{} : clé de flux manquante.",
+                "{}: falta a chave de transmissão.",
+                dest.name
+            ));
         } else if dest.server.trim().is_empty() {
-            problems.push(trf!("{}: falta la URL del servidor.", "{}: server URL missing.", dest.name));
+            problems.push(trf!(
+                "{}: falta la URL del servidor.",
+                "{}: server URL missing.",
+                "{} : URL du serveur manquante.",
+                "{}: falta a URL do servidor.",
+                dest.name
+            ));
         } else if config.dest_canvas(dest) == Canvas::Main
             && config.output.encoder.is_hevc()
             && !dest.platform.supports_hevc()
@@ -3066,6 +3225,8 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
             problems.push(trf!(
                 "{} no admite HEVC: elige H.264 en Ajustes → Salida.",
                 "{} doesn't support HEVC: choose H.264 in Settings → Output.",
+                "{} ne prend pas en charge HEVC : choisis H.264 dans Réglages → Sortie.",
+                "{} não suporta HEVC: escolha H.264 em Ajustes → Saída.",
                 dest.name
             ));
         }
@@ -3073,6 +3234,8 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
             problems.push(trf!(
                 "{} está en modo prueba: no saldrás en directo ahí.",
                 "{} is in test mode: you won't go live there.",
+                "{} est en mode test : tu ne seras pas en direct là-bas.",
+                "{} está em modo de teste: você não vai entrar ao vivo lá.",
                 dest.name
             ));
         }
@@ -3080,9 +3243,9 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
     problems
 }
 
-/// "1.234" (separador de miles español; en inglés, "1,234").
+/// "1.234" con el separador de miles del idioma ("1,234" en inglés, "1 234" en francés).
 pub fn format_count(n: u64) -> String {
-    let separator = if crate::i18n::is_english() { ',' } else { '.' };
+    let separator = crate::i18n::locale().thousands_separator();
     let digits = n.to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
@@ -3157,16 +3320,34 @@ impl Dock {
         let theme = cx.theme();
         let actions = h_flex()
             .gap_0p5()
-            .child(tool("scene-add", IconName::Plus, tr("Nueva escena", "New scene")).on_click(on(main, |m, _: &ClickEvent, _, cx| m.add_scene(cx))))
-            .child(tool("scene-dup", IconName::Copy, tr("Duplicar escena", "Duplicate scene")).on_click(on(main, |m, _: &ClickEvent, _, cx| m.duplicate_scene(cx))))
             .child(
-                tool("scene-rename", AppIcon::Pencil.icon(), tr("Renombrar escena", "Rename scene"))
-                    .on_click(on(main, |m, _: &ClickEvent, window, cx| dialogs::rename_scene(m, window, cx))),
+                tool("scene-add", IconName::Plus, tr("Nueva escena", "New scene", "Nouvelle scène", "Nova cena"))
+                    .on_click(on(main, |m, _: &ClickEvent, _, cx| m.add_scene(cx))),
             )
             .child(
-                tool("scene-del", IconName::Delete, tr("Eliminar escena", "Delete scene"))
-                    .disabled(m.config.scenes.len() <= 1)
-                    .on_click(on(main, |m, _: &ClickEvent, _, cx| m.delete_scene(cx))),
+                tool(
+                    "scene-dup",
+                    IconName::Copy,
+                    tr("Duplicar escena", "Duplicate scene", "Dupliquer la scène", "Duplicar cena"),
+                )
+                .on_click(on(main, |m, _: &ClickEvent, _, cx| m.duplicate_scene(cx))),
+            )
+            .child(
+                tool(
+                    "scene-rename",
+                    AppIcon::Pencil.icon(),
+                    tr("Renombrar escena", "Rename scene", "Renommer la scène", "Renomear cena"),
+                )
+                .on_click(on(main, |m, _: &ClickEvent, window, cx| dialogs::rename_scene(m, window, cx))),
+            )
+            .child(
+                tool(
+                    "scene-del",
+                    IconName::Delete,
+                    tr("Eliminar escena", "Delete scene", "Supprimer la scène", "Apagar cena"),
+                )
+                .disabled(m.config.scenes.len() <= 1)
+                .on_click(on(main, |m, _: &ClickEvent, _, cx| m.delete_scene(cx))),
             );
         let can_paste = m.has_clip();
         let can_delete = m.config.scenes.len() > 1;
@@ -3203,11 +3384,19 @@ impl Dock {
         let body = div().id("scenes-list").size_full().child(list).context_menu({
             let weak = main.downgrade();
             move |menu, _, _| {
-                menu.item(menu_item(&weak, tr("Nueva escena", "New scene"), |m, _, cx| m.add_scene(cx)))
-                    .item(menu_item(&weak, tr("Pegar", "Paste"), |m, _, cx| m.paste(cx)).action(Box::new(PasteItem)).disabled(!can_paste))
+                menu.item(menu_item(
+                    &weak,
+                    tr("Nueva escena", "New scene", "Nouvelle scène", "Nova cena"),
+                    |m, _, cx| m.add_scene(cx),
+                ))
+                .item(
+                    menu_item(&weak, tr("Pegar", "Paste", "Coller", "Colar"), |m, _, cx| m.paste(cx))
+                        .action(Box::new(PasteItem))
+                        .disabled(!can_paste),
+                )
             }
         });
-        panel("Escenas", "Scenes", actions, body, cx)
+        panel(Text::new("Escenas", "Scenes", "Scènes", "Cenas"), actions, body, cx)
     }
 
     fn sources_panel(&self, m: &MainView, cx: &App) -> Div {
@@ -3215,55 +3404,102 @@ impl Dock {
         let theme = cx.theme();
         let has_selection = m.selected.is_some();
         let weak = main.downgrade();
-        let add = Button::new("source-add").ghost().xsmall().icon(IconName::Plus).tooltip(tr("Añadir fuente", "Add source")).dropdown_menu(
-            move |menu, _, _| {
+        let add = Button::new("source-add")
+            .ghost()
+            .xsmall()
+            .icon(IconName::Plus)
+            .hint(tr("Añadir fuente", "Add source", "Ajouter une source", "Adicionar fonte"))
+            .dropdown_menu(move |menu, _, _| {
                 let item = |label: &'static str, icon: Icon, kind: dialogs::NewSource| {
                     let weak = weak.clone();
                     PopupMenuItem::new(label).icon(icon.mr_1()).on_click(move |_, window, cx| {
                         weak.update(cx, |m, cx| dialogs::add_source(m, kind, window, cx)).ok();
                     })
                 };
-                menu.item(item(tr("Captura de pantalla", "Screen capture"), AppIcon::Monitor.icon(), dialogs::NewSource::Display))
-                    .item(item(tr("Captura de ventana", "Window capture"), AppIcon::Window.icon(), dialogs::NewSource::Window))
-                    .item(item(tr("Cámara", "Camera"), AppIcon::Camera.icon(), dialogs::NewSource::Camera))
-                    .separator()
-                    .item(item(tr("Imagen", "Image"), AppIcon::Image.icon(), dialogs::NewSource::Image))
-                    .item(item(tr("Vídeo", "Video"), AppIcon::Film.icon(), dialogs::NewSource::Video))
-                    .item(item(tr("Texto", "Text"), AppIcon::Type.icon(), dialogs::NewSource::Text))
-                    .item(item("Color", Icon::new(IconName::Palette), dialogs::NewSource::Color))
-                    .item(item(tr("Cuenta atrás", "Countdown"), AppIcon::Timer.icon(), dialogs::NewSource::Countdown))
-                    .item(item("Chat", AppIcon::MessagesSquare.icon(), dialogs::NewSource::ChatFeed))
-                    .item(item(tr("Chat individual", "Chat message"), AppIcon::MessageSquare.icon(), dialogs::NewSource::Chat))
-                    .item(item(tr("Alertas de Twitch", "Twitch alerts"), super::twitch_glyph(), dialogs::NewSource::TwitchAlerts))
-                    .item(item(tr("Navegador (web)", "Browser (web)"), lucide("globe"), dialogs::NewSource::Browser))
-            },
-        );
+                menu.item(item(
+                    tr("Captura de pantalla", "Screen capture", "Capture d’écran", "Captura de tela"),
+                    AppIcon::Monitor.icon(),
+                    dialogs::NewSource::Display,
+                ))
+                .item(item(
+                    tr("Captura de ventana", "Window capture", "Capture de fenêtre", "Captura de janela"),
+                    AppIcon::Window.icon(),
+                    dialogs::NewSource::Window,
+                ))
+                .item(item(
+                    tr("Cámara", "Camera", "Caméra", "Câmera"),
+                    AppIcon::Camera.icon(),
+                    dialogs::NewSource::Camera,
+                ))
+                .separator()
+                .item(item(tr("Imagen", "Image", "Image", "Imagem"), AppIcon::Image.icon(), dialogs::NewSource::Image))
+                .item(item(tr("Vídeo", "Video", "Vidéo", "Vídeo"), AppIcon::Film.icon(), dialogs::NewSource::Video))
+                .item(item(tr("Texto", "Text", "Texte", "Texto"), AppIcon::Type.icon(), dialogs::NewSource::Text))
+                .item(item("Color", Icon::new(IconName::Palette), dialogs::NewSource::Color))
+                .item(item(
+                    tr("Cuenta atrás", "Countdown", "Compte à rebours", "Contagem regressiva"),
+                    AppIcon::Timer.icon(),
+                    dialogs::NewSource::Countdown,
+                ))
+                .item(item("Chat", AppIcon::MessagesSquare.icon(), dialogs::NewSource::ChatFeed))
+                .item(item(
+                    tr("Chat individual", "Chat message", "Message du chat", "Mensagem do chat"),
+                    AppIcon::MessageSquare.icon(),
+                    dialogs::NewSource::Chat,
+                ))
+                .item(item(
+                    tr("Alertas de Twitch", "Twitch alerts", "Alertes Twitch", "Alertas da Twitch"),
+                    super::twitch_glyph(),
+                    dialogs::NewSource::TwitchAlerts,
+                ))
+                .item(item(
+                    tr("Navegador (web)", "Browser (web)", "Navigateur (web)", "Navegador (web)"),
+                    lucide("globe"),
+                    dialogs::NewSource::Browser,
+                ))
+            });
         let actions = h_flex()
             .gap_0p5()
             .child(add)
             .child(
-                tool("source-up", IconName::ArrowUp, tr("Traer adelante", "Bring forward"))
-                    .disabled(!has_selection)
-                    .on_click(on(main, |m, _: &ClickEvent, _, cx| m.reorder_selected(1, cx))),
+                tool(
+                    "source-up",
+                    IconName::ArrowUp,
+                    tr("Traer adelante", "Bring forward", "Avancer", "Trazer para frente"),
+                )
+                .disabled(!has_selection)
+                .on_click(on(main, |m, _: &ClickEvent, _, cx| m.reorder_selected(1, cx))),
             )
             .child(
-                tool("source-down", IconName::ArrowDown, tr("Enviar atrás", "Send backward"))
-                    .disabled(!has_selection)
-                    .on_click(on(main, |m, _: &ClickEvent, _, cx| m.reorder_selected(-1, cx))),
+                tool(
+                    "source-down",
+                    IconName::ArrowDown,
+                    tr("Enviar atrás", "Send backward", "Reculer", "Enviar para trás"),
+                )
+                .disabled(!has_selection)
+                .on_click(on(main, |m, _: &ClickEvent, _, cx| m.reorder_selected(-1, cx))),
             )
             .child(
-                tool("source-props", IconName::Settings2, tr("Propiedades", "Properties"))
-                    .disabled(!has_selection)
-                    .on_click(on(main, |m, _: &ClickEvent, window, cx| {
-                        if let Some(id) = m.selected {
-                            dialogs::edit_source(m, id, window, cx);
-                        }
-                    })),
+                tool(
+                    "source-props",
+                    IconName::Settings2,
+                    tr("Propiedades", "Properties", "Propriétés", "Propriedades"),
+                )
+                .disabled(!has_selection)
+                .on_click(on(main, |m, _: &ClickEvent, window, cx| {
+                    if let Some(id) = m.selected {
+                        dialogs::edit_source(m, id, window, cx);
+                    }
+                })),
             )
             .child(
-                tool("source-del", IconName::Delete, tr("Eliminar fuente (⌫)", "Delete source (⌫)"))
-                    .disabled(!has_selection)
-                    .on_click(on(main, |m, _: &ClickEvent, _, cx| m.delete_selected(cx))),
+                tool(
+                    "source-del",
+                    IconName::Delete,
+                    tr("Eliminar fuente (⌫)", "Delete source (⌫)", "Supprimer la source (⌫)", "Apagar fonte (⌫)"),
+                )
+                .disabled(!has_selection)
+                .on_click(on(main, |m, _: &ClickEvent, _, cx| m.delete_selected(cx))),
             );
         let can_paste = matches!(m.clipboard, Some(Clip::Source(_)));
         // La lista muestra primero la fuente que queda delante.
@@ -3315,7 +3551,21 @@ impl Dock {
                             .ghost()
                             .xsmall()
                             .icon(if running { AppIcon::Pause.icon() } else { AppIcon::Play.icon() })
-                            .tooltip(if running { tr("Pausar cuenta atrás", "Pause countdown") } else { tr("Iniciar cuenta atrás", "Start countdown") })
+                            .hint(if running {
+                                tr(
+                                    "Pausar cuenta atrás",
+                                    "Pause countdown",
+                                    "Mettre le compte à rebours en pause",
+                                    "Pausar contagem regressiva",
+                                )
+                            } else {
+                                tr(
+                                    "Iniciar cuenta atrás",
+                                    "Start countdown",
+                                    "Démarrer le compte à rebours",
+                                    "Iniciar contagem regressiva",
+                                )
+                            })
                             .on_click(on(main, move |m, _: &ClickEvent, _, cx| m.countdown_toggle(id, cx))),
                     )
                     // Siempre presente (deshabilitado si está parada) para que los
@@ -3325,7 +3575,12 @@ impl Dock {
                             .ghost()
                             .xsmall()
                             .icon(AppIcon::RotateCcw.icon())
-                            .tooltip(tr("Reiniciar cuenta atrás", "Reset countdown"))
+                            .hint(tr(
+                                "Reiniciar cuenta atrás",
+                                "Reset countdown",
+                                "Réinitialiser le compte à rebours",
+                                "Reiniciar contagem regressiva",
+                            ))
                             .disabled(stopped)
                             .on_click(on(main, move |m, _: &ClickEvent, _, cx| m.countdown_reset(id, cx))),
                     )
@@ -3335,7 +3590,11 @@ impl Dock {
                         .ghost()
                         .xsmall()
                         .icon(if source.locked { AppIcon::Lock.icon() } else { AppIcon::Unlock.icon() })
-                        .tooltip(if source.locked { tr("Desbloquear", "Unlock") } else { tr("Bloquear posición", "Lock position") })
+                        .hint(if source.locked {
+                            tr("Desbloquear", "Unlock", "Déverrouiller", "Desbloquear")
+                        } else {
+                            tr("Bloquear posición", "Lock position", "Verrouiller la position", "Travar posição")
+                        })
                         .on_click(on(main, move |m, _: &ClickEvent, _, cx| {
                             if let Some(s) = m.source_mut(id) {
                                 s.locked = !s.locked;
@@ -3348,7 +3607,11 @@ impl Dock {
                         .ghost()
                         .xsmall()
                         .icon(if visible { IconName::Eye } else { IconName::EyeOff })
-                        .tooltip(if visible { tr("Ocultar", "Hide") } else { tr("Mostrar", "Show") })
+                        .hint(if visible {
+                            tr("Ocultar", "Hide", "Masquer", "Ocultar")
+                        } else {
+                            tr("Mostrar", "Show", "Afficher", "Mostrar")
+                        })
                         .on_click(on(main, move |m, _: &ClickEvent, _, cx| {
                             if m.edit_source(id, |s| s.visible = !s.visible).is_some() {
                                 m.scene_changed(cx);
@@ -3363,9 +3626,15 @@ impl Dock {
         let list = v_flex().size_full().p_1().gap_0p5().overflow_y_scrollbar().children(rows);
         let body = div().id("sources-list").size_full().child(list).context_menu({
             let weak = main.downgrade();
-            move |menu, _, _| menu.item(menu_item(&weak, tr("Pegar", "Paste"), |m, _, cx| m.paste(cx)).action(Box::new(PasteItem)).disabled(!can_paste))
+            move |menu, _, _| {
+                menu.item(
+                    menu_item(&weak, tr("Pegar", "Paste", "Coller", "Colar"), |m, _, cx| m.paste(cx))
+                        .action(Box::new(PasteItem))
+                        .disabled(!can_paste),
+                )
+            }
         });
-        panel("Fuentes", "Sources", actions, body, cx)
+        panel(Text::new("Fuentes", "Sources", "Sources", "Fontes"), actions, body, cx)
     }
 
     /// Tramos de la escala de color de `meters::segments` hasta `db`, con opacidad `alpha`.
@@ -3432,7 +3701,7 @@ impl Dock {
             .icon(IconName::Mic)
             .label(label)
             .dropdown_caret(true)
-            .tooltip(tr("Dispositivo de entrada", "Input device"))
+            .tooltip(tr("Dispositivo de entrada", "Input device", "Périphérique d’entrée", "Dispositivo de entrada"))
             .dropdown_menu(move |mut menu, _, cx| {
                 // Usa la caché refrescada cada segundo en segundo plano para no bloquear
                 // el hilo de la UI en CoreAudio al abrir el menú.
@@ -3474,11 +3743,11 @@ impl Dock {
                        enable: fn(&mut MainView)| {
             let db = if volume <= 0.001 { "-∞ dB".to_string() } else { format!("{:+.1} dB", 20. * volume.log10()) };
             let state = if !enabled {
-                tr("desactivado", "disabled")
+                tr("desactivado", "disabled", "désactivé", "desativado")
             } else if live {
                 ""
             } else {
-                tr("sin señal", "no signal")
+                tr("sin señal", "no signal", "pas de signal", "sem sinal")
             };
             // Lo que llega recortado del dispositivo no se puede reparar aquí.
             let clipping = enabled && live && clipping;
@@ -3500,7 +3769,7 @@ impl Dock {
                                             .id((id, 2usize))
                                             .text_xs()
                                             .text_color(palette::live())
-                                            .child(tr("satura", "clipping"))
+                                            .child(tr("satura", "clipping", "sature", "saturando"))
                                             .tooltip(|window, cx| {
                                                 Tooltip::new(tr(
                                                     "La señal ya llega recortada del micrófono o de la interfaz. \
@@ -3509,6 +3778,8 @@ impl Dock {
                                                     "The signal is already clipped when it leaves the microphone \
                                                      or the interface. Lower its input gain (or the input volume \
                                                      in System Settings → Sound) until this goes away.",
+                                                    "Le signal est déjà écrêté en sortant du micro ou de l’interface. Baisse son gain d’entrée (ou le volume d’entrée dans Réglages Système → Son) jusqu’à ce que cela disparaisse.",
+                                                    "O sinal já sai cortado do microfone ou da interface. Diminua o ganho de entrada (ou o volume de entrada em Ajustes do Sistema → Som) até isso sumir.",
                                                 ))
                                                 .build(window, cx)
                                             }),
@@ -3516,7 +3787,12 @@ impl Dock {
                                 }),
                         )
                         .when(!enabled, |el| {
-                            el.child(Button::new((id, 1usize)).xsmall().outline().label(tr("Activar", "Enable")).on_click(on(
+                            el.child(Button::new((id, 1usize)).xsmall().outline().label(tr(
+                                "Activar",
+                                "Enable",
+                                "Activer",
+                                "Ativar",
+                            )).on_click(on(
                                 main,
                                 move |m, _: &ClickEvent, _, cx| {
                                     enable(m);
@@ -3537,13 +3813,33 @@ impl Dock {
                                 .xsmall()
                                 .icon(if muted { icons.1 } else { icons.0 })
                                 .when(muted, |b| b.text_color(palette::live()))
-                                .tooltip(if muted { tr("Activar sonido", "Unmute") } else { tr("Silenciar", "Mute") })
+                                .hint(if muted {
+                                    trf!(
+                                        "Activar sonido: {name}",
+                                        "Unmute: {name}",
+                                        "Réactiver le son : {name}",
+                                        "Ativar som: {name}",
+                                    )
+                                } else {
+                                    trf!("Silenciar: {name}", "Mute: {name}", "Couper le son : {name}", "Silenciar: {name}")
+                                })
                                 .on_click(on(main, move |m, _: &ClickEvent, _, cx| {
                                     toggle(m);
                                     m.audio_changed(cx);
                                 })),
                         )
-                        .child(div().flex_1().child(Slider::new(slider).disabled(!enabled))),
+                        .child(
+                            div().flex_1().child(
+                                Slider::new(slider)
+                                    .disabled(!enabled)
+                                    .accessibility_label(trf!(
+                                        "Volumen: {name}",
+                                        "Volume: {name}",
+                                        "Volume : {name}",
+                                        "Volume: {name}",
+                                    )),
+                            ),
+                        ),
                 )
         };
         let body = v_flex()
@@ -3551,7 +3847,7 @@ impl Dock {
             .overflow_y_scrollbar()
             .child(channel(
                 "mute-mic",
-                tr("Micrófono", "Microphone"),
+                tr("Micrófono", "Microphone", "Micro", "Microfone"),
                 // El selector sólo existe para localizar el desplegable en los tests de clic.
                 h_flex().min_w_0().debug_selector(|| "mixer-mic-device".into()).child(self.mic_device_menu(m)).into_any_element(),
                 audio.mic_enabled,
@@ -3568,7 +3864,7 @@ impl Dock {
             .child(div().h(px(1.)).mx_3().bg(theme.border))
             .child(channel(
                 "mute-system",
-                tr("Audio del sistema", "System audio"),
+                tr("Audio del sistema", "System audio", "Audio du système", "Áudio do sistema"),
                 // No hay dispositivo que elegir: se captura la mezcla de todo el Mac.
                 div()
                     .text_xs()
@@ -3577,6 +3873,8 @@ impl Dock {
                     .child(tr(
                         "Todo lo que suena en el Mac (excepto Midulive)",
                         "Everything playing on the Mac (except Midulive)",
+                        "Tout ce qui joue sur le Mac (sauf Midulive)",
+                        "Tudo que toca no Mac (exceto o Midulive)",
                     ))
                     .into_any_element(),
                 audio.system_enabled,
@@ -3596,10 +3894,15 @@ impl Dock {
                     .gap_1p5()
                     .px_3()
                     .py_2()
-                    .child(div().text_xs().text_color(theme.muted_foreground).child(tr("Salida (máster)", "Output (master)")))
+                    .child(div().text_xs().text_color(theme.muted_foreground).child(tr(
+                        "Salida (máster)",
+                        "Output (master)",
+                        "Sortie (master)",
+                        "Saída (master)",
+                    )))
                     .child(self.meter(4, true, cx)),
             );
-        panel("Mezclador de audio", "Audio mixer", div(), body, cx)
+        panel(Text::new("Mezclador de audio", "Audio mixer", "Mixeur audio", "Mixer de áudio"), div(), body, cx)
     }
 
     fn destination_row(&self, ix: usize, dest: &Destination, m: &MainView, cx: &App) -> Stateful<Div> {
@@ -3617,77 +3920,131 @@ impl Dock {
             && m.config.output.encoder.is_hevc()
             && !dest.platform.supports_hevc();
         let over_bitrate = !enhanced && m.config.canvas_bitrate(canvas) > dest.platform.max_bitrate_kbps();
-        let (status, status_color, detail): (String, Hsla, Option<String>) = match stat.and_then(|s| Some((s, s.state.clone()?))) {
-            Some((s, DestState::Live)) => {
-                let dropped = if s.dropped_frames > 0 {
-                    trf!(" · {} perdidos", " · {} dropped", s.dropped_frames)
-                } else {
-                    String::new()
-                };
-                // En modo prueba Twitch recibe la emisión pero no la publica.
-                let on_air =
-                    if dest.test_mode() { tr("Prueba (no público)", "Test (not public)") } else { tr("En vivo", "Live") };
-                let live = format!("{on_air} · {} kbps{dropped}", s.kbps);
-                match enhanced_state {
-                    Some(EnhancedState::Active { summary, warning }) => (
-                        format!("{on_air} · Enhanced · {} kbps{dropped}", s.kbps),
-                        palette::ok(),
-                        Some(match warning {
-                            Some(w) => format!("Enhanced Broadcasting: {summary}\n{w}"),
-                            None => format!("Enhanced Broadcasting: {summary}"),
-                        }),
-                    ),
-                    Some(EnhancedState::Fallback(reason)) => (
-                        live,
-                        palette::warn(),
-                        Some(trf!(
-                            "Enhanced Broadcasting no disponible ({reason}). Twitch recibe la emisión normal.",
-                            "Enhanced Broadcasting unavailable ({reason}). Twitch gets the regular stream."
-                        )),
-                    ),
-                    _ => (live, palette::ok(), None),
+        let (status, status_color, detail): (String, Hsla, Option<String>) =
+            match stat.and_then(|s| Some((s, s.state.clone()?))) {
+                Some((s, DestState::Live)) => {
+                    let dropped = if s.dropped_frames > 0 {
+                        trf!(" · {} perdidos", " · {} dropped", " · {} perdues", " · {} perdidos", s.dropped_frames)
+                    } else {
+                        String::new()
+                    };
+                    // En modo prueba Twitch recibe la emisión pero no la publica.
+                    let on_air = if dest.test_mode() {
+                        tr("Prueba (no público)", "Test (not public)", "Test (non public)", "Teste (não público)")
+                    } else {
+                        tr("En vivo", "Live", "En direct", "Ao vivo")
+                    };
+                    let live = format!("{on_air} · {} kbps{dropped}", s.kbps);
+                    match enhanced_state {
+                        Some(EnhancedState::Active { summary, warning }) => (
+                            format!("{on_air} · Enhanced · {} kbps{dropped}", s.kbps),
+                            palette::ok(),
+                            Some(match warning {
+                                Some(w) => format!("Enhanced Broadcasting: {summary}\n{w}"),
+                                None => format!("Enhanced Broadcasting: {summary}"),
+                            }),
+                        ),
+                        Some(EnhancedState::Fallback(reason)) => (
+                            live,
+                            palette::warn(),
+                            Some(trf!(
+                                "Enhanced Broadcasting no disponible ({reason}). Twitch recibe la emisión normal.",
+                                "Enhanced Broadcasting unavailable ({reason}). Twitch gets the regular stream.",
+                                "Enhanced Broadcasting indisponible ({reason}). Twitch reçoit le stream normal.",
+                                "Enhanced Broadcasting indisponível ({reason}). A Twitch recebe a transmissão normal."
+                            )),
+                        ),
+                        _ => (live, palette::ok(), None),
+                    }
                 }
-            }
-            Some((_, DestState::Connecting)) if enhanced_state == Some(EnhancedState::Preparing) => {
-                (tr("Pidiendo calidades a Twitch…", "Asking Twitch for qualities…").into(), palette::warn(), None)
-            }
-            Some((_, DestState::Connecting)) => (tr("Conectando…", "Connecting…").into(), palette::warn(), None),
-            Some((_, DestState::Reconnecting { attempt, error })) => (
-                trf!("Reconectando (intento {attempt})", "Reconnecting (attempt {attempt})"),
-                palette::warn(),
-                Some(error),
-            ),
-            Some((_, DestState::Failed(error))) => ("Error".into(), palette::live(), Some(error)),
-            Some((_, DestState::Stopped)) => (tr("Detenido", "Stopped").into(), theme.muted_foreground, None),
-            None if !dest.is_configured() => {
-                (tr("Falta la clave de emisión", "Stream key missing").into(), theme.muted_foreground, None)
-            }
-            None if hevc_unsupported && dest.enabled => {
-                (tr("No admite HEVC: usa H.264", "No HEVC support: use H.264").into(), palette::warn(), None)
-            }
-            None if over_bitrate && dest.enabled => (
-                trf!(
-                    "Listo · el directo irá a {} kbps",
-                    "Ready · will stream at {} kbps",
-                    m.config.stream_bitrate(canvas)
+                Some((_, DestState::Connecting)) if enhanced_state == Some(EnhancedState::Preparing) => (
+                    tr(
+                        "Pidiendo calidades a Twitch…",
+                        "Asking Twitch for qualities…",
+                        "Demande des qualités à Twitch…",
+                        "Pedindo qualidades à Twitch…",
+                    )
+                    .into(),
+                    palette::warn(),
+                    None,
                 ),
-                palette::warn(),
-                None,
-            ),
-            None if dest.test_mode() && dest.enabled => {
-                (tr("Listo · modo prueba", "Ready · test mode").into(), palette::warn(), None)
-            }
-            None if enhanced && dest.enabled => (
-                tr("Listo · Enhanced Broadcasting", "Ready · Enhanced Broadcasting").into(),
-                theme.muted_foreground,
-                None,
-            ),
-            None => (
-                if dest.enabled { tr("Listo", "Ready") } else { tr("Desactivado", "Disabled") }.into(),
-                theme.muted_foreground,
-                None,
-            ),
-        };
+                Some((_, DestState::Connecting)) => {
+                    (tr("Conectando…", "Connecting…", "Connexion…", "Conectando…").into(), palette::warn(), None)
+                }
+                Some((_, DestState::Reconnecting { attempt, error })) => (
+                    trf!(
+                        "Reconectando (intento {attempt})",
+                        "Reconnecting (attempt {attempt})",
+                        "Reconnexion (tentative {attempt})",
+                        "Reconectando (tentativa {attempt})",
+                    ),
+                    palette::warn(),
+                    Some(error),
+                ),
+                Some((_, DestState::Failed(error))) => ("Error".into(), palette::live(), Some(error)),
+                Some((_, DestState::Stopped)) => {
+                    (tr("Detenido", "Stopped", "Arrêté", "Parado").into(), theme.muted_foreground, None)
+                }
+                None if !dest.is_configured() => (
+                    tr(
+                        "Falta la clave de emisión",
+                        "Stream key missing",
+                        "Clé de flux manquante",
+                        "Falta a chave de transmissão",
+                    )
+                    .into(),
+                    theme.muted_foreground,
+                    None,
+                ),
+                None if hevc_unsupported && dest.enabled => (
+                    tr(
+                        "No admite HEVC: usa H.264",
+                        "No HEVC support: use H.264",
+                        "HEVC non pris en charge : utilise H.264",
+                        "Sem suporte a HEVC: use H.264",
+                    )
+                    .into(),
+                    palette::warn(),
+                    None,
+                ),
+                None if over_bitrate && dest.enabled => (
+                    trf!(
+                        "Listo · el directo irá a {} kbps",
+                        "Ready · will stream at {} kbps",
+                        "Prêt · diffusera à {} kbps",
+                        "Pronto · vai transmitir a {} kbps",
+                        m.config.stream_bitrate(canvas)
+                    ),
+                    palette::warn(),
+                    None,
+                ),
+                None if dest.test_mode() && dest.enabled => (
+                    tr("Listo · modo prueba", "Ready · test mode", "Prêt · mode test", "Pronto · modo de teste").into(),
+                    palette::warn(),
+                    None,
+                ),
+                None if enhanced && dest.enabled => (
+                    tr(
+                        "Listo · Enhanced Broadcasting",
+                        "Ready · Enhanced Broadcasting",
+                        "Prêt · Enhanced Broadcasting",
+                        "Pronto · Enhanced Broadcasting",
+                    )
+                    .into(),
+                    theme.muted_foreground,
+                    None,
+                ),
+                None => (
+                    if dest.enabled {
+                        tr("Listo", "Ready", "Prêt", "Pronto")
+                    } else {
+                        tr("Desactivado", "Disabled", "Désactivé", "Desativado")
+                    }
+                    .into(),
+                    theme.muted_foreground,
+                    None,
+                ),
+            };
         h_flex()
             .id(("dest", ix))
             .h(px(36.))
@@ -3735,6 +4092,7 @@ impl Dock {
             .child(
                 Switch::new(("dest-switch", ix))
                     .small()
+                    .hint(trf!("Emitir en {}", "Stream to {}", "Diffuser sur {}", "Transmitir para {}", dest.name))
                     .checked(dest.enabled)
                     .on_change(on(main, move |m, on: &bool, window, cx| m.set_destination_enabled(id, *on, window, cx))),
             )
@@ -3744,17 +4102,40 @@ impl Dock {
         let main = &self.main;
         let actions = h_flex()
             .child(
-                tool("dest-pages", lucide("globe"), tr("Abrir las páginas de los destinos activos", "Open the pages of the active destinations"))
-                    .disabled(m.live_pages(cx).is_empty())
-                    .on_click(on(main, |m, _: &ClickEvent, window, cx| m.open_live_pages(window, cx))),
+                tool(
+                    "dest-pages",
+                    lucide("globe"),
+                    tr(
+                        "Abrir las páginas de los destinos activos",
+                        "Open the pages of the active destinations",
+                        "Ouvrir les pages des destinations actives",
+                        "Abrir as páginas dos destinos ativos",
+                    ),
+                )
+                .disabled(m.live_pages(cx).is_empty())
+                .on_click(on(main, |m, _: &ClickEvent, window, cx| m.open_live_pages(window, cx))),
             )
             .child(
-                tool("dest-config", IconName::Settings2, tr("Configurar destinos", "Set up destinations"))
-                    .on_click(on(main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
+                tool(
+                    "dest-config",
+                    IconName::Settings2,
+                    tr(
+                        "Configurar destinos",
+                        "Set up destinations",
+                        "Configurer les destinations",
+                        "Configurar destinos",
+                    ),
+                )
+                .on_click(on(main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
             );
         let rows: Vec<_> =
             m.config.destinations.iter().enumerate().map(|(ix, d)| self.destination_row(ix, d, m, cx)).collect();
-        panel("Destinos", "Destinations", actions, v_flex().size_full().p_1().overflow_y_scrollbar().children(rows), cx)
+        panel(
+            Text::new("Destinos", "Destinations", "Destinations", "Destinos"),
+            actions,
+            v_flex().size_full().p_1().overflow_y_scrollbar().children(rows),
+            cx,
+        )
     }
 
     /// `hold`: fracción rellena del botón de emisión, que se mantiene pulsado.
@@ -3767,7 +4148,11 @@ impl Dock {
         let stream = hold_button(
             "toggle-stream",
             if streaming { Icon::new(IconName::Square) } else { AppIcon::Radio.icon() },
-            if streaming { tr("Detener transmisión", "Stop streaming") } else { tr("Iniciar transmisión", "Start streaming") },
+            if streaming {
+                tr("Detener transmisión", "Stop streaming", "Arrêter la diffusion", "Parar a transmissão")
+            } else {
+                tr("Iniciar transmisión", "Start streaming", "Démarrer la diffusion", "Iniciar transmissão")
+            },
             if streaming { palette::live() } else { palette::accent() },
             hold,
             dock,
@@ -3776,7 +4161,11 @@ impl Dock {
         let record = Button::new("toggle-record")
             .w_full()
             .icon(if recording { Icon::new(IconName::Square) } else { AppIcon::Record.icon() })
-            .label(if recording { tr("Detener grabación", "Stop recording") } else { tr("Iniciar grabación", "Start recording") })
+            .label(if recording {
+                tr("Detener grabación", "Stop recording", "Arrêter l’enregistrement", "Parar gravação")
+            } else {
+                tr("Iniciar grabación", "Start recording", "Démarrer l’enregistrement", "Iniciar gravação")
+            })
             .map(|b| if recording { b.danger() } else { b.outline() })
             .on_click(on(main, |m, _: &ClickEvent, window, cx| m.toggle_record(window, cx)));
         let summary = format!(
@@ -3798,9 +4187,14 @@ impl Dock {
             .icon(AppIcon::Blend.icon())
             .label(transition_label)
             .dropdown_caret(true)
-            .tooltip(tr("Transición al cambiar de escena", "Transition between scenes"))
+            .tooltip(tr(
+                "Transición al cambiar de escena",
+                "Transition between scenes",
+                "Transition entre les scènes",
+                "Transição entre cenas",
+            ))
             .dropdown_menu(move |mut menu, _, _| {
-                menu = menu.label(tr("Transición", "Transition"));
+                menu = menu.label(tr("Transición", "Transition", "Transition", "Transição"));
                 for kind in TransitionKind::ALL {
                     let weak = weak.clone();
                     menu = menu.item(PopupMenuItem::new(kind.label()).checked(kind == transition.kind).on_click(
@@ -3809,7 +4203,7 @@ impl Dock {
                         },
                     ));
                 }
-                menu = menu.separator().label(tr("Duración", "Duration"));
+                menu = menu.separator().label(tr("Duración", "Duration", "Durée", "Duração"));
                 for ms in TRANSITION_DURATIONS {
                     let weak = weak.clone();
                     let item = PopupMenuItem::new(format!("{ms} ms"))
@@ -3835,11 +4229,40 @@ impl Dock {
                     .text_xs()
                     .text_color(if self.hold_hint || active == 0 { palette::warn() } else { theme.muted_foreground })
                     .child(match active {
-                        _ if self.hold_hint && streaming => tr("Mantén pulsado para detener", "Hold to stop").to_string(),
-                        _ if self.hold_hint => tr("Mantén pulsado para iniciar", "Hold to start").to_string(),
-                        0 => tr("Ningún destino activo", "No active destinations").to_string(),
-                        1 => tr("Emitirás a 1 destino", "You'll stream to 1 destination").to_string(),
-                        n => trf!("Emitirás a {n} destinos a la vez", "You'll stream to {n} destinations at once"),
+                        _ if self.hold_hint && streaming => tr(
+                            "Mantén pulsado para detener",
+                            "Hold to stop",
+                            "Maintiens pour arrêter",
+                            "Segure para parar",
+                        )
+                        .to_string(),
+                        _ if self.hold_hint => tr(
+                            "Mantén pulsado para iniciar",
+                            "Hold to start",
+                            "Maintiens pour démarrer",
+                            "Segure para iniciar",
+                        )
+                        .to_string(),
+                        0 => tr(
+                            "Ningún destino activo",
+                            "No active destinations",
+                            "Aucune destination active",
+                            "Nenhum destino ativo",
+                        )
+                        .to_string(),
+                        1 => tr(
+                            "Emitirás a 1 destino",
+                            "You'll stream to 1 destination",
+                            "Tu diffuseras sur 1 destination",
+                            "Você vai transmitir para 1 destino",
+                        )
+                        .to_string(),
+                        n => trf!(
+                            "Emitirás a {n} destinos a la vez",
+                            "You'll stream to {n} destinations at once",
+                            "Tu diffuseras sur {n} destinations à la fois",
+                            "Você vai transmitir para {n} destinos ao mesmo tempo",
+                        ),
                     }),
             )
             .when(streaming, |body| {
@@ -3847,17 +4270,34 @@ impl Dock {
                     .w_full()
                     .small()
                     .outline()
-                    .label(tr("Resincronizar audio y vídeo", "Resync audio and video"))
+                    .label(tr(
+                        "Resincronizar audio y vídeo",
+                        "Resync audio and video",
+                        "Resynchroniser l’audio et la vidéo",
+                        "Ressincronizar áudio e vídeo",
+                    ))
                     .tooltip(tr(
                         "Retoma el directo desde un fotograma clave y realinea el audio",
                         "Restarts the stream from a keyframe and realigns the audio",
+                        "Relance le stream depuis une image clé et réaligne l’audio",
+                        "Retoma a transmissão a partir de um quadro-chave e realinha o áudio",
                     ))
                     .disabled(!m.stats.dests.iter().any(|d| d.state == Some(DestState::Live)))
                     .on_click(on(main, |m, _: &ClickEvent, window, cx| {
                         let message = if m.engine.resync_stream() {
-                            tr("Resincronización solicitada", "Resync requested")
+                            tr(
+                                "Resincronización solicitada",
+                                "Resync requested",
+                                "Resynchronisation demandée",
+                                "Ressincronização solicitada",
+                            )
                         } else {
-                            tr("Esperando a que se conecte un destino", "Waiting for a destination to connect")
+                            tr(
+                                "Esperando a que se conecte un destino",
+                                "Waiting for a destination to connect",
+                                "En attente de la connexion d’une destination",
+                                "Aguardando um destino se conectar",
+                            )
                         };
                         window.push_notification(Notification::info(message), cx);
                     }));
@@ -3873,12 +4313,12 @@ impl Dock {
                     .small()
                     .w_full()
                     .icon(IconName::Settings)
-                    .label(tr("Ajustes", "Settings"))
+                    .label(tr("Ajustes", "Settings", "Réglages", "Ajustes"))
                     .on_click(on(main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
             )
             // Si la columna es demasiado estrecha y el texto ocupa más líneas, se desplaza en vez de recortarse.
             .overflow_y_scrollbar();
-        panel("Controles", "Controls", div(), body, cx)
+        panel(Text::new("Controles", "Controls", "Commandes", "Controles"), div(), body, cx)
     }
 
 }
@@ -3969,10 +4409,15 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
             let pct = if d.total_frames > 0 { d.dropped_frames as f64 * 100. / d.total_frames as f64 } else { 0. };
             Some(format!("{name}: {} / {} ({pct:.1} %)", d.dropped_frames, d.total_frames))
         })
-        .chain(
-            (s.frames_lagged > 0)
-                .then(|| trf!("Por retraso de renderizado: {}", "Due to render lag: {}", s.frames_lagged)),
-        )
+        .chain((s.frames_lagged > 0).then(|| {
+            trf!(
+                "Por retraso de renderizado: {}",
+                "Due to render lag: {}",
+                "À cause du retard de rendu : {}",
+                "Por atraso na renderização: {}",
+                s.frames_lagged
+            )
+        }))
         .collect::<Vec<_>>()
         .join("\n");
     fn item(icon: Option<Icon>, text: impl IntoElement, color: Hsla) -> Div {
@@ -3996,9 +4441,17 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
         .border_color(theme.border)
         .bg(theme.title_bar)
         .child(if s.streaming {
-            item(Some(AppIcon::Radio.icon()), trf!("EN VIVO {}", "LIVE {}", format_clock(s.stream_secs)), palette::live())
+            item(
+                Some(AppIcon::Radio.icon()),
+                trf!("EN VIVO {}", "LIVE {}", "EN DIRECT {}", "AO VIVO {}", format_clock(s.stream_secs)),
+                palette::live(),
+            )
         } else {
-            item(Some(AppIcon::Radio.icon()), tr("Sin emisión", "Not streaming"), muted)
+            item(
+                Some(AppIcon::Radio.icon()),
+                tr("Sin emisión", "Not streaming", "Pas de diffusion", "Sem transmissão"),
+                muted,
+            )
         })
         .when(s.recording, |el| {
             el.child(item(
@@ -4013,14 +4466,20 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
         .when(s.frames_failed > 0, |el| {
             el.child(item(
                 Some(Icon::new(IconName::TriangleAlert)),
-                trf!("Codificador: {} frames fallidos", "Encoder: {} failed frames", s.frames_failed),
+                trf!(
+                    "Codificador: {} frames fallidos",
+                    "Encoder: {} failed frames",
+                    "Encodeur : {} images en échec",
+                    "Codificador: {} quadros com falha",
+                    s.frames_failed
+                ),
                 palette::warn(),
             ))
         })
         .when_some(s.record_error.clone(), |el, error| {
             el.child(item(
                 Some(Icon::new(IconName::TriangleAlert)),
-                trf!("Grabación: {error}", "Recording: {error}"),
+                trf!("Grabación: {error}", "Recording: {error}", "Enregistrement : {error}", "Gravação: {error}"),
                 palette::live(),
             ))
         })
@@ -4043,7 +4502,13 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
                     .when_some(viewers.youtube, |el, n| el.child(count(Platform::YouTube, n)))
                     .tooltip(move |window, cx| {
                         let total = viewers.twitch.unwrap_or(0) + viewers.youtube.unwrap_or(0);
-                        Tooltip::new(trf!("Espectadores en directo: {}", "Live viewers: {}", format_count(total)))
+                        Tooltip::new(trf!(
+                            "Espectadores en directo: {}",
+                            "Live viewers: {}",
+                            "Spectateurs en direct : {}",
+                            "Espectadores ao vivo: {}",
+                            format_count(total)
+                        ))
                             .build(window, cx)
                     }),
             )
@@ -4052,7 +4517,14 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
             let canvas = if m.config.vertical.enabled { format!(" ({})", b.canvas.label().to_lowercase()) } else { String::new() };
             item(
                 Some(Icon::new(IconName::Network)),
-                trf!("Bitrate reducido{canvas}: {} / {} kbps", "Reduced bitrate{canvas}: {} / {} kbps", b.current, b.target),
+                trf!(
+                    "Bitrate reducido{canvas}: {} / {} kbps",
+                    "Reduced bitrate{canvas}: {} / {} kbps",
+                    "Débit réduit{canvas} : {} / {} kbps",
+                    "Bitrate reduzido{canvas}: {} / {} kbps",
+                    b.current,
+                    b.target
+                ),
                 palette::warn(),
             )
         }))
@@ -4064,9 +4536,16 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
                     steady(
                         trf!(
                             "Fotogramas perdidos: {dropped} ({dropped_pct:.1} %)",
-                            "Dropped frames: {dropped} ({dropped_pct:.1} %)"
+                            "Dropped frames: {dropped} ({dropped_pct:.1} %)",
+                            "Images perdues : {dropped} ({dropped_pct:.1} %)",
+                            "Quadros perdidos: {dropped} ({dropped_pct:.1}%)"
                         ),
-                        tr("Fotogramas perdidos: 000 (0.0 %)", "Dropped frames: 000 (0.0 %)"),
+                        tr(
+                            "Fotogramas perdidos: 000 (0.0 %)",
+                            "Dropped frames: 000 (0.0 %)",
+                            "Images perdues : 000 (0.0 %)",
+                            "Quadros perdidos: 000 (0.0%)",
+                        ),
                     ),
                     if dropped_pct >= 5. { palette::live() } else { palette::warn() },
                 )
@@ -4098,28 +4577,43 @@ fn fps_status(main: &Entity<MainView>, cx: &App) -> Div {
         trf!(
             "Preview en modo ahorro: 30 fps mientras no emites ni grabas.\nLa emisión y la grabación van a {} fps. Haz clic para cambiarlo.",
             "Eco preview: 30 fps while you're not streaming or recording.\nThe stream and the recording run at {} fps. Click to change it.",
+            "Aperçu éco : 30 fps quand tu ne diffuses ni n’enregistres.\nLa diffusion et l’enregistrement tournent à {} fps. Clique pour le changer.",
+            "Prévia econômica: 30 fps enquanto você não transmite nem grava.\nA transmissão e a gravação rodam a {} fps. Clique para mudar.",
             video.fps
         )
     } else if live {
         trf!(
             "Lienzo a {} fps. Detén la emisión y la grabación para cambiarlos.",
             "Canvas at {} fps. Stop streaming and recording to change it.",
+            "Canevas à {} fps. Arrête la diffusion et l’enregistrement pour le changer.",
+            "Canvas a {} fps. Pare a transmissão e a gravação para mudar.",
             video.fps
         )
     } else {
-        trf!("Lienzo a {} fps. Haz clic para cambiarlos.", "Canvas at {} fps. Click to change it.", video.fps)
+        trf!(
+            "Lienzo a {} fps. Haz clic para cambiarlos.",
+            "Canvas at {} fps. Click to change it.",
+            "Canevas à {} fps. Clique pour le changer.",
+            "Canvas a {} fps. Clique para mudar.",
+            video.fps
+        )
     };
     let weak = main.downgrade();
     let button = Button::new("fps-status")
         .ghost()
         .xsmall()
         .child(steady(format!("{:.0} fps", m.stats.render_fps), "00 fps"))
-        .when(eco, |el| el.child(tr("· ahorro", "· eco")))
+        .when(eco, |el| el.child(tr("· ahorro", "· eco", "· éco", "· econômico")))
         .text_color(cx.theme().muted_foreground)
         .tooltip(tooltip)
         // La barra está al pie de la ventana: el menú se abre hacia arriba.
         .dropdown_menu_with_anchor(Anchor::BottomRight, move |mut menu, _, _| {
-            menu = menu.label(tr("Fotogramas por segundo", "Frames per second"));
+            menu = menu.label(tr(
+                "Fotogramas por segundo",
+                "Frames per second",
+                "Images par seconde",
+                "Quadros por segundo",
+            ));
             for fps in FRAME_RATES {
                 let weak = weak.clone();
                 let item = PopupMenuItem::new(format!("{fps} fps"))
@@ -4134,15 +4628,22 @@ fn fps_status(main: &Entity<MainView>, cx: &App) -> Div {
                 menu = menu.label(tr(
                     "Detén la emisión y la grabación para cambiarlos",
                     "Stop streaming and recording to change it",
+                    "Arrête la diffusion et l’enregistrement pour le changer",
+                    "Pare a transmissão e a gravação para mudar",
                 ));
             }
             let weak = weak.clone();
             menu.separator().item(
-                PopupMenuItem::new(tr("Preview en modo ahorro (30 fps)", "Eco preview (30 fps)")).checked(video.eco_preview).on_click(
-                    move |_, _, cx| {
-                        weak.update(cx, |m, cx| m.toggle_eco_preview(cx)).ok();
-                    },
-                ),
+                PopupMenuItem::new(tr(
+                    "Preview en modo ahorro (30 fps)",
+                    "Eco preview (30 fps)",
+                    "Aperçu éco (30 fps)",
+                    "Prévia econômica (30 fps)",
+                ))
+                .checked(video.eco_preview)
+                .on_click(move |_, _, cx| {
+                    weak.update(cx, |m, cx| m.toggle_eco_preview(cx)).ok();
+                }),
             )
         });
     // El selector sólo existe para localizar el botón en los tests de clic.

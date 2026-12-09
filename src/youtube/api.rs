@@ -28,6 +28,8 @@ impl std::fmt::Display for NeedsLogin {
         f.write_str(tr(
             "La sesión de YouTube ha caducado: vuelve a conectar tu cuenta",
             "Your YouTube session has expired: reconnect your account",
+            "Ta session YouTube a expiré : reconnecte ton compte",
+            "Sua sessão do YouTube expirou: conecte sua conta de novo",
         ))
     }
 }
@@ -52,10 +54,14 @@ impl std::fmt::Display for ApiError {
             "quotaExceeded" | "dailyLimitExceeded" => f.write_str(tr(
                 "Se ha agotado la cuota diaria de la API de YouTube (se renueva a medianoche, hora del Pacífico)",
                 "The daily YouTube API quota has run out (it resets at midnight Pacific Time)",
+                "Le quota quotidien de l’API YouTube est épuisé (il se réinitialise à minuit, heure du Pacifique)",
+                "A cota diária da API do YouTube acabou (ela é renovada à meia-noite, horário do Pacífico)",
             )),
             "liveStreamingNotEnabled" => f.write_str(tr(
                 "Tu canal no tiene activadas las emisiones en directo (YouTube Studio)",
                 "Live streaming is not enabled on your channel (YouTube Studio)",
+                "Les diffusions en direct ne sont pas activées sur ta chaîne (YouTube Studio)",
+                "As transmissões ao vivo não estão ativadas no seu canal (YouTube Studio)",
             )),
             _ => write!(f, "{} ({})", self.message, self.status),
         }
@@ -119,9 +125,25 @@ fn token_request(fields: &[(&str, &str)]) -> Result<Tokens> {
         Ok(e) if e.error == "invalid_grant" => Err(NeedsLogin.into()),
         Ok(e) => bail!(
             "{}",
-            trf!("Google rechazó el inicio de sesión: {} {}", "Google rejected the sign-in: {} {}", e.error, e.error_description)
+            trf!(
+                "Google rechazó el inicio de sesión: {} {}",
+                "Google rejected the sign-in: {} {}",
+                "Google a refusé la connexion : {} {}",
+                "O Google recusou o login: {} {}",
+                e.error,
+                e.error_description
+            )
         ),
-        Err(_) => bail!("{}", trf!("Google rechazó el inicio de sesión ({})", "Google rejected the sign-in ({})", resp.status)),
+        Err(_) => bail!(
+            "{}",
+            trf!(
+                "Google rechazó el inicio de sesión ({})",
+                "Google rejected the sign-in ({})",
+                "Google a refusé la connexion ({})",
+                "O Google recusou o login ({})",
+                resp.status
+            )
+        ),
     }
 }
 
@@ -146,6 +168,8 @@ impl Authorization {
         let listener = TcpListener::bind(("127.0.0.1", 0)).context(tr(
             "No se pudo abrir el puerto local para el inicio de sesión",
             "Could not open the local port for sign-in",
+            "Impossible d’ouvrir le port local pour la connexion",
+            "Não foi possível abrir a porta local para o login",
         ))?;
         listener.set_nonblocking(true)?;
         let redirect_uri = format!("http://127.0.0.1:{}", listener.local_addr()?.port());
@@ -179,10 +203,18 @@ impl Authorization {
         let deadline = Instant::now() + Duration::from_secs(10 * 60);
         loop {
             if cancel.load(Ordering::Relaxed) {
-                bail!("{}", tr("Cancelado", "Canceled"));
+                bail!("{}", tr("Cancelado", "Canceled", "Annulé", "Cancelado"));
             }
             if Instant::now() > deadline {
-                bail!("{}", tr("No se completó el inicio de sesión a tiempo. Vuelve a intentarlo.", "Sign-in was not completed in time. Try again."));
+                bail!(
+                    "{}",
+                    tr(
+                        "No se completó el inicio de sesión a tiempo. Vuelve a intentarlo.",
+                        "Sign-in was not completed in time. Try again.",
+                        "La connexion n’a pas été terminée à temps. Réessaie.",
+                        "O login não foi concluído a tempo. Tente de novo.",
+                    )
+                );
             }
             match self.listener.accept() {
                 Ok((stream, _)) => {
@@ -248,8 +280,13 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "400 Bad Request",
-            tr("Petición no válida", "Invalid request"),
-            tr("Vuelve a Midulive e inténtalo de nuevo.", "Go back to Midulive and try again."),
+            tr("Petición no válida", "Invalid request", "Requête invalide", "Solicitação inválida"),
+            tr(
+                "Vuelve a Midulive e inténtalo de nuevo.",
+                "Go back to Midulive and try again.",
+                "Reviens sur Midulive et réessaie.",
+                "Volte para o Midulive e tente de novo.",
+            ),
         );
         return Ok(None);
     }
@@ -257,19 +294,50 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "200 OK",
-            tr("No se ha conectado YouTube", "YouTube was not connected"),
-            tr("Puedes cerrar esta pestaña.", "You can close this tab."),
+            tr(
+                "No se ha conectado YouTube",
+                "YouTube was not connected",
+                "YouTube n’a pas été connecté",
+                "O YouTube não foi conectado",
+            ),
+            tr(
+                "Puedes cerrar esta pestaña.",
+                "You can close this tab.",
+                "Tu peux fermer cet onglet.",
+                "Você pode fechar esta aba.",
+            ),
         );
         if error == "access_denied" {
-            bail!("{}", tr("Has rechazado el acceso en Google.", "You denied access on Google."));
+            bail!(
+                "{}",
+                tr(
+                    "Has rechazado el acceso en Google.",
+                    "You denied access on Google.",
+                    "Tu as refusé l’accès sur Google.",
+                    "Você recusou o acesso no Google.",
+                )
+            );
         }
-        bail!("{}", trf!("Google devolvió un error: {error}", "Google returned an error: {error}"));
+        bail!(
+            "{}",
+            trf!(
+                "Google devolvió un error: {error}",
+                "Google returned an error: {error}",
+                "Google a renvoyé une erreur : {error}",
+                "O Google retornou um erro: {error}",
+            )
+        );
     }
     respond(
         &mut stream,
         "200 OK",
-        tr("YouTube conectado", "YouTube connected"),
-        tr("Ya puedes cerrar esta pestaña y volver a Midulive.", "You can now close this tab and go back to Midulive."),
+        tr("YouTube conectado", "YouTube connected", "YouTube connecté", "YouTube conectado"),
+        tr(
+            "Ya puedes cerrar esta pestaña y volver a Midulive.",
+            "You can now close this tab and go back to Midulive.",
+            "Tu peux maintenant fermer cet onglet et revenir sur Midulive.",
+            "Agora você pode fechar esta aba e voltar para o Midulive.",
+        ),
     );
     Ok(code)
 }
@@ -498,7 +566,14 @@ impl Client {
 
     pub fn channel(&self) -> Result<Channel> {
         let data = self.call("GET", "/channels?part=snippet&mine=true", None)?;
-        let item = data["items"].get(0).ok_or_else(|| anyhow!(tr("Esta cuenta de Google no tiene canal de YouTube", "This Google account has no YouTube channel")))?;
+        let item = data["items"].get(0).ok_or_else(|| {
+            anyhow!(tr(
+                "Esta cuenta de Google no tiene canal de YouTube",
+                "This Google account has no YouTube channel",
+                "Ce compte Google n’a pas de chaîne YouTube",
+                "Esta conta do Google não tem canal no YouTube",
+            ))
+        })?;
         Ok(Channel {
             id: item["id"].as_str().unwrap_or_default().to_string(),
             title: item["snippet"]["title"].as_str().unwrap_or_default().to_string(),
@@ -512,6 +587,8 @@ impl Client {
             anyhow!(tr(
                 "No hay ninguna clave de emisión: crea una en YouTube Studio → Emitir en directo",
                 "There is no stream key: create one in YouTube Studio → Go live",
+                "Aucune clé de flux : crées-en une dans YouTube Studio → Passer au direct",
+                "Não há chave de transmissão: crie uma em YouTube Studio → Transmitir ao vivo",
             ))
         })
     }

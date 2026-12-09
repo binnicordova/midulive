@@ -177,7 +177,12 @@ pub fn connect(client: Arc<Client>, login: String, events: async_channel::Sender
         });
     if let Err(e) = spawned {
         log::error!("Chat de Twitch: no se pudo crear su hilo: {e}");
-        let _ = report.try_send(ChatEvent::Status(ChatStatus::Disconnected(trf!("sin hilo para el chat: {e}", "could not start the chat thread: {e}"))));
+        let _ = report.try_send(ChatEvent::Status(ChatStatus::Disconnected(trf!(
+            "sin hilo para el chat: {e}",
+            "could not start the chat thread: {e}",
+            "impossible de démarrer le fil du chat : {e}",
+            "não foi possível iniciar a thread do chat: {e}",
+        ))));
     }
     handle
 }
@@ -218,7 +223,15 @@ fn session(
             sent = true;
         }
         match ping_sent {
-            Some(at) if at.elapsed() >= PONG_WAIT => bail!("{}", tr("El chat dejó de responder", "The chat stopped responding")),
+            Some(at) if at.elapsed() >= PONG_WAIT => bail!(
+                "{}",
+                tr(
+                    "El chat dejó de responder",
+                    "The chat stopped responding",
+                    "Le chat ne répond plus",
+                    "O chat parou de responder",
+                )
+            ),
             Some(_) => {}
             None if last_data.elapsed() >= PING_AFTER || (sent && last_data.elapsed() >= PING_AFTER_SEND) => {
                 stream.write_all(b"PING :midulive\r\n")?;
@@ -232,7 +245,14 @@ fn session(
             let buffered = stream
                 .conn
                 .process_new_packets()
-                .map_err(|e| anyhow!(e).context(tr("Conexión del chat perdida", "Chat connection lost")))?
+                .map_err(|e| {
+                    anyhow!(e).context(tr(
+                        "Conexión del chat perdida",
+                        "Chat connection lost",
+                        "Connexion au chat perdue",
+                        "Conexão com o chat perdida",
+                    ))
+                })?
                 .plaintext_bytes_to_read()
                 > 0;
             let left = match ping_sent {
@@ -245,7 +265,15 @@ fn session(
             }
         }
         match stream.read(&mut buf) {
-            Ok(0) => bail!("{}", tr("El servidor de chat cerró la conexión", "The chat server closed the connection")),
+            Ok(0) => bail!(
+                "{}",
+                tr(
+                    "El servidor de chat cerró la conexión",
+                    "The chat server closed the connection",
+                    "Le serveur du chat a fermé la connexion",
+                    "O servidor do chat fechou a conexão",
+                )
+            ),
             Ok(n) => {
                 last_data = Instant::now();
                 ping_sent = None;
@@ -254,7 +282,14 @@ fn session(
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
                 continue;
             }
-            Err(e) => return Err(anyhow!(e).context(tr("Conexión del chat perdida", "Chat connection lost"))),
+            Err(e) => {
+                return Err(anyhow!(e).context(tr(
+                    "Conexión del chat perdida",
+                    "Chat connection lost",
+                    "Connexion au chat perdue",
+                    "Conexão com o chat perdida",
+                )));
+            }
         }
         let mut consumed = 0;
         let mut action_result = Ok(());
@@ -279,14 +314,14 @@ fn session(
                     // «Login authentication failed» / «Improperly formatted auth»: token caducado.
                     let text = msg.trailing.unwrap_or_default();
                     if text.to_lowercase().contains("auth") {
-                        action_result = client
-                            .refresh(generation)
-                            .and_then(|()| {
-                                Err(anyhow!(tr(
-                                    "Autenticación del chat rechazada; se reintenta con un token nuevo",
-                                    "Chat authentication rejected; retrying with a new token",
-                                )))
-                            });
+                        action_result = client.refresh(generation).and_then(|()| {
+                            Err(anyhow!(tr(
+                                "Autenticación del chat rechazada; se reintenta con un token nuevo",
+                                "Chat authentication rejected; retrying with a new token",
+                                "Authentification du chat refusée ; nouvel essai avec un nouveau jeton",
+                                "Autenticação do chat recusada; tentando de novo com um token novo",
+                            )))
+                        });
                         break;
                     }
                     let _ = events.send_blocking(ChatEvent::Notice(text));
@@ -306,7 +341,10 @@ fn session(
             return Ok(());
         }
         if pending.len() > 64 * 1024 {
-            bail!("{}", tr("Línea IRC demasiado larga", "IRC line too long"));
+            bail!(
+                "{}",
+                tr("Línea IRC demasiado larga", "IRC line too long", "Ligne IRC trop longue", "Linha IRC longa demais",)
+            );
         }
     }
 }
@@ -439,50 +477,101 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
     let param = |name: &str| msg.tag(&format!("msg-param-{name}"));
     let count = |name: &str| param(name).and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
     match msg.tag("msg-id").unwrap_or_default() {
-        "announcement" => (NoticeKind::Announcement, tr("Anuncio", "Announcement").into()),
+        "announcement" => (NoticeKind::Announcement, tr("Anuncio", "Announcement", "Annonce", "Anúncio").into()),
         id @ ("sub" | "resub") => {
             let plan = match param("sub-plan") {
-                Some("Prime") => tr("Suscripción con Prime", "Prime subscription"),
-                Some("2000") => tr("Suscripción de nivel 2", "Tier 2 subscription"),
-                Some("3000") => tr("Suscripción de nivel 3", "Tier 3 subscription"),
-                _ => tr("Suscripción", "Subscription"),
+                Some("Prime") => {
+                    tr("Suscripción con Prime", "Prime subscription", "Abonnement Prime", "Inscrição com Prime")
+                }
+                Some("2000") => {
+                    tr("Suscripción de nivel 2", "Tier 2 subscription", "Abonnement de niveau 2", "Inscrição nível 2")
+                }
+                Some("3000") => {
+                    tr("Suscripción de nivel 3", "Tier 3 subscription", "Abonnement de niveau 3", "Inscrição nível 3")
+                }
+                _ => tr("Suscripción", "Subscription", "Abonnement", "Inscrição"),
             };
             let months = count("cumulative-months");
-            let text = if months > 1 { trf!("{plan} · {months} meses", "{plan} · {months} months") } else { plan.into() };
+            let text = if months > 1 {
+                trf!(
+                    "{plan} · {months} meses",
+                    "{plan} · {months} months",
+                    "{plan} · {months} mois",
+                    "{plan} · {months} meses",
+                )
+            } else {
+                plan.into()
+            };
             (NoticeKind::Subscription { renewal: id == "resub" }, text)
         }
         "subgift" => {
             let to = param("recipient-display-name").or_else(|| param("recipient-user-name"));
             let bundled = param("community-gift-id").is_some();
             let text = match to {
-                Some(to) => trf!("Regala una suscripción a {to}", "Gifts a subscription to {to}"),
-                None => tr("Regala una suscripción", "Gifts a subscription").into(),
+                Some(to) => trf!(
+                    "Regala una suscripción a {to}",
+                    "Gifts a subscription to {to}",
+                    "Offre un abonnement à {to}",
+                    "Presenteia uma inscrição para {to}",
+                ),
+                None => tr(
+                    "Regala una suscripción",
+                    "Gifts a subscription",
+                    "Offre un abonnement",
+                    "Presenteia uma inscrição",
+                )
+                .into(),
             };
             (NoticeKind::Gift { bundled }, text)
         }
         "submysterygift" => {
             let text = match count("mass-gift-count") {
-                1 => tr("Regala 1 suscripción", "Gifts 1 subscription").into(),
-                n => trf!("Regala {n} suscripciones", "Gifts {n} subscriptions"),
+                1 => tr("Regala 1 suscripción", "Gifts 1 subscription", "Offre 1 abonnement", "Presenteia 1 inscrição")
+                    .into(),
+                n => trf!(
+                    "Regala {n} suscripciones",
+                    "Gifts {n} subscriptions",
+                    "Offre {n} abonnements",
+                    "Presenteia {n} inscrições",
+                ),
             };
             (NoticeKind::Gift { bundled: false }, text)
         }
         "raid" => {
             let text = match count("viewerCount") {
-                1 => tr("Raid con 1 espectador", "Raid with 1 viewer").into(),
-                n => trf!("Raid con {n} espectadores", "Raid with {n} viewers"),
+                1 => {
+                    tr("Raid con 1 espectador", "Raid with 1 viewer", "Raid avec 1 spectateur", "Raid com 1 espectador")
+                        .into()
+                }
+                n => trf!(
+                    "Raid con {n} espectadores",
+                    "Raid with {n} viewers",
+                    "Raid avec {n} spectateurs",
+                    "Raid com {n} espectadores",
+                ),
             };
             (NoticeKind::Raid, text)
         }
         "viewermilestone" if param("category") == Some("watch-streak") => {
             let text = match count("value") {
-                1 => tr("Racha de 1 directo", "1-stream watch streak").into(),
-                n => trf!("Racha de {n} directos", "{n}-stream watch streak"),
+                1 => tr(
+                    "Racha de 1 directo",
+                    "1-stream watch streak",
+                    "Série de 1 live regardé",
+                    "Sequência de 1 live assistida",
+                )
+                .into(),
+                n => trf!(
+                    "Racha de {n} directos",
+                    "{n}-stream watch streak",
+                    "Série de {n} lives regardés",
+                    "Sequência de {n} lives assistidas",
+                ),
             };
             (NoticeKind::Streak, text)
         }
         // El resto, como lo cuenta Twitch (en inglés).
-        _ => (NoticeKind::Other, msg.tag("system-msg").unwrap_or(tr("Aviso", "Notice")).to_string()),
+        _ => (NoticeKind::Other, msg.tag("system-msg").unwrap_or(tr("Aviso", "Notice", "Avis", "Aviso")).to_string()),
     }
 }
 

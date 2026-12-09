@@ -1,0 +1,5 @@
+/* Textos das permissões do macOS, em português. */
+"NSCameraUsageDescription" = "O Midulive usa a câmera como fonte de vídeo para suas transmissões e gravações.";
+"NSMicrophoneUsageDescription" = "O Midulive usa o microfone como fonte de áudio para suas transmissões e gravações.";
+"NSScreenCaptureUsageDescription" = "O Midulive captura as telas e janelas que você adiciona como fontes.";
+"NSAudioCaptureUsageDescription" = "O Midulive captura o áudio do sistema para incluí-lo nas suas transmissões.";

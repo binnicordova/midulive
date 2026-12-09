@@ -1,0 +1,5 @@
+/* Textes des autorisations de macOS, en français. */
+"NSCameraUsageDescription" = "Midulive utilise la caméra comme source vidéo pour tes lives et tes enregistrements.";
+"NSMicrophoneUsageDescription" = "Midulive utilise le micro comme source audio pour tes lives et tes enregistrements.";
+"NSScreenCaptureUsageDescription" = "Midulive capture les écrans et les fenêtres que tu ajoutes comme sources.";
+"NSAudioCaptureUsageDescription" = "Midulive capture l’audio du système pour l’inclure dans tes lives.";

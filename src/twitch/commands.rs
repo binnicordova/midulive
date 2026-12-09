@@ -1,7 +1,7 @@
 //! Comandos del chat («/ban», «/slow»…). Twitch los retiró del IRC en 2023:
 //! salvo `/me`, se ejecutan con la API Helix en nombre del emisor.
 
-use crate::i18n::{is_english, tr};
+use crate::i18n::{Locale, Text, locale, tr};
 
 pub struct CommandInfo {
     pub name: &'static str,
@@ -9,79 +9,278 @@ pub struct CommandInfo {
     pub help: &'static str,
 }
 
-/// Un comando con sus argumentos y su ayuda en español y en inglés.
+/// Un comando con sus argumentos y su ayuda en cada idioma.
 struct Entry {
     name: &'static str,
-    args: (&'static str, &'static str),
-    help: (&'static str, &'static str),
+    args: Text,
+    help: Text,
 }
 
-const fn cmd(name: &'static str, args: (&'static str, &'static str), help: (&'static str, &'static str)) -> Entry {
+const fn cmd(name: &'static str, args: Text, help: Text) -> Entry {
     Entry { name, args, help }
 }
 
 const ENTRIES: &[Entry] = &[
-    cmd("me", ("<mensaje>", "<message>"), ("Envía el mensaje en cursiva y en tu color", "Sends the message in italics and in your color")),
-    cmd("announce", ("<mensaje>", "<message>"), ("Destaca un anuncio en el chat", "Highlights an announcement in the chat")),
-    cmd("ban", ("<usuario> [motivo]", "<user> [reason]"), ("Banea a un usuario del chat", "Bans a user from the chat")),
-    cmd("unban", ("<usuario>", "<user>"), ("Quita el baneo a un usuario", "Unbans a user")),
+    cmd(
+        "me",
+        Text::new("<mensaje>", "<message>", "<message>", "<mensagem>"),
+        Text::new(
+            "Envía el mensaje en cursiva y en tu color",
+            "Sends the message in italics and in your color",
+            "Envoie le message en italique et dans ta couleur",
+            "Envia a mensagem em itálico e na sua cor",
+        ),
+    ),
+    cmd(
+        "announce",
+        Text::new("<mensaje>", "<message>", "<message>", "<mensagem>"),
+        Text::new(
+            "Destaca un anuncio en el chat",
+            "Highlights an announcement in the chat",
+            "Met une annonce en avant dans le chat",
+            "Destaca um anúncio no chat",
+        ),
+    ),
+    cmd(
+        "ban",
+        Text::new("<usuario> [motivo]", "<user> [reason]", "<utilisateur> [raison]", "<usuário> [motivo]"),
+        Text::new(
+            "Banea a un usuario del chat",
+            "Bans a user from the chat",
+            "Bannit un utilisateur du chat",
+            "Bane um usuário do chat",
+        ),
+    ),
+    cmd(
+        "unban",
+        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>"),
+        Text::new(
+            "Quita el baneo a un usuario",
+            "Unbans a user",
+            "Lève le bannissement d’un utilisateur",
+            "Remove o banimento de um usuário",
+        ),
+    ),
     cmd(
         "timeout",
-        ("<usuario> [segundos] [motivo]", "<user> [seconds] [reason]"),
-        ("Expulsa temporalmente (600 s por defecto)", "Times a user out (600 s by default)"),
+        Text::new(
+            "<usuario> [segundos] [motivo]",
+            "<user> [seconds] [reason]",
+            "<utilisateur> [secondes] [raison]",
+            "<usuário> [segundos] [motivo]",
+        ),
+        Text::new(
+            "Expulsa temporalmente (600 s por defecto)",
+            "Times a user out (600 s by default)",
+            "Exclut temporairement (600 s par défaut)",
+            "Suspende um usuário temporariamente (600 s por padrão)",
+        ),
     ),
-    cmd("untimeout", ("<usuario>", "<user>"), ("Quita la expulsión temporal", "Removes a timeout")),
-    cmd("clear", ("", ""), ("Vacía el chat para todos", "Clears the chat for everyone")),
-    cmd("slow", ("[segundos]", "[seconds]"), ("Modo lento (30 s por defecto)", "Slow mode (30 s by default)")),
-    cmd("slowoff", ("", ""), ("Desactiva el modo lento", "Turns off slow mode")),
+    cmd(
+        "untimeout",
+        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>"),
+        Text::new(
+            "Quita la expulsión temporal",
+            "Removes a timeout",
+            "Lève l’exclusion temporaire",
+            "Remove a suspensão temporária",
+        ),
+    ),
+    cmd(
+        "clear",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Vacía el chat para todos",
+            "Clears the chat for everyone",
+            "Vide le chat pour tout le monde",
+            "Limpa o chat para todos",
+        ),
+    ),
+    cmd(
+        "slow",
+        Text::new("[segundos]", "[seconds]", "[secondes]", "[segundos]"),
+        Text::new(
+            "Modo lento (30 s por defecto)",
+            "Slow mode (30 s by default)",
+            "Mode lent (30 s par défaut)",
+            "Modo lento (30 s por padrão)",
+        ),
+    ),
+    cmd(
+        "slowoff",
+        Text::new("", "", "", ""),
+        Text::new("Desactiva el modo lento", "Turns off slow mode", "Désactive le mode lent", "Desativa o modo lento"),
+    ),
     cmd(
         "followers",
-        ("[minutos]", "[minutes]"),
-        ("Sólo seguidores, con antigüedad mínima opcional", "Followers only, with an optional minimum follow time"),
+        Text::new("[minutos]", "[minutes]", "[minutes]", "[minutos]"),
+        Text::new(
+            "Sólo seguidores, con antigüedad mínima opcional",
+            "Followers only, with an optional minimum follow time",
+            "Followers uniquement, avec une ancienneté minimale facultative",
+            "Só seguidores, com tempo mínimo opcional",
+        ),
     ),
-    cmd("followersoff", ("", ""), ("Desactiva el modo sólo seguidores", "Turns off followers-only mode")),
-    cmd("subscribers", ("", ""), ("Sólo suscriptores", "Subscribers only")),
-    cmd("subscribersoff", ("", ""), ("Desactiva el modo sólo suscriptores", "Turns off subscribers-only mode")),
-    cmd("emoteonly", ("", ""), ("Sólo emotes", "Emotes only")),
-    cmd("emoteonlyoff", ("", ""), ("Desactiva el modo sólo emotes", "Turns off emote-only mode")),
-    cmd("uniquechat", ("", ""), ("Impide mensajes repetidos", "Blocks repeated messages")),
-    cmd("uniquechatoff", ("", ""), ("Permite mensajes repetidos", "Allows repeated messages")),
-    cmd("shoutout", ("<canal>", "<channel>"), ("Recomienda otro canal", "Gives a shoutout to another channel")),
-    cmd("raid", ("<canal>", "<channel>"), ("Inicia una raid a otro canal", "Starts a raid to another channel")),
-    cmd("unraid", ("", ""), ("Cancela la raid en curso", "Cancels the current raid")),
-    cmd("mod", ("<usuario>", "<user>"), ("Hace moderador a un usuario", "Makes a user a moderator")),
-    cmd("unmod", ("<usuario>", "<user>"), ("Quita el rango de moderador", "Removes moderator status")),
-    cmd("vip", ("<usuario>", "<user>"), ("Hace VIP a un usuario", "Makes a user a VIP")),
-    cmd("unvip", ("<usuario>", "<user>"), ("Quita el rango de VIP", "Removes VIP status")),
-    cmd("marker", ("[descripción]", "[description]"), ("Marca este momento del directo", "Marks this moment of the stream")),
+    cmd(
+        "followersoff",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Desactiva el modo sólo seguidores",
+            "Turns off followers-only mode",
+            "Désactive le mode followers uniquement",
+            "Desativa o modo só seguidores",
+        ),
+    ),
+    cmd(
+        "subscribers",
+        Text::new("", "", "", ""),
+        Text::new("Sólo suscriptores", "Subscribers only", "Abonnés uniquement", "Só inscritos"),
+    ),
+    cmd(
+        "subscribersoff",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Desactiva el modo sólo suscriptores",
+            "Turns off subscribers-only mode",
+            "Désactive le mode abonnés uniquement",
+            "Desativa o modo só inscritos",
+        ),
+    ),
+    cmd(
+        "emoteonly",
+        Text::new("", "", "", ""),
+        Text::new("Sólo emotes", "Emotes only", "Emotes uniquement", "Só emotes"),
+    ),
+    cmd(
+        "emoteonlyoff",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Desactiva el modo sólo emotes",
+            "Turns off emote-only mode",
+            "Désactive le mode emotes uniquement",
+            "Desativa o modo só emotes",
+        ),
+    ),
+    cmd(
+        "uniquechat",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Impide mensajes repetidos",
+            "Blocks repeated messages",
+            "Bloque les messages répétés",
+            "Bloqueia mensagens repetidas",
+        ),
+    ),
+    cmd(
+        "uniquechatoff",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Permite mensajes repetidos",
+            "Allows repeated messages",
+            "Autorise les messages répétés",
+            "Permite mensagens repetidas",
+        ),
+    ),
+    cmd(
+        "shoutout",
+        Text::new("<canal>", "<channel>", "<chaîne>", "<canal>"),
+        Text::new(
+            "Recomienda otro canal",
+            "Gives a shoutout to another channel",
+            "Recommande une autre chaîne",
+            "Recomenda outro canal",
+        ),
+    ),
+    cmd(
+        "raid",
+        Text::new("<canal>", "<channel>", "<chaîne>", "<canal>"),
+        Text::new(
+            "Inicia una raid a otro canal",
+            "Starts a raid to another channel",
+            "Lance un raid vers une autre chaîne",
+            "Inicia uma raid para outro canal",
+        ),
+    ),
+    cmd(
+        "unraid",
+        Text::new("", "", "", ""),
+        Text::new(
+            "Cancela la raid en curso",
+            "Cancels the current raid",
+            "Annule le raid en cours",
+            "Cancela a raid em andamento",
+        ),
+    ),
+    cmd(
+        "mod",
+        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>"),
+        Text::new(
+            "Hace moderador a un usuario",
+            "Makes a user a moderator",
+            "Nomme un utilisateur modérateur",
+            "Torna um usuário moderador",
+        ),
+    ),
+    cmd(
+        "unmod",
+        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>"),
+        Text::new(
+            "Quita el rango de moderador",
+            "Removes moderator status",
+            "Retire le statut de modérateur",
+            "Remove o status de moderador",
+        ),
+    ),
+    cmd(
+        "vip",
+        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>"),
+        Text::new("Hace VIP a un usuario", "Makes a user a VIP", "Nomme un utilisateur VIP", "Torna um usuário VIP"),
+    ),
+    cmd(
+        "unvip",
+        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>"),
+        Text::new("Quita el rango de VIP", "Removes VIP status", "Retire le statut VIP", "Remove o status de VIP"),
+    ),
+    cmd(
+        "marker",
+        Text::new("[descripción]", "[description]", "[description]", "[descrição]"),
+        Text::new(
+            "Marca este momento del directo",
+            "Marks this moment of the stream",
+            "Marque ce moment du live",
+            "Marca este momento da live",
+        ),
+    ),
     cmd(
         "commercial",
-        ("[30-180]", "[30-180]"),
-        ("Lanza una pausa publicitaria (30 s por defecto)", "Runs a commercial break (30 s by default)"),
+        Text::new("[30-180]", "[30-180]", "[30-180]", "[30-180]"),
+        Text::new(
+            "Lanza una pausa publicitaria (30 s por defecto)",
+            "Runs a commercial break (30 s by default)",
+            "Lance une pause publicitaire (30 s par défaut)",
+            "Inicia um intervalo comercial (30 s por padrão)",
+        ),
     ),
 ];
 
 const COUNT: usize = ENTRIES.len();
 
 /// La tabla de comandos en un idioma (se arma al compilar).
-const fn table(english: bool) -> [CommandInfo; COUNT] {
+const fn table(locale: Locale) -> [CommandInfo; COUNT] {
     const EMPTY: CommandInfo = CommandInfo { name: "", args: "", help: "" };
     let mut out = [EMPTY; COUNT];
     let mut i = 0;
     while i < COUNT {
         let e = &ENTRIES[i];
-        out[i] = CommandInfo {
-            name: e.name,
-            args: if english { e.args.1 } else { e.args.0 },
-            help: if english { e.help.1 } else { e.help.0 },
-        };
+        out[i] = CommandInfo { name: e.name, args: e.args.get(locale), help: e.help.get(locale) };
         i += 1;
     }
     out
 }
 
-static SPANISH: [CommandInfo; COUNT] = table(false);
-static ENGLISH: [CommandInfo; COUNT] = table(true);
+/// Una tabla por idioma, en el orden de `Locale::ALL`.
+static TABLES: [[CommandInfo; COUNT]; Locale::ALL.len()] =
+    [table(Locale::ALL[0]), table(Locale::ALL[1]), table(Locale::ALL[2]), table(Locale::ALL[3])];
 
 /// Los comandos, con sus argumentos y su ayuda en el idioma actual
 /// (`COMMANDS.iter()`, `COMMANDS.len()`… como si fuera la tabla).
@@ -93,7 +292,7 @@ impl std::ops::Deref for Commands {
     type Target = [CommandInfo];
 
     fn deref(&self) -> &[CommandInfo] {
-        if is_english() { &ENGLISH } else { &SPANISH }
+        &TABLES[locale() as usize]
     }
 }
 
@@ -132,14 +331,25 @@ pub enum Command {
 
 fn user_arg(arg: Option<&str>, usage: &str) -> Result<String, String> {
     let user = arg.unwrap_or_default().trim_start_matches('@').to_lowercase();
-    if user.is_empty() { Err(trf!("Uso: {usage}", "Usage: {usage}")) } else { Ok(user) }
+    if user.is_empty() {
+        Err(trf!("Uso: {usage}", "Usage: {usage}", "Utilisation : {usage}", "Uso: {usage}",))
+    } else {
+        Ok(user)
+    }
 }
 
 fn number(arg: Option<&str>, default: u32, range: std::ops::RangeInclusive<u32>, what: &str) -> Result<u32, String> {
     let Some(arg) = arg else { return Ok(default) };
     match arg.parse::<u32>() {
         Ok(n) if range.contains(&n) => Ok(n),
-        _ => Err(trf!("{what}: entre {} y {}", "{what}: between {} and {}", range.start(), range.end())),
+        _ => Err(trf!(
+            "{what}: entre {} y {}",
+            "{what}: between {} and {}",
+            "{what} : entre {} et {}",
+            "{what}: entre {} e {}",
+            range.start(),
+            range.end()
+        )),
     }
 }
 
@@ -162,28 +372,76 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
     let tail_after = |n: usize| tail_after(args, n);
     let command = match name.to_lowercase().as_str() {
         "me" if !args.is_empty() => Command::Me(args.to_string()),
-        "me" => return Err(tr("Uso: /me <mensaje>", "Usage: /me <message>").into()),
+        "me" => {
+            return Err(tr(
+                "Uso: /me <mensaje>",
+                "Usage: /me <message>",
+                "Utilisation : /me <message>",
+                "Uso: /me <mensagem>",
+            )
+            .into());
+        }
         "announce" if !args.is_empty() => Command::Announce(args.to_string()),
-        "announce" => return Err(tr("Uso: /announce <mensaje>", "Usage: /announce <message>").into()),
-        "ban" => Command::Ban { user: user_arg(words.next(), tr("/ban <usuario> [motivo]", "/ban <user> [reason]"))?, reason: tail_after(1) },
-        "unban" => Command::Unban(user_arg(words.next(), tr("/unban <usuario>", "/unban <user>"))?),
+        "announce" => {
+            return Err(tr(
+                "Uso: /announce <mensaje>",
+                "Usage: /announce <message>",
+                "Utilisation : /announce <message>",
+                "Uso: /announce <mensagem>",
+            )
+            .into());
+        }
+        "ban" => Command::Ban {
+            user: user_arg(
+                words.next(),
+                tr(
+                    "/ban <usuario> [motivo]",
+                    "/ban <user> [reason]",
+                    "/ban <utilisateur> [raison]",
+                    "/ban <usuário> [motivo]",
+                ),
+            )?,
+            reason: tail_after(1),
+        },
+        "unban" => Command::Unban(user_arg(
+            words.next(),
+            tr("/unban <usuario>", "/unban <user>", "/unban <utilisateur>", "/unban <usuário>"),
+        )?),
         "timeout" => {
-            let user = user_arg(words.next(), tr("/timeout <usuario> [segundos] [motivo]", "/timeout <user> [seconds] [reason]"))?;
+            let user = user_arg(
+                words.next(),
+                tr(
+                    "/timeout <usuario> [segundos] [motivo]",
+                    "/timeout <user> [seconds] [reason]",
+                    "/timeout <utilisateur> [secondes] [raison]",
+                    "/timeout <usuário> [segundos] [motivo]",
+                ),
+            )?;
             let second = words.next();
             match second.map(|s| s.parse::<u32>()) {
                 Some(Ok(_)) => Command::Timeout {
                     user,
-                    seconds: number(second, 600, 1..=1_209_600, tr("Segundos", "Seconds"))?,
+                    seconds: number(second, 600, 1..=1_209_600, tr("Segundos", "Seconds", "Secondes", "Segundos"))?,
                     reason: tail_after(2),
                 },
                 _ => Command::Timeout { user, seconds: 600, reason: tail_after(1) },
             }
         }
-        "untimeout" => Command::Unban(user_arg(words.next(), tr("/untimeout <usuario>", "/untimeout <user>"))?),
+        "untimeout" => Command::Unban(user_arg(
+            words.next(),
+            tr("/untimeout <usuario>", "/untimeout <user>", "/untimeout <utilisateur>", "/untimeout <usuário>"),
+        )?),
         "clear" => Command::Clear,
-        "slow" => Command::Slow(Some(number(words.next(), 30, 3..=120, tr("Segundos", "Seconds"))?)),
+        "slow" => {
+            Command::Slow(Some(number(words.next(), 30, 3..=120, tr("Segundos", "Seconds", "Secondes", "Segundos"))?))
+        }
         "slowoff" => Command::Slow(None),
-        "followers" => Command::Followers(Some(number(words.next(), 0, 0..=129_600, tr("Minutos", "Minutes"))?)),
+        "followers" => Command::Followers(Some(number(
+            words.next(),
+            0,
+            0..=129_600,
+            tr("Minutos", "Minutes", "Minutes", "Minutos"),
+        )?)),
         "followersoff" => Command::Followers(None),
         "subscribers" => Command::Subscribers(true),
         "subscribersoff" => Command::Subscribers(false),
@@ -191,16 +449,49 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
         "emoteonlyoff" => Command::EmoteOnly(false),
         "uniquechat" => Command::UniqueChat(true),
         "uniquechatoff" => Command::UniqueChat(false),
-        "shoutout" => Command::Shoutout(user_arg(words.next(), tr("/shoutout <canal>", "/shoutout <channel>"))?),
-        "raid" => Command::Raid(user_arg(words.next(), tr("/raid <canal>", "/raid <channel>"))?),
+        "shoutout" => Command::Shoutout(user_arg(
+            words.next(),
+            tr("/shoutout <canal>", "/shoutout <channel>", "/shoutout <chaîne>", "/shoutout <canal>"),
+        )?),
+        "raid" => Command::Raid(user_arg(
+            words.next(),
+            tr("/raid <canal>", "/raid <channel>", "/raid <chaîne>", "/raid <canal>"),
+        )?),
         "unraid" => Command::Unraid,
-        "mod" => Command::Mod(user_arg(words.next(), tr("/mod <usuario>", "/mod <user>"))?, true),
-        "unmod" => Command::Mod(user_arg(words.next(), tr("/unmod <usuario>", "/unmod <user>"))?, false),
-        "vip" => Command::Vip(user_arg(words.next(), tr("/vip <usuario>", "/vip <user>"))?, true),
-        "unvip" => Command::Vip(user_arg(words.next(), tr("/unvip <usuario>", "/unvip <user>"))?, false),
+        "mod" => Command::Mod(
+            user_arg(words.next(), tr("/mod <usuario>", "/mod <user>", "/mod <utilisateur>", "/mod <usuário>"))?,
+            true,
+        ),
+        "unmod" => Command::Mod(
+            user_arg(
+                words.next(),
+                tr("/unmod <usuario>", "/unmod <user>", "/unmod <utilisateur>", "/unmod <usuário>"),
+            )?,
+            false,
+        ),
+        "vip" => Command::Vip(
+            user_arg(words.next(), tr("/vip <usuario>", "/vip <user>", "/vip <utilisateur>", "/vip <usuário>"))?,
+            true,
+        ),
+        "unvip" => Command::Vip(
+            user_arg(
+                words.next(),
+                tr("/unvip <usuario>", "/unvip <user>", "/unvip <utilisateur>", "/unvip <usuário>"),
+            )?,
+            false,
+        ),
         "marker" => Command::Marker(args.chars().take(140).collect()),
-        "commercial" => Command::Commercial(number(words.next(), 30, 30..=180, tr("Duración", "Duration"))?),
-        other => return Err(trf!("Comando desconocido: /{other}", "Unknown command: /{other}")),
+        "commercial" => {
+            Command::Commercial(number(words.next(), 30, 30..=180, tr("Duración", "Duration", "Durée", "Duração"))?)
+        }
+        other => {
+            return Err(trf!(
+                "Comando desconocido: /{other}",
+                "Unknown command: /{other}",
+                "Commande inconnue : /{other}",
+                "Comando desconhecido: /{other}",
+            ));
+        }
     };
     Ok(Some(command))
 }

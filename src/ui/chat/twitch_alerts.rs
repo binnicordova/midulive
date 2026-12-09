@@ -62,13 +62,21 @@ impl Chat {
             text: tr(
                 "¡Esto es una alerta de prueba! Sólo se ve aquí, no en el directo.",
                 "This is a test alert! It only shows here, not on stream.",
+                "Ceci est une alerte de test ! Elle n’apparaît qu’ici, pas en direct.",
+                "Este é um alerta de teste! Ele só aparece aqui, não na transmissão.",
             )
             .into(),
             action: false,
             badges: Vec::new(),
             label: Some(Label {
                 icon: AppIcon::Star,
-                text: tr("Suscripción de nivel 1 · 12 meses", "Tier 1 subscription · 12 months").into(),
+                text: tr(
+                    "Suscripción de nivel 1 · 12 meses",
+                    "Tier 1 subscription · 12 months",
+                    "Abonnement de niveau 1 · 12 mois",
+                    "Inscrição nível 1 · 12 meses",
+                )
+                .into(),
                 color: 0xBF94FF,
             }),
             super_chat: None,

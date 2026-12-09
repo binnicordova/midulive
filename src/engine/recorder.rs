@@ -54,11 +54,26 @@ impl Recorder {
         request_keyframe: super::video_encoder::KeyframeRequester,
         workers: &OutputWorkers,
     ) -> Result<Self> {
-        std::fs::create_dir_all(dir).with_context(|| trf!("No se pudo crear la carpeta {dir}", "Could not create the folder {dir}"))?;
+        std::fs::create_dir_all(dir).with_context(|| {
+            trf!(
+                "No se pudo crear la carpeta {dir}",
+                "Could not create the folder {dir}",
+                "Impossible de créer le dossier {dir}",
+                "Não foi possível criar a pasta {dir}",
+            )
+        })?;
         let dir_path = Path::new(dir);
         check_free_space(dir_path)?;
         let path = unique_path(dir_path, "mp4");
-        let file = File::create(&path).with_context(|| trf!("No se pudo crear {}", "Could not create {}", path.display()))?;
+        let file = File::create(&path).with_context(|| {
+            trf!(
+                "No se pudo crear {}",
+                "Could not create {}",
+                "Impossible de créer {}",
+                "Não foi possível criar {}",
+                path.display()
+            )
+        })?;
         let writer = BufWriter::with_capacity(1 << 20, file);
         let mut container = Mp4Writer::new(writer, &info)?;
         let (tx, rx) = bounded::<MediaPacket>(RECORD_QUEUE_CAPACITY);
@@ -120,7 +135,12 @@ impl Recorder {
                     *error2.lock() = Some(e.to_string());
                 }
             })
-            .context(tr("No se pudo iniciar el hilo de grabación", "Could not start the recording thread"))?;
+            .context(tr(
+                "No se pudo iniciar el hilo de grabación",
+                "Could not start the recording thread",
+                "Impossible de démarrer le fil d’enregistrement",
+                "Não foi possível iniciar a thread de gravação",
+            ))?;
         workers.track(worker);
         Ok(Self { tx, path, bytes, error, dropped: AtomicU64::new(0), delivery })
     }
@@ -185,7 +205,9 @@ fn check_free_space(dir: &Path) -> std::io::Result<()> {
         let gb = free as f64 / 1e9;
         return Err(std::io::Error::other(trf!(
             "Queda poco espacio en el disco ({gb:.1} GB): grabación cerrada",
-            "Low disk space ({gb:.1} GB): recording closed"
+            "Low disk space ({gb:.1} GB): recording closed",
+            "Espace disque faible ({gb:.1} Go) : enregistrement fermé",
+            "Pouco espaço em disco ({gb:.1} GB): gravação encerrada"
         )));
     }
     Ok(())
@@ -675,7 +697,12 @@ impl<W: Write + Seek + Send + Durable> Container for Mp4Writer<W> {
         let size = u32::try_from(data.len()).map_err(|_| {
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                tr("Muestra demasiado grande para la tabla stsz", "Sample too large for the stsz table"),
+                tr(
+                    "Muestra demasiado grande para la tabla stsz",
+                    "Sample too large for the stsz table",
+                    "Échantillon trop volumineux pour la table stsz",
+                    "Amostra grande demais para a tabela stsz",
+                ),
             )
         })?;
         self.ensure_mdat_open()?;
@@ -795,8 +822,14 @@ impl MovieIndex {
                 // El redondeo de RTMP llega a 1 ms. Sólo un hueco real cambia
                 // la duración AAC nominal de 1024 muestras.
                 let next = if wire_dts > expected + u64::from(AUDIO_TIMESCALE / 1000) { wire_dts } else { expected };
-                index.audio.timing.push(u32::try_from(next - index.audio_last)
-                    .map_err(|_| std::io::Error::other(tr("Hueco de audio fuera de rango", "Audio gap out of range")))?)?;
+                index.audio.timing.push(u32::try_from(next - index.audio_last).map_err(|_| {
+                    std::io::Error::other(tr(
+                        "Hueco de audio fuera de rango",
+                        "Audio gap out of range",
+                        "Trou audio hors limites",
+                        "Lacuna de áudio fora do intervalo",
+                    ))
+                })?)?;
                 index.audio_last = next;
             } else {
                 index.audio_first = Some(wire_dts);

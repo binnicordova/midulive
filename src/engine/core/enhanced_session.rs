@@ -257,7 +257,12 @@ impl Engine {
         let _init = self.inner.pipeline_init.lock();
         let fps = config.video.fps.max(1);
         let out = &config.output;
-        let first = plan.tracks.first().context(tr("Twitch no ha devuelto calidades", "Twitch returned no quality levels"))?;
+        let first = plan.tracks.first().context(tr(
+            "Twitch no ha devuelto calidades",
+            "Twitch returned no quality levels",
+            "Twitch n’a renvoyé aucun niveau de qualité",
+            "A Twitch não retornou nenhum nível de qualidade",
+        ))?;
         let first_div = first.divisor.max(1);
         let hub = Arc::new(Hub {
             interleaver: Some(Mutex::new(Interleaver::new(plan.tracks.len()))),
@@ -300,7 +305,14 @@ impl Engine {
                 keyframes.clone(),
             )
             .with_context(|| {
-                trf!("No se pudo crear el codificador de {}×{}", "Could not create the {}×{} encoder", t.width, t.height)
+                trf!(
+                    "No se pudo crear el codificador de {}×{}",
+                    "Could not create the {}×{} encoder",
+                    "Impossible de créer l’encodeur {}×{}",
+                    "Não foi possível criar o codificador de {}×{}",
+                    t.width,
+                    t.height
+                )
             })?;
             sizes[ix(t.canvas)] = Some(match t.canvas {
                 Canvas::Main => (config.video.width, config.video.height),

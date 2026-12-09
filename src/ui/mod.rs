@@ -1,5 +1,6 @@
 //! Interfaz GPUI: arranque de la app, tema, recursos y utilidades compartidas.
 
+mod a11y;
 mod about;
 mod clipboard;
 mod dialogs;
@@ -305,64 +306,105 @@ fn bind_keys(cx: &mut App) {
 pub fn set_menus(cx: &mut App) {
     cx.set_menus([
         Menu::new("Midulive").items([
-            MenuItem::action(tr("Acerca de Midulive", "About Midulive"), ShowAbout),
+            MenuItem::action(
+                tr("Acerca de Midulive", "About Midulive", "À propos de Midulive", "Sobre o Midulive"),
+                ShowAbout,
+            ),
             MenuItem::separator(),
-            MenuItem::action(tr("Ajustes…", "Settings…"), OpenSettings),
+            MenuItem::action(tr("Ajustes…", "Settings…", "Réglages…", "Ajustes…"), OpenSettings),
             MenuItem::separator(),
-            MenuItem::action(tr("Salir de Midulive", "Quit Midulive"), Quit),
+            MenuItem::action(tr("Salir de Midulive", "Quit Midulive", "Quitter Midulive", "Sair do Midulive"), Quit),
         ]),
-        Menu::new(tr("Edición", "Edit")).items([
-            MenuItem::action(tr("Deshacer", "Undo"), Undo),
-            MenuItem::action(tr("Rehacer", "Redo"), Redo),
+        Menu::new(tr("Edición", "Edit", "Édition", "Editar")).items([
+            MenuItem::action(tr("Deshacer", "Undo", "Annuler", "Desfazer"), Undo),
+            MenuItem::action(tr("Rehacer", "Redo", "Rétablir", "Refazer"), Redo),
             MenuItem::separator(),
-            MenuItem::action(tr("Copiar escena o fuente", "Copy Scene or Source"), CopyItem),
-            MenuItem::action(tr("Pegar", "Paste"), PasteItem),
+            MenuItem::action(
+                tr(
+                    "Copiar escena o fuente",
+                    "Copy Scene or Source",
+                    "Copier la scène ou la source",
+                    "Copiar cena ou fonte",
+                ),
+                CopyItem,
+            ),
+            MenuItem::action(tr("Pegar", "Paste", "Coller", "Colar"), PasteItem),
         ]),
-        Menu::new(tr("Emisión", "Stream")).items([
-            MenuItem::action(tr("Iniciar / detener transmisión", "Start / Stop Streaming"), ToggleStream),
-            MenuItem::action(tr("Iniciar / detener grabación", "Start / Stop Recording"), ToggleRecord),
+        Menu::new(tr("Emisión", "Stream", "Diffusion", "Transmissão")).items([
+            MenuItem::action(
+                tr(
+                    "Iniciar / detener transmisión",
+                    "Start / Stop Streaming",
+                    "Démarrer / arrêter la diffusion",
+                    "Iniciar / parar transmissão",
+                ),
+                ToggleStream,
+            ),
+            MenuItem::action(
+                tr(
+                    "Iniciar / detener grabación",
+                    "Start / Stop Recording",
+                    "Démarrer / arrêter l’enregistrement",
+                    "Iniciar / parar gravação",
+                ),
+                ToggleRecord,
+            ),
             MenuItem::separator(),
-            MenuItem::action(tr("Mostrar / ocultar panel de chat", "Show / Hide Chat Panel"), ToggleChatPanel),
+            MenuItem::action(
+                tr(
+                    "Mostrar / ocultar panel de chat",
+                    "Show / Hide Chat Panel",
+                    "Afficher / masquer le panneau du chat",
+                    "Mostrar / ocultar painel do chat",
+                ),
+                ToggleChatPanel,
+            ),
         ]),
     ]);
 }
 
 pub fn run() {
-    gpui_kit::application().with_assets(AppAssets).with_quit_mode(QuitMode::LastWindowClosed).run(
-        |cx: &mut App| {
-            gpui_kit::init(cx);
-            apply_theme(cx);
-            bind_keys(cx);
-            // El idioma del sistema antes de cargar: una configuración nueva crea
-            // su escena por defecto con el nombre en ese idioma.
-            crate::i18n::apply(crate::i18n::Language::System);
-            let config = Config::load();
-            crate::i18n::apply(config.ui.language);
-            set_menus(cx);
-            let bounds = Bounds::centered(None, size(px(1320.), px(860.)), cx);
-            let opened = gpui_kit::open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    window_min_size: Some(size(px(1040.), px(640.))),
-                    titlebar: Some(TitlebarOptions {
-                        // gpui-component coloca los semáforos para una barra de 34 px (y = 9);
-                        // la nuestra es más alta, así que los bajamos para centrarlos.
-                        traffic_light_position: Some(point(px(9.), px(9. + (main_view::TOP_HEIGHT - 34.) / 2.))),
-                        ..TitleBar::title_bar_options()
-                    }),
-                    ..TitleBar::window_options()
-                },
-                cx,
-                |window, cx| cx.new(|cx| main_view::Shell::new(config, window, cx)),
+    gpui_kit::application().with_assets(AppAssets).with_quit_mode(QuitMode::LastWindowClosed).run(|cx: &mut App| {
+        gpui_kit::init(cx);
+        apply_theme(cx);
+        bind_keys(cx);
+        // El idioma del sistema antes de cargar: una configuración nueva crea
+        // su escena por defecto con el nombre en ese idioma.
+        crate::i18n::apply(crate::i18n::Language::System);
+        let config = Config::load();
+        crate::i18n::apply(config.ui.language);
+        set_menus(cx);
+        let bounds = Bounds::centered(None, size(px(1320.), px(860.)), cx);
+        let opened = gpui_kit::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(1040.), px(640.))),
+                titlebar: Some(TitlebarOptions {
+                    // gpui-component coloca los semáforos para una barra de 34 px (y = 9);
+                    // la nuestra es más alta, así que los bajamos para centrarlos.
+                    traffic_light_position: Some(point(px(9.), px(9. + (main_view::TOP_HEIGHT - 34.) / 2.))),
+                    ..TitleBar::title_bar_options()
+                }),
+                ..TitleBar::window_options()
+            },
+            cx,
+            |window, cx| cx.new(|cx| main_view::Shell::new(config, window, cx)),
+        );
+        if let Err(error) = opened {
+            eprintln!(
+                "{}",
+                trf!(
+                    "No se pudo abrir la ventana: {error:#}",
+                    "Could not open the window: {error:#}",
+                    "Impossible d’ouvrir la fenêtre : {error:#}",
+                    "Não foi possível abrir a janela: {error:#}",
+                )
             );
-            if let Err(error) = opened {
-                eprintln!("{}", trf!("No se pudo abrir la ventana: {error:#}", "Could not open the window: {error:#}"));
-                cx.quit();
-                return;
-            }
-            cx.activate(true);
-        },
-    );
+            cx.quit();
+            return;
+        }
+        cx.activate(true);
+    });
 }
 
 /// Cifras de ancho fijo (OpenType `tnum`): un contador que cambia no mueve lo
