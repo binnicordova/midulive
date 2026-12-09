@@ -3,7 +3,7 @@
 use super::{frame, open, open_shell, test_config};
 use crate::config::{BrowserSource, Canvas, Mask, Platform, SourceKind, TransitionKind};
 use crate::engine::FrameHealth;
-use crate::ui::main_view::{format_count, preflight_problems};
+use crate::ui::main_view::preflight_problems;
 use crate::ui::dialogs;
 use gpui_kit::{AppContext as _, TestAppContext};
 use gpui_kit::component::WindowExt as _;
@@ -170,14 +170,6 @@ fn preflight_lists_what_to_fix() {
     kick.enabled = true;
     let problems = preflight_problems(&config, true, &[]);
     assert_eq!(problems, ["Kick: falta la clave de emisión."]);
-}
-
-#[test]
-fn counts_use_spanish_thousands() {
-    assert_eq!(format_count(0), "0");
-    assert_eq!(format_count(999), "999");
-    assert_eq!(format_count(1234), "1.234");
-    assert_eq!(format_count(1234567), "1.234.567");
 }
 
 #[gpui_kit::test]

@@ -217,10 +217,7 @@ fn session(
             sent = true;
         }
         match ping_sent {
-            Some(at) if at.elapsed() >= PONG_WAIT => bail!(
-                "{}",
-                tr!("twitch.chat.the_chat_stopped_responding")
-            ),
+            Some(at) if at.elapsed() >= PONG_WAIT => bail!("{}", tr!("twitch.chat.the_chat_stopped_responding")),
             Some(_) => {}
             None if last_data.elapsed() >= PING_AFTER || (sent && last_data.elapsed() >= PING_AFTER_SEND) => {
                 stream.write_all(b"PING :midulive\r\n")?;
@@ -249,10 +246,7 @@ fn session(
             }
         }
         match stream.read(&mut buf) {
-            Ok(0) => bail!(
-                "{}",
-                tr!("twitch.chat.the_chat_server_closed_the")
-            ),
+            Ok(0) => bail!("{}", tr!("twitch.chat.the_chat_server_closed_the")),
             Ok(n) => {
                 last_data = Instant::now();
                 ping_sent = None;
@@ -261,9 +255,7 @@ fn session(
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
                 continue;
             }
-            Err(e) => {
-                return Err(anyhow!(e).context(tr!("twitch.chat.chat_connection_lost")));
-            }
+            Err(e) => return Err(anyhow!(e).context(tr!("twitch.chat.chat_connection_lost"))),
         }
         let mut consumed = 0;
         let mut action_result = Ok(());
@@ -310,10 +302,7 @@ fn session(
             return Ok(());
         }
         if pending.len() > 64 * 1024 {
-            bail!(
-                "{}",
-                tr!("twitch.chat.irc_line_too_long")
-            );
+            bail!("{}", tr!("twitch.chat.irc_line_too_long"));
         }
     }
 }
@@ -446,10 +435,7 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
     let param = |name: &str| msg.tag(&format!("msg-param-{name}"));
     let count = |name: &str| param(name).and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
     match msg.tag("msg-id").unwrap_or_default() {
-        "announcement" => (
-            NoticeKind::Announcement,
-            tr!("twitch.chat.announcement").into(),
-        ),
+        "announcement" => (NoticeKind::Announcement, tr!("twitch.chat.announcement").into()),
         id @ ("sub" | "resub") => {
             let plan = match param("sub-plan") {
                 Some("Prime") => tr!("twitch.chat.prime_subscription"),
@@ -475,32 +461,19 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
             (NoticeKind::Gift { bundled }, text)
         }
         "submysterygift" => {
-            let text = match count("mass-gift-count") {
-                1 => tr!("twitch.chat.gifts_1_subscription").into(),
-                n => tr!("twitch.chat.gifts_subscriptions", { n }),
-            };
+            let text = tr!("twitch.chat.gifts_subscriptions", { n: count("mass-gift-count") });
             (NoticeKind::Gift { bundled: false }, text)
         }
         "raid" => {
-            let text = match count("viewerCount") {
-                1 => tr!("twitch.chat.raid_with_1_viewer").into(),
-                n => tr!("twitch.chat.raid_with_viewers", { n }),
-            };
+            let text = tr!("twitch.chat.raid_with_viewers", { n: count("viewerCount") });
             (NoticeKind::Raid, text)
         }
         "viewermilestone" if param("category") == Some("watch-streak") => {
-            let text = match count("value") {
-                1 => tr!("twitch.chat.1_stream_watch_streak").into(),
-                n => tr!("twitch.chat.stream_watch_streak", { n }),
-            };
+            let text = tr!("twitch.chat.stream_watch_streak", { n: count("value") });
             (NoticeKind::Streak, text)
         }
         // El resto, como lo cuenta Twitch (en inglés).
-        _ => (
-            NoticeKind::Other,
-            msg.tag("system-msg")
-                .unwrap_or(tr!("twitch.chat.notice")).to_string(),
-        ),
+        _ => (NoticeKind::Other, msg.tag("system-msg") .unwrap_or(tr!("twitch.chat.notice")).to_string()),
     }
 }
 

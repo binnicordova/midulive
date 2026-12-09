@@ -19,6 +19,7 @@ mod mouse_tests;
 #[cfg(test)]
 mod ui_tests;
 
+use crate::i18n::Decimal;
 use crate::config::{Config, Platform};
 use gpui_kit::component::{Icon, Sizable as _, Theme, ThemeMode, TitleBar};
 use gpui_kit::*;
@@ -305,48 +306,24 @@ fn bind_keys(cx: &mut App) {
 pub fn set_menus(cx: &mut App) {
     cx.set_menus([
         Menu::new("Midulive").items([
-            MenuItem::action(
-                tr!("ui.about_midulive"),
-                ShowAbout,
-            ),
+            MenuItem::action(tr!("ui.about_midulive"), ShowAbout),
             MenuItem::separator(),
-            MenuItem::action(
-                tr!("ui.settings_menu"),
-                OpenSettings,
-            ),
+            MenuItem::action(tr!("ui.settings_menu"), OpenSettings),
             MenuItem::separator(),
-            MenuItem::action(
-                tr!("ui.quit_midulive"),
-                Quit,
-            ),
+            MenuItem::action(tr!("ui.quit_midulive"), Quit),
         ]),
         Menu::new(tr!("ui.edit")).items([
             MenuItem::action(tr!("ui.undo"), Undo),
-            MenuItem::action(
-                tr!("ui.redo"),
-                Redo,
-            ),
+            MenuItem::action(tr!("ui.redo"), Redo),
             MenuItem::separator(),
-            MenuItem::action(
-                tr!("ui.copy_scene_or_source"),
-                CopyItem,
-            ),
+            MenuItem::action(tr!("ui.copy_scene_or_source"), CopyItem),
             MenuItem::action(tr!("common.paste"), PasteItem),
         ]),
         Menu::new(tr!("common.stream")).items([
-            MenuItem::action(
-                tr!("ui.start_stop_streaming"),
-                ToggleStream,
-            ),
-            MenuItem::action(
-                tr!("ui.start_stop_recording"),
-                ToggleRecord,
-            ),
+            MenuItem::action(tr!("ui.start_stop_streaming"), ToggleStream),
+            MenuItem::action(tr!("ui.start_stop_recording"), ToggleRecord),
             MenuItem::separator(),
-            MenuItem::action(
-                tr!("ui.show_hide_chat_panel"),
-                ToggleChatPanel,
-            ),
+            MenuItem::action(tr!("ui.show_hide_chat_panel"), ToggleChatPanel),
         ]),
     ]);
 }
@@ -400,13 +377,13 @@ pub fn tabular_figures() -> FontFeatures {
 /// la barra de estado no baile cuando cambian las cifras. Con
 /// [`tabular_figures`], basta con que la plantilla tenga tantos dígitos como el
 /// valor más largo esperado.
-pub fn steady(text: impl Into<SharedString>, template: &'static str) -> Div {
+pub fn steady(text: impl Into<SharedString>, template: impl Into<SharedString>) -> Div {
     div()
         .flex()
         .flex_col()
         .whitespace_nowrap()
         // Sin alto ni pintura: sólo aporta su ancho.
-        .child(div().h_0().overflow_hidden().child(template))
+        .child(div().h_0().overflow_hidden().child(template.into()))
         .child(text.into())
 }
 
@@ -418,7 +395,11 @@ pub fn format_clock(secs: u64) -> String {
 pub fn format_bytes(bytes: u64) -> String {
     const MB: f64 = 1024.0 * 1024.0;
     let b = bytes as f64;
-    if b >= 1024.0 * MB { format!("{:.2} GB", b / (1024.0 * MB)) } else { format!("{:.1} MB", b / MB) }
+    if b >= 1024.0 * MB {
+        format!("{} GB", Decimal::new(b / (1024.0 * MB), 2))
+    } else {
+        format!("{} MB", Decimal::new(b / MB, 1))
+    }
 }
 
 /// Acepta "#RRGGBB", "RRGGBB" o "#RGB".
@@ -442,8 +423,9 @@ mod tests {
     #[core::prelude::v1::test]
     fn formats() {
         assert_eq!(format_clock(3723), "01:02:03");
-        assert_eq!(format_bytes(5 * 1024 * 1024), "5.0 MB");
-        assert_eq!(format_bytes(3 * 1024 * 1024 * 1024), "3.00 GB");
+        // Los tests corren en español: coma decimal.
+        assert_eq!(format_bytes(5 * 1024 * 1024), "5,0 MB");
+        assert_eq!(format_bytes(3 * 1024 * 1024 * 1024), "3,00 GB");
     }
 
     #[core::prelude::v1::test]

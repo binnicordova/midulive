@@ -2,6 +2,7 @@
 //! composición y la codificación van de verdad por GPU / hardware o han caído
 //! a la CPU, y qué hacer para arreglarlo.
 
+use crate::i18n::Percent;
 use super::main_view::MainView;
 use super::{palette, settings};
 use crate::config::EncoderKind;
@@ -39,7 +40,7 @@ pub fn status_item(main: &Entity<MainView>, cx: &App) -> Stateful<Div> {
     let level = gpu::level(&found);
     let text = match (&s.gpu.renderer, s.gpu.utilization) {
         (Renderer::Failed, _) => tr!("ui.gpu.gpu_no_metal").to_string(),
-        (_, Some(u)) => tr!("ui.gpu.gpu", { u: format!("{u:.0}") }),
+        (_, Some(u)) => tr!("ui.gpu.gpu", { u: Percent::new(u.into(), 0) }),
         (_, None) => "GPU".to_string(),
     };
     let tooltip = match found.first() {
@@ -101,9 +102,6 @@ fn panel_body(main: &Entity<MainView>, cx: &App) -> Div {
     let theme = cx.theme();
     let summary = match level {
         Level::Ok => tr!("ui.gpu.everything_runs_on_the_gpu").to_string(),
-        _ if found.len() == 1 => {
-            tr!("ui.gpu.1_warning").to_string()
-        }
         _ => tr!("ui.gpu.warnings", { count: found.len() }),
     };
     v_flex()
@@ -144,14 +142,8 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
     };
     let (composition, composition_level) = match &s.gpu.renderer {
         Renderer::Metal { name, .. } => (format!("Metal · {name}"), Level::Ok),
-        Renderer::Pending => (
-            tr!("ui.gpu.not_compositing_yet").into(),
-            Level::Ok,
-        ),
-        Renderer::Failed => (
-            tr!("ui.gpu.no_gpu_could_not_create").into(),
-            Level::Bad,
-        ),
+        Renderer::Pending => (tr!("ui.gpu.not_compositing_yet").into(), Level::Ok),
+        Renderer::Failed => (tr!("ui.gpu.no_gpu_could_not_create").into(), Level::Bad),
     };
     let encoder_rows: Vec<Div> = if s.encoders.is_empty() {
         let level = if configured == EncoderKind::H264Software { Level::Warn } else { Level::Ok };
@@ -180,28 +172,16 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
     };
     let usage = match (s.gpu.utilization, s.gpu.utilization_avg) {
         (Some(u), Some(avg)) => (
-            tr!("ui.gpu.system_wide", { u: format!("{u:.0}") }),
+            tr!("ui.gpu.system_wide", { u: Percent::new(u.into(), 0) }),
             Some(if avg >= gpu::BUSY_PERCENT { Level::Warn } else { Level::Ok }),
         ),
-        _ => (
-            tr!("ui.gpu.not_available").to_string(),
-            None,
-        ),
+        _ => (tr!("ui.gpu.not_available").to_string(), None),
     };
     let thermal = match s.gpu.thermal {
         Thermal::Nominal => ("Normal", Level::Ok),
-        Thermal::Fair => (
-            tr!("ui.gpu.slightly_elevated"),
-            Level::Ok,
-        ),
-        Thermal::Serious => (
-            tr!("ui.gpu.high_macos_reduces_performance"),
-            Level::Warn,
-        ),
-        Thermal::Critical => (
-            tr!("ui.gpu.critical_macos_greatly_reduces_performance"),
-            Level::Bad,
-        ),
+        Thermal::Fair => (tr!("ui.gpu.slightly_elevated"), Level::Ok),
+        Thermal::Serious => (tr!("ui.gpu.high_macos_reduces_performance"), Level::Warn),
+        Thermal::Critical => (tr!("ui.gpu.critical_macos_greatly_reduces_performance"), Level::Bad),
     };
     v_flex()
         .text_sm()
@@ -246,9 +226,7 @@ fn encoder_name(kind: EncoderKind, status: Option<&EncoderStatus>) -> String {
     match (kind, status.and_then(|s| s.hardware)) {
         (EncoderKind::H264Software, _) => base.into(),
         (_, Some(true)) => format!("{base} · hardware (Media Engine)"),
-        (_, Some(false)) => {
-            tr!("ui.gpu.on_the_cpu", { base })
-        }
+        (_, Some(false)) => tr!("ui.gpu.on_the_cpu", { base }),
         (_, None) => format!("{base} · hardware"),
     }
 }
@@ -267,18 +245,9 @@ fn finding_card(ix: usize, f: Finding, main: &Entity<MainView>, cx: &App) -> Div
     let action = f.action.map(|fix| {
         let main = main.clone();
         let (label, icon) = match fix {
-            Fix::UseHardwareEncoder => (
-                tr!("ui.gpu.use_hardware_h_264"),
-                IconName::Cpu,
-            ),
-            Fix::OpenBatterySettings => (
-                tr!("ui.gpu.open_battery_settings"),
-                IconName::ExternalLink,
-            ),
-            Fix::OpenVideoSettings => (
-                tr!("ui.gpu.video_settings"),
-                IconName::Settings,
-            ),
+            Fix::UseHardwareEncoder => (tr!("ui.gpu.use_hardware_h_264"), IconName::Cpu),
+            Fix::OpenBatterySettings => (tr!("ui.gpu.open_battery_settings"), IconName::ExternalLink),
+            Fix::OpenVideoSettings => (tr!("ui.gpu.video_settings"), IconName::Settings),
         };
         Button::new(("gpu-fix", ix))
             .small()

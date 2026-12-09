@@ -22,9 +22,21 @@
 //! El idioma es global: al cambiarlo en Ajustes se repintan las ventanas y
 //! todos los textos salen ya en el nuevo. Los registros (log) no se traducen.
 //!
+//! Los plurales siguen la sintaxis de ICU y las reglas de CLDR de cada idioma
+//! (ver [`message`] y [`plural`]): `{n, plural, one {# aviso} other {# avisos}}`.
+//! Una variable que elige un plural tiene que ser un entero, y `#` sale con el
+//! formato de números del idioma ([`number`]).
+//!
 //! Para añadir un idioma: su `locales/<código>.json`, su código en
-//! `build/i18n.rs::LOCALES` y su variante en [`Locale`] y en [`Language`], en el
-//! mismo orden (una comprobación al compilar lo exige).
+//! `build/i18n.rs::LOCALES`, su variante en [`Locale`] y en [`Language`] en el
+//! mismo orden (una comprobación al compilar lo exige), sus reglas en
+//! [`plural`] y sus símbolos en [`number`].
+
+pub mod message;
+pub mod number;
+pub mod plural;
+
+pub use number::{Decimal, Integer, Percent};
 
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
@@ -91,15 +103,6 @@ impl Locale {
             Locale::Russian => "Русский",
             Locale::German => "Deutsch",
             Locale::Japanese => "日本語",
-        }
-    }
-
-    /// Separador de miles: «1.234», «1,234», «1 234» (espacio fino).
-    pub const fn thousands_separator(self) -> char {
-        match self {
-            Locale::Spanish | Locale::Portuguese | Locale::German => '.',
-            Locale::English | Locale::Japanese => ',',
-            Locale::French | Locale::Russian => '\u{202F}',
         }
     }
 
@@ -227,36 +230,86 @@ impl Key {
     /// La plantilla del idioma actual con sus variables sustituidas. `values`
     /// va en el orden de `ARGS`, que es el que usa `tr!`.
     #[doc(hidden)]
-    pub fn format(self, values: &[&dyn std::fmt::Display]) -> String {
-        format_template(self.get(), ARGS[self.0 as usize], values)
+    pub fn format(self, values: &[Arg<'_>]) -> String {
+        format_template(self.get(), locale(), ARGS[self.0 as usize], values)
     }
 }
 
-/// Sustituye cada `{nombre}` por su valor; `{{` y `}}` son llaves. build/i18n.rs
-/// ya comprobó que la plantilla está bien formada y que usa estas variables.
-fn format_template(template: &str, names: &[&str], values: &[&dyn std::fmt::Display]) -> String {
-    use std::fmt::Write;
-    let mut out = String::with_capacity(template.len() + 16);
-    let mut rest = template;
-    while let Some(at) = rest.find(['{', '}']) {
-        out.push_str(&rest[..at]);
-        let tail = &rest[at..];
-        if tail.starts_with("{{") || tail.starts_with("}}") {
-            out.push_str(&tail[..1]);
-            rest = &tail[2..];
-        } else if let Some(close) = tail.find('}').filter(|_| tail.starts_with('{')) {
-            let name = &tail[1..close];
-            match names.iter().position(|n| *n == name) {
-                Some(i) => write!(out, "{}", values[i]).unwrap(),
-                None => out.push_str(&tail[..=close]),
+/// Una variable de `tr!`, según cómo la usa el mensaje (lo decide build/i18n.rs).
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub enum Arg<'a> {
+    /// Sólo se muestra.
+    Shown(&'a dyn std::fmt::Display),
+    /// Elige un plural en algún idioma: se muestra como [`Integer`].
+    Counted(u64),
+}
+
+/// Lo que puede elegir un plural: un entero sin signo. Pasar otra cosa a una
+/// variable que cuenta no compila.
+pub trait Count {
+    fn count(&self) -> u64;
+}
+
+macro_rules! count_unsigned {
+    ($($t:ty),*) => {$(
+        impl Count for $t {
+            fn count(&self) -> u64 {
+                *self as u64
             }
-            rest = &tail[close + 1..];
-        } else {
-            out.push_str(&tail[..1]);
-            rest = &tail[1..];
+        }
+    )*};
+}
+count_unsigned!(u8, u16, u32, u64, usize);
+
+impl<T: Count + ?Sized> Count for &T {
+    fn count(&self) -> u64 {
+        (**self).count()
+    }
+}
+
+/// Sustituye las variables y elige los plurales de `template` en `locale`.
+/// build/i18n.rs ya comprobó que la plantilla está bien formada y que usa
+/// exactamente estas variables.
+fn format_template(template: &str, locale: Locale, names: &[&str], values: &[Arg<'_>]) -> String {
+    use message::Part;
+    use std::fmt::Write;
+
+    fn write(out: &mut String, parts: &[Part<'_>], count: Option<u64>, ctx: &(Locale, &[&str], &[Arg<'_>])) {
+        use number::Localized as _;
+        let (locale, names, values) = *ctx;
+        let value = |name: &str| names.iter().position(|n| *n == name).map(|i| values[i]);
+        for part in parts {
+            match part {
+                Part::Text(text) => out.push_str(text),
+                Part::Count => out.push_str(&count.map(|n| Integer(n).in_locale(locale)).unwrap_or_default()),
+                Part::Var(name) => match value(name) {
+                    Some(Arg::Shown(v)) => {
+                        let _ = write!(out, "{v}");
+                    }
+                    Some(Arg::Counted(n)) => out.push_str(&Integer(n).in_locale(locale)),
+                    None => {
+                        let _ = write!(out, "{{{name}}}");
+                    }
+                },
+                Part::Plural { var, forms } => {
+                    let n = match value(var) {
+                        Some(Arg::Counted(n)) => n,
+                        _ => 0,
+                    };
+                    let chosen = message::choose(forms, n, plural::category(locale.code(), n));
+                    write(out, chosen, Some(n), ctx);
+                }
+            }
         }
     }
-    out.push_str(rest);
+
+    let Ok(parts) = message::parse(template) else {
+        debug_assert!(false, "plantilla no validada: {template}");
+        return template.to_string();
+    };
+    let mut out = String::with_capacity(template.len() + 16);
+    write(&mut out, &parts, None, &(locale, names, values));
     out
 }
 
@@ -361,10 +414,31 @@ mod tests {
 
     #[test]
     fn templates_fill_named_variables_in_any_order() {
-        let values: [&dyn std::fmt::Display; 2] = [&"Twitch", &5];
-        assert_eq!(format_template("{n} · {name}", &["name", "n"], &values), "5 · Twitch");
-        assert_eq!(format_template("{{literal}} {name}", &["name", "n"], &values), "{literal} Twitch");
-        assert_eq!(format_template("{name}{name}", &["name"], &values[..1]), "TwitchTwitch");
+        let values = [Arg::Shown(&"Twitch"), Arg::Shown(&5)];
+        let es = Locale::Spanish;
+        assert_eq!(format_template("{n} · {name}", es, &["name", "n"], &values), "5 · Twitch");
+        assert_eq!(format_template("{{literal}} {name}", es, &["name", "n"], &values), "{literal} Twitch");
+        assert_eq!(format_template("{name}{name}", es, &["name"], &values[..1]), "TwitchTwitch");
+    }
+
+    #[test]
+    fn plurals_pick_the_cldr_form_of_each_language() {
+        let ru = "{n, plural, one {# зритель} few {# зрителя} many {# зрителей} other {# зрителя}}";
+        let pick = |template: &str, locale: Locale, n: u64| format_template(template, locale, &["n"], &[Arg::Counted(n)]);
+        let got: Vec<_> = [1, 3, 5, 21, 1234].map(|n| pick(ru, Locale::Russian, n)).into();
+        assert_eq!(got, ["1 зритель", "3 зрителя", "5 зрителей", "21 зритель", "1\u{A0}234 зрителя"]);
+        let en = "{n, plural, =0 {Nobody} one {# viewer} other {# viewers}}";
+        assert_eq!(pick(en, Locale::English, 0), "Nobody");
+        assert_eq!(pick(en, Locale::English, 1), "1 viewer");
+        assert_eq!(pick(en, Locale::English, 12345), "12,345 viewers");
+        assert_eq!(pick("{n} 件", Locale::Japanese, 1234), "1,234 件", "una variable que cuenta sale como Integer");
+    }
+
+    #[test]
+    fn tr_counts_and_formats_in_one_call() {
+        assert_eq!(tr!("ui.gpu.warnings", { count: 1usize }), "Hay 1 aviso");
+        assert_eq!(tr!("ui.gpu.warnings", { count: 2usize }), "Hay 2 avisos");
+        assert_eq!(tr!("twitch.chat.raid_with_viewers", { n: 12345u64 }), "Raid con 12.345 espectadores");
     }
 
     #[test]

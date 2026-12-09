@@ -491,9 +491,6 @@ impl Poller {
         let Some(first) = chats.first() else { return };
         let title = match chats.len() {
             1 => first.broadcast.title.clone(),
-            2 => {
-                tr!("youtube.chat.1_stream", { title: first.broadcast.title })
-            }
             n => tr!("youtube.chat.streams", { title: first.broadcast.title, count: n - 1 }),
         };
         self.emit(Event::Status(Status::Live { title }));

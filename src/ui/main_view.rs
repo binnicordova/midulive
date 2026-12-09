@@ -29,7 +29,7 @@ use crate::engine::compositor;
 use crate::engine::devices::{self, DeviceInfo, ShareableContent};
 use crate::engine::enhanced::EnhancedState;
 use crate::engine::{DestState, DestStats, Engine, FrameHealth, Stats};
-use crate::i18n::Text;
+use crate::i18n::{Integer, Percent, Text};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::notification::Notification;
@@ -528,13 +528,7 @@ impl MainView {
                 tr!("ui.main_view.stop_streaming_confirm_action"),
             )
         };
-        let answer = window.prompt(
-            PromptLevel::Warning,
-            &title,
-            Some(&detail),
-            &[confirm, tr!("common.cancel")],
-            cx,
-        );
+        let answer = window.prompt(PromptLevel::Warning, &title, Some(&detail), &[confirm, tr!("common.cancel")], cx);
         cx.spawn_in(window, async move |this, cx| {
             if answer.await != Ok(0) {
                 return;
@@ -620,11 +614,7 @@ impl MainView {
         self.chat_highlight = highlight;
         if missing {
             let selected = self.selected;
-            self.add_source(
-                tr!("common.chat_message").into(),
-                SourceKind::Chat(Default::default()),
-                cx,
-            );
+            self.add_source(tr!("common.chat_message").into(), SourceKind::Chat(Default::default()), cx);
             // Que aparezca no debe quitar la selección con la que se estaba trabajando.
             self.selected = selected;
         }
@@ -733,10 +723,7 @@ impl MainView {
     }
 
     fn set_clip(&mut self, clip: Clip, window: &mut Window, cx: &mut Context<Self>) {
-        window.push_notification(
-            Notification::info(tr!("ui.main_view.copied", { item: clip.label() })),
-            cx,
-        );
+        window.push_notification(Notification::info(tr!("ui.main_view.copied", { item: clip.label() })), cx);
         self.clipboard = Some(clip);
         cx.notify();
     }
@@ -2982,11 +2969,7 @@ fn menu_item(
 
 fn scene_menu(menu: PopupMenu, main: &WeakEntity<MainView>, id: u64, can_paste: bool, can_delete: bool) -> PopupMenu {
     menu.item(
-        menu_item(
-            main,
-            tr!("ui.main_view.copy_scene"),
-            move |m, window, cx| m.copy_scene(id, window, cx),
-        )
+        menu_item(main, tr!("ui.main_view.copy_scene"), move |m, window, cx| m.copy_scene(id, window, cx))
         .action(Box::new(CopyItem)),
     )
     .item(
@@ -3033,19 +3016,11 @@ fn scene_menu(menu: PopupMenu, main: &WeakEntity<MainView>, id: u64, can_paste: 
 
 fn source_menu(menu: PopupMenu, main: &WeakEntity<MainView>, id: u64, can_paste: bool) -> PopupMenu {
     menu.item(
-        menu_item(
-            main,
-            tr!("ui.main_view.copy_source"),
-            move |m, window, cx| m.copy_source(id, window, cx),
-        )
+        menu_item(main, tr!("ui.main_view.copy_source"), move |m, window, cx| m.copy_source(id, window, cx))
         .action(Box::new(CopyItem)),
     )
     .item(
-        menu_item(
-            main,
-            tr!("common.paste"),
-            |m, _, cx| m.paste(cx),
-        )
+        menu_item(main, tr!("common.paste"), |m, _, cx| m.paste(cx))
         .action(Box::new(PasteItem))
         .disabled(!can_paste),
     )
@@ -3076,9 +3051,7 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
     let mut problems = Vec::new();
     let audio = &config.audio;
     if audio.mic_enabled && audio.mic_muted {
-        problems.push(
-            tr!("ui.main_view.the_microphone_is_muted").to_string(),
-        );
+        problems.push(tr!("ui.main_view.the_microphone_is_muted").to_string());
     } else if audio.mic_enabled && !mic_live {
         problems.push(
             tr!("ui.main_view.the_microphone_has_no_signal").into(),
@@ -3110,20 +3083,6 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
         }
     }
     problems
-}
-
-/// "1.234" con el separador de miles del idioma ("1,234" en inglés, "1 234" en francés).
-pub fn format_count(n: u64) -> String {
-    let separator = crate::i18n::locale().thousands_separator();
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
-            out.push(separator);
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// Cada cuenta atrás de todas las escenas y si se ve (visible en la escena activa).
@@ -3190,35 +3149,19 @@ impl Dock {
         let actions = h_flex()
             .gap_0p5()
             .child(
-                tool(
-                    "scene-add",
-                    IconName::Plus,
-                    tr!("ui.main_view.new_scene"),
-                )
+                tool("scene-add", IconName::Plus, tr!("ui.main_view.new_scene"))
                 .on_click(on(main, |m, _: &ClickEvent, _, cx| m.add_scene(cx))),
             )
             .child(
-                tool(
-                    "scene-dup",
-                    IconName::Copy,
-                    tr!("ui.main_view.duplicate_scene"),
-                )
+                tool("scene-dup", IconName::Copy, tr!("ui.main_view.duplicate_scene"))
                 .on_click(on(main, |m, _: &ClickEvent, _, cx| m.duplicate_scene(cx))),
             )
             .child(
-                tool(
-                    "scene-rename",
-                    AppIcon::Pencil.icon(),
-                    tr!("common.rename_scene"),
-                )
+                tool("scene-rename", AppIcon::Pencil.icon(), tr!("common.rename_scene"))
                 .on_click(on(main, |m, _: &ClickEvent, window, cx| dialogs::rename_scene(m, window, cx))),
             )
             .child(
-                tool(
-                    "scene-del",
-                    IconName::Delete,
-                    tr!("ui.main_view.delete_scene"),
-                )
+                tool("scene-del", IconName::Delete, tr!("ui.main_view.delete_scene"))
                 .disabled(m.config.scenes.len() <= 1)
                 .on_click(on(main, |m, _: &ClickEvent, _, cx| m.delete_scene(cx))),
             );
@@ -3263,11 +3206,7 @@ impl Dock {
                     |m, _, cx| m.add_scene(cx),
                 ))
                 .item(
-                    menu_item(
-                        &weak,
-                        tr!("common.paste"),
-                        |m, _, cx| m.paste(cx),
-                    )
+                    menu_item(&weak, tr!("common.paste"), |m, _, cx| m.paste(cx))
                     .action(Box::new(PasteItem))
                     .disabled(!can_paste),
                 )
@@ -3350,29 +3289,17 @@ impl Dock {
             .gap_0p5()
             .child(add)
             .child(
-                tool(
-                    "source-up",
-                    IconName::ArrowUp,
-                    tr!("ui.main_view.bring_forward"),
-                )
+                tool("source-up", IconName::ArrowUp, tr!("ui.main_view.bring_forward"))
                 .disabled(!has_selection)
                 .on_click(on(main, |m, _: &ClickEvent, _, cx| m.reorder_selected(1, cx))),
             )
             .child(
-                tool(
-                    "source-down",
-                    IconName::ArrowDown,
-                    tr!("ui.main_view.send_backward"),
-                )
+                tool("source-down", IconName::ArrowDown, tr!("ui.main_view.send_backward"))
                 .disabled(!has_selection)
                 .on_click(on(main, |m, _: &ClickEvent, _, cx| m.reorder_selected(-1, cx))),
             )
             .child(
-                tool(
-                    "source-props",
-                    IconName::Settings2,
-                    tr!("ui.main_view.properties"),
-                )
+                tool("source-props", IconName::Settings2, tr!("ui.main_view.properties"))
                 .disabled(!has_selection)
                 .on_click(on(main, |m, _: &ClickEvent, window, cx| {
                     if let Some(id) = m.selected {
@@ -3381,11 +3308,7 @@ impl Dock {
                 })),
             )
             .child(
-                tool(
-                    "source-del",
-                    IconName::Delete,
-                    tr!("ui.main_view.delete_source"),
-                )
+                tool("source-del", IconName::Delete, tr!("ui.main_view.delete_source"))
                 .disabled(!has_selection)
                 .on_click(on(main, |m, _: &ClickEvent, _, cx| m.delete_selected(cx))),
             );
@@ -3500,11 +3423,7 @@ impl Dock {
             let weak = main.downgrade();
             move |menu, _, _| {
                 menu.item(
-                    menu_item(
-                        &weak,
-                        tr!("common.paste"),
-                        |m, _, cx| m.paste(cx),
-                    )
+                    menu_item(&weak, tr!("common.paste"), |m, _, cx| m.paste(cx))
                     .action(Box::new(PasteItem))
                     .disabled(!can_paste),
                 )
@@ -3740,12 +3659,7 @@ impl Dock {
                     .child(div().text_xs().text_color(theme.muted_foreground).child(tr!("ui.main_view.output_master")))
                     .child(self.meter(4, true, cx)),
             );
-        panel(
-            tr_text!("ui.main_view.audio_mixer"),
-            div(),
-            body,
-            cx,
-        )
+        panel(tr_text!("ui.main_view.audio_mixer"), div(), body, cx)
     }
 
     fn destination_row(&self, ix: usize, dest: &Destination, m: &MainView, cx: &App) -> Stateful<Div> {
@@ -3799,22 +3713,14 @@ impl Dock {
                 palette::warn(),
                 None,
             ),
-            Some((_, DestState::Connecting)) => (
-                tr!("ui.main_view.connecting").into(),
-                palette::warn(),
-                None,
-            ),
+            Some((_, DestState::Connecting)) => (tr!("ui.main_view.connecting").into(), palette::warn(), None),
             Some((_, DestState::Reconnecting { attempt, error })) => (
                 tr!("ui.main_view.reconnecting_attempt", { attempt }),
                 palette::warn(),
                 Some(error),
             ),
             Some((_, DestState::Failed(error))) => ("Error".into(), palette::live(), Some(error)),
-            Some((_, DestState::Stopped)) => (
-                tr!("ui.main_view.stopped").into(),
-                theme.muted_foreground,
-                None,
-            ),
+            Some((_, DestState::Stopped)) => (tr!("ui.main_view.stopped").into(), theme.muted_foreground, None),
             None if !dest.is_configured() => (
                 tr!("ui.main_view.stream_key_missing").into(),
                 theme.muted_foreground,
@@ -3907,20 +3813,12 @@ impl Dock {
         let main = &self.main;
         let actions = h_flex()
             .child(
-                tool(
-                    "dest-pages",
-                    lucide("globe"),
-                    tr!("ui.main_view.open_the_pages_of_the"),
-                )
+                tool("dest-pages", lucide("globe"), tr!("ui.main_view.open_the_pages_of_the"))
                 .disabled(m.live_pages(cx).is_empty())
                 .on_click(on(main, |m, _: &ClickEvent, window, cx| m.open_live_pages(window, cx))),
             )
             .child(
-                tool(
-                    "dest-config",
-                    IconName::Settings2,
-                    tr!("ui.main_view.set_up_destinations"),
-                )
+                tool("dest-config", IconName::Settings2, tr!("ui.main_view.set_up_destinations"))
                 .on_click(on(main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
             );
         let rows: Vec<_> =
@@ -4021,7 +3919,6 @@ impl Dock {
                         _ if self.hold_hint && streaming => tr!("ui.main_view.hold_to_stop").to_string(),
                         _ if self.hold_hint => tr!("ui.main_view.hold_to_start").to_string(),
                         0 => tr!("ui.main_view.no_active_destinations").to_string(),
-                        1 => tr!("ui.main_view.youll_stream_to_1_destination").to_string(),
                         n => tr!("ui.main_view.youll_stream_to_destinations_at", { n }),
                     }),
             )
@@ -4056,12 +3953,7 @@ impl Dock {
             )
             // Si la columna es demasiado estrecha y el texto ocupa más líneas, se desplaza en vez de recortarse.
             .overflow_y_scrollbar();
-        panel(
-            tr_text!("ui.main_view.controls"),
-            div(),
-            body,
-            cx,
-        )
+        panel(tr_text!("ui.main_view.controls"), div(), body, cx)
     }
 }
 
@@ -4149,7 +4041,7 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
         .filter_map(|d| {
             let name = &m.config.destinations.iter().find(|c| c.id == d.id)?.name;
             let pct = if d.total_frames > 0 { d.dropped_frames as f64 * 100. / d.total_frames as f64 } else { 0. };
-            Some(format!("{name}: {} / {} ({pct:.1} %)", d.dropped_frames, d.total_frames))
+            Some(format!("{name}: {} / {} ({})", Integer(d.dropped_frames), Integer(d.total_frames), Percent::new(pct, 1)))
         })
         .chain((s.frames_lagged > 0).then(|| {
             tr!("ui.main_view.due_to_render_lag", { frames: s.frames_lagged })
@@ -4183,11 +4075,7 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
                 palette::live(),
             )
         } else {
-            item(
-                Some(AppIcon::Radio.icon()),
-                tr!("ui.main_view.not_streaming"),
-                muted,
-            )
+            item(Some(AppIcon::Radio.icon()), tr!("ui.main_view.not_streaming"), muted)
         })
         .when(s.recording, |el| {
             el.child(item(
@@ -4220,7 +4108,7 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
                 h_flex()
                     .gap_1()
                     .child(super::platform_logo_sized(platform, 12., muted))
-                    .child(format_count(n))
+                    .child(Integer(n).to_string())
             };
             el.child(
                 h_flex()
@@ -4232,7 +4120,7 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
                     .when_some(viewers.youtube, |el, n| el.child(count(Platform::YouTube, n)))
                     .tooltip(move |window, cx| {
                         let total = viewers.twitch.unwrap_or(0) + viewers.youtube.unwrap_or(0);
-                        Tooltip::new(tr!("ui.main_view.live_viewers", { viewers: format_count(total) })).build(window, cx)
+                        Tooltip::new(tr!("ui.main_view.live_viewers", { viewers: Integer(total) })).build(window, cx)
                     }),
             )
         })
@@ -4250,8 +4138,9 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
                 item(
                     Some(Icon::new(IconName::TriangleAlert)),
                     steady(
-                        tr!("ui.main_view.dropped_frames", { dropped, dropped_pct: format!("{dropped_pct:.1}") }),
-                        tr!("ui.main_view.dropped_frames_width_sample"),
+                        tr!("ui.main_view.dropped_frames", { dropped: Integer(dropped), dropped_pct: Percent::new(dropped_pct, 1) }),
+                        // Ancho reservado: tres cifras de frames, una de porcentaje.
+                        tr!("ui.main_view.dropped_frames", { dropped: "000", dropped_pct: Percent::new(0., 1) }),
                     ),
                     if dropped_pct >= 5. { palette::live() } else { palette::warn() },
                 )
@@ -4266,7 +4155,7 @@ fn status_bar(main: &Entity<MainView>, cx: &App) -> Div {
         })
         .child(fps_status(main, cx))
         .child(super::gpu::status_item(main, cx))
-        .child(item(Some(Icon::new(IconName::Cpu)), steady(format!("{:.1} %", s.cpu_percent), "000.0 %"), muted))
+        .child(item(Some(Icon::new(IconName::Cpu)), steady(Percent::new(s.cpu_percent.into(), 1).to_string(), format!("00{}", Percent::new(0., 1))), muted))
         .child(item(Some(Icon::new(IconName::MemoryStick)), steady(format!("{:.0} MB", s.mem_mb), "0000 MB"), muted))
 }
 

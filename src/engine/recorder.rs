@@ -1,6 +1,7 @@
 //! Grabación local en MP4 nativo, con codificador dedicado de alta calidad
 //! o reutilizando el flujo codificado del directo.
 
+use crate::i18n::Decimal;
 use super::flv::{AAC_LC_48K_STEREO_ASC, MediaPacket, PacketKind, StreamInfo};
 use super::output::{Headers, OutputWorkers};
 use anyhow::{Context, Result};
@@ -186,7 +187,7 @@ fn check_free_space(dir: &Path) -> std::io::Result<()> {
     let free = stats.f_bavail.saturating_mul(stats.f_frsize);
     if free < MIN_FREE_BYTES {
         let gb = free as f64 / 1e9;
-        return Err(std::io::Error::other(tr!("engine.recorder.low_disk_space_gb_recording", { gb: format!("{gb:.1}") })));
+        return Err(std::io::Error::other(tr!("engine.recorder.low_disk_space_gb_recording", { gb: Decimal::new(gb, 1) })));
     }
     Ok(())
 }

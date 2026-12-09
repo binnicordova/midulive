@@ -1,5 +1,6 @@
 //! Diálogos: añadir fuente, selector de pantalla/ventana/cámara, propiedades y renombrar.
 
+use crate::i18n::Percent;
 use super::main_view::{Devices, MainView};
 use super::{AppIcon, palette, parse_hex_color};
 use crate::config::{
@@ -67,11 +68,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
             edit_source(m, id, window, cx);
         }
         NewSource::Countdown => {
-            let id = m.add_source(
-                tr!("common.countdown").into(),
-                SourceKind::Countdown(Countdown::default()),
-                cx,
-            );
+            let id = m.add_source(tr!("common.countdown").into(), SourceKind::Countdown(Countdown::default()), cx);
             // La caja pasa de la estimación al tamaño real del texto, centrada.
             m.countdown_actual_size(id, cx);
             edit_source(m, id, window, cx);
@@ -82,30 +79,18 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
         }
         NewSource::TwitchAlerts => {
             let kind = SourceKind::TwitchAlerts(TwitchAlertStyle::default());
-            let id = m.add_source(
-                tr!("common.twitch_alerts").into(),
-                kind,
-                cx,
-            );
+            let id = m.add_source(tr!("common.twitch_alerts").into(), kind, cx);
             edit_source(m, id, window, cx);
         }
         // Se ve al elegir un mensaje en el panel de chat.
         NewSource::Chat => {
-            m.add_source(
-                tr!("common.chat_message").into(),
-                SourceKind::Chat(Default::default()),
-                cx,
-            );
+            m.add_source(tr!("common.chat_message").into(), SourceKind::Chat(Default::default()), cx);
         }
         NewSource::Browser => {
             // La página, del tamaño del lienzo que se edita.
             let (width, height) = m.canvas();
             let browser = BrowserSource { width, height, ..BrowserSource::default() };
-            let id = m.add_source(
-                tr!("common.browser").into(),
-                SourceKind::Browser(browser),
-                cx,
-            );
+            let id = m.add_source(tr!("common.browser").into(), SourceKind::Browser(browser), cx);
             edit_source(m, id, window, cx);
         }
         NewSource::Image => {
@@ -113,9 +98,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 files: true,
                 directories: false,
                 multiple: false,
-                prompt: Some(
-                    tr!("ui.dialogs.add_image").into(),
-                ),
+                prompt: Some(tr!("ui.dialogs.add_image").into()),
             });
             cx.spawn(async move |this, cx| {
                 let Ok(Ok(Some(paths))) = paths.await else { return };
@@ -137,9 +120,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 files: true,
                 directories: false,
                 multiple: false,
-                prompt: Some(
-                    tr!("ui.dialogs.add_video").into(),
-                ),
+                prompt: Some(tr!("ui.dialogs.add_video").into()),
             });
             cx.spawn_in(window, async move |this, cx| {
                 let Ok(Ok(Some(paths))) = paths.await else { return };
@@ -622,16 +603,8 @@ impl SourceEditor {
                         field(((d / 60) % 60).to_string(), "0", cx),
                         field((d % 60).to_string(), "0", cx),
                     ],
-                    prefix: field(
-                        style.prefix.clone(),
-                        tr!("ui.dialogs.starting_in"),
-                        cx,
-                    ),
-                    end_text: field(
-                        style.end_text.clone(),
-                        tr!("ui.dialogs.starting_now_empty_stays_at"),
-                        cx,
-                    ),
+                    prefix: field(style.prefix.clone(), tr!("ui.dialogs.starting_in"), cx),
+                    end_text: field(style.end_text.clone(), tr!("ui.dialogs.starting_now_empty_stays_at"), cx),
                     bg_color: field(format!("#{:06X}", style.bg_rgb), "#RRGGBB", cx),
                     bg_radius: field(format!("{:.0}", style.bg_radius), "0", cx),
                     bg_padding: field(format!("{:.0}", style.bg_padding), "0", cx),
@@ -669,17 +642,9 @@ impl SourceEditor {
         let c = source.crop;
         let crop = source.kind.supports_crop().then(|| {
             [
-                field(
-                    format!("{:.0}", c.left),
-                    tr!("ui.dialogs.left"),
-                    cx,
-                ),
+                field(format!("{:.0}", c.left), tr!("ui.dialogs.left"), cx),
                 field(format!("{:.0}", c.top), tr!("ui.dialogs.top"), cx),
-                field(
-                    format!("{:.0}", c.right),
-                    tr!("ui.dialogs.right"),
-                    cx,
-                ),
+                field(format!("{:.0}", c.right), tr!("ui.dialogs.right"), cx),
                 field(format!("{:.0}", c.bottom), tr!("ui.dialogs.bottom"), cx),
             ]
         });
@@ -695,17 +660,9 @@ impl SourceEditor {
                     state
                 };
                 Some(BrowserFields {
-                    url: page_field(
-                        b.url.clone(),
-                        tr!("ui.dialogs.https_or_path_to_overlay"),
-                        cx,
-                    ),
+                    url: page_field(b.url.clone(), tr!("ui.dialogs.https_or_path_to_overlay"), cx),
                     size: [page_field(b.width.to_string(), "1920", cx), page_field(b.height.to_string(), "1080", cx)],
-                    css: page_field(
-                        b.css.clone(),
-                        tr!("ui.dialogs.custom_css"),
-                        cx,
-                    ),
+                    css: page_field(b.css.clone(), tr!("ui.dialogs.custom_css"), cx),
                 })
             }
             _ => None,
@@ -1070,7 +1027,7 @@ impl SourceEditor {
                     h_flex()
                         .gap_3()
                         .child(div().flex_1().child(Slider::new(&f.bg_opacity)))
-                        .child(div().w(px(40.)).text_xs().child(tr!("ui.dialogs.percent", { percent: format!("{:.0}", style.bg_opacity * 100.) }))),
+                        .child(div().w(px(40.)).text_xs().child(Percent::new(f64::from(style.bg_opacity * 100.), 0).to_string())),
                 ),
                 app,
             ),
@@ -1522,10 +1479,7 @@ impl SourceEditor {
         let current = self.screens.as_ref().map(|screens| screens.iter().find(|s| s.is(display_id, uuid)));
         let current_id = current.flatten().map(|s| s.id);
         let (label, detail): (String, Option<String>) = match current {
-            None => (
-                tr!("ui.dialogs.looking_for_screens").into(),
-                None,
-            ),
+            None => (tr!("ui.dialogs.looking_for_screens").into(), None),
             Some(Some(screen)) => (screen.title.clone(), Some(screen.detail.clone())),
             Some(None) => (
                 tr!("ui.dialogs.screen_not_connected").into(),
@@ -1615,11 +1569,7 @@ impl SourceEditor {
         let now = now_ms();
         let clock = c.clock_text(now);
         let (status, toggle_label, toggle_icon) = match c.state {
-            CountdownState::Stopped => (
-                tr!("ui.dialogs.stopped", { clock }),
-                tr!("ui.dialogs.start"),
-                AppIcon::Play,
-            ),
+            CountdownState::Stopped => (tr!("ui.dialogs.stopped", { clock }), tr!("ui.dialogs.start"), AppIcon::Play),
             _ if c.is_finished(now) => (
                 tr!("ui.dialogs.finished").to_string(),
                 tr!("ui.dialogs.start_over"),
@@ -1715,11 +1665,7 @@ impl SourceEditor {
                 Input::new(&f.prefix),
                 app,
             ),
-            row(
-                tr!("ui.dialogs.when_finished"),
-                Input::new(&f.end_text),
-                app,
-            ),
+            row(tr!("ui.dialogs.when_finished"), Input::new(&f.end_text), app),
             row(
                 tr!("ui.dialogs.format"),
                 countdown_picker(
@@ -1775,7 +1721,7 @@ impl SourceEditor {
                     .when(style.background, |el| {
                         el.child(color_input(&f.bg_color, app))
                             .child(h_flex().gap_3().child(div().flex_1().child(Slider::new(&f.bg_opacity))).child(
-                                div().w(px(40.)).text_xs().child(tr!("ui.dialogs.percent", { percent: format!("{:.0}", style.bg_opacity * 100.) })),
+                                div().w(px(40.)).text_xs().child(Percent::new(f64::from(style.bg_opacity * 100.), 0).to_string()),
                             ))
                             .child(
                                 h_flex()
@@ -1814,9 +1760,7 @@ fn countdown_picker<T: Copy + PartialEq + 'static>(
 fn chat_preset_label(name: &'static str) -> &'static str {
     match name {
         "Burbujas" => tr!("common.bubbles"),
-        "Transparente" => {
-            tr!("ui.dialogs.transparent")
-        }
+        "Transparente" => tr!("ui.dialogs.transparent"),
         "Claro" => tr!("ui.dialogs.light"),
         other => other,
     }
@@ -1993,14 +1937,8 @@ impl Render for SourceEditor {
                 tr!("ui.dialogs.size"),
                 h_flex()
                     .gap_2()
-                    .child(
-                        Input::new(&self.rect[2])
-                            .prefix(div().text_xs().child(tr!("ui.dialogs.w"))),
-                    )
-                    .child(
-                        Input::new(&self.rect[3])
-                            .prefix(div().text_xs().child(tr!("ui.dialogs.h"))),
-                    ),
+                    .child(Input::new(&self.rect[2]) .prefix(div().text_xs().child(tr!("ui.dialogs.w"))))
+                    .child(Input::new(&self.rect[3]) .prefix(div().text_xs().child(tr!("ui.dialogs.h")))),
                 app,
             ))
             .when_some(self.crop.as_ref(), |el, [left, top, right, bottom]| {
@@ -2012,22 +1950,10 @@ impl Render for SourceEditor {
                         .child(
                             h_flex()
                                 .gap_2()
-                                .child(
-                                    Input::new(left)
-                                        .prefix(div().text_xs().child(tr!("ui.dialogs.l"))),
-                                )
-                                .child(
-                                    Input::new(top)
-                                        .prefix(div().text_xs().child(tr!("ui.dialogs.t"))),
-                                )
-                                .child(
-                                    Input::new(right)
-                                        .prefix(div().text_xs().child(tr!("ui.dialogs.r"))),
-                                )
-                                .child(
-                                    Input::new(bottom)
-                                        .prefix(div().text_xs().child(tr!("ui.dialogs.b"))),
-                                ),
+                                .child(Input::new(left) .prefix(div().text_xs().child(tr!("ui.dialogs.l"))))
+                                .child(Input::new(top) .prefix(div().text_xs().child(tr!("ui.dialogs.t"))))
+                                .child(Input::new(right) .prefix(div().text_xs().child(tr!("ui.dialogs.r"))))
+                                .child(Input::new(bottom) .prefix(div().text_xs().child(tr!("ui.dialogs.b")))),
                         )
                         .child(div().text_xs().text_color(muted).child(crop_hint))
                         .child(div().text_xs().text_color(muted).child(tr!("ui.dialogs.in_the_preview_drag_the"))),
@@ -2037,7 +1963,7 @@ impl Render for SourceEditor {
             .child(row(
                 tr!("ui.dialogs.opacity"),
                 h_flex().gap_3().child(div().flex_1().child(Slider::new(&self.opacity))).child(
-                    div().w(px(40.)).text_xs().child(tr!("ui.dialogs.percent", { percent: format!("{:.0}", opacity * 100.) })),
+                    div().w(px(40.)).text_xs().child(Percent::new(f64::from(opacity * 100.), 0).to_string()),
                 ),
                 app,
             ))

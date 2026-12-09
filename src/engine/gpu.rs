@@ -2,6 +2,7 @@
 //! que impone macOS (temperatura, bajo consumo) y qué parte del pipeline se
 //! está haciendo de verdad en la GPU o, sin avisar, en la CPU.
 
+use crate::i18n::Percent;
 use crate::config::EncoderKind;
 use objc2_foundation::{NSProcessInfo, NSProcessInfoThermalState};
 use std::time::{Duration, Instant};
@@ -206,7 +207,7 @@ pub fn diagnose(
         };
         out.push(Finding {
             level: Level::Warn,
-            title: tr!("engine.gpu.gpu_almost_maxed_out", { avg: format!("{avg:.0}") }),
+            title: tr!("engine.gpu.gpu_almost_maxed_out", { avg: Percent::new(avg.into(), 0) }),
             why: tr!("engine.gpu.the_system_wide_gpu_is", { lagged }),
             fix: tr!("engine.gpu.close_apps_that_use_the").into(),
             action: Some(Fix::OpenVideoSettings),

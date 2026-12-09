@@ -5,6 +5,16 @@
 //! Cualquier fallo (clave que falta o sobra, variable mal escrita, llave sin
 //! cerrar) para la compilación con la lista completa de problemas.
 
+#[allow(dead_code)]
+#[path = "../src/i18n/plural.rs"]
+mod plural;
+
+/// La misma gramática que usa la app al formatear (ver su documentación).
+#[allow(dead_code)]
+#[path = "../src/i18n/message.rs"]
+mod message;
+
+use message::{Part, Selector, Use};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -15,8 +25,9 @@ use std::path::Path;
 pub const LOCALES: [&str; 7] = ["es", "en", "fr", "pt", "ru", "de", "ja"];
 
 struct Message {
-    /// Las variables, en el orden en que aparecen en la referencia.
-    args: Vec<String>,
+    /// Las variables, en el orden en que aparecen en la referencia, y cómo se
+    /// usan: una que elige un plural en algún idioma tiene que ser un entero.
+    args: Vec<(String, Use)>,
     /// El texto en cada idioma, tal cual está en el catálogo.
     texts: Vec<String>,
 }
@@ -24,6 +35,9 @@ struct Message {
 pub fn generate(root: &Path, out: &Path) {
     let dir = root.join("locales");
     println!("cargo:rerun-if-changed={}", dir.display());
+    for shared in ["src/i18n/message.rs", "src/i18n/plural.rs"] {
+        println!("cargo:rerun-if-changed={}", root.join(shared).display());
+    }
     let mut errors = Vec::new();
 
     let catalogs: Vec<BTreeMap<String, String>> = LOCALES
@@ -44,32 +58,44 @@ pub fn generate(root: &Path, out: &Path) {
 
     let reference = &catalogs[0];
     let mut messages = BTreeMap::new();
-    for (key, text) in reference {
+    for key in reference.keys() {
         if !is_key(key) {
             errors.push(format!("«{key}»: cada parte de la clave va en minúsculas, cifras y «_»"));
         }
-        let args = placeholders(text).unwrap_or_else(|e| {
-            errors.push(format!("{}.json «{key}»: {e}", LOCALES[0]));
-            Vec::new()
-        });
-        let mut texts = vec![text.clone()];
-        for (code, catalog) in LOCALES.iter().zip(&catalogs).skip(1) {
+        let mut args: Vec<(String, Use)> = Vec::new();
+        let mut texts = Vec::new();
+        for (code, catalog) in LOCALES.iter().zip(&catalogs) {
             let Some(text) = catalog.get(key) else {
                 errors.push(format!("{code}.json: falta «{key}»"));
                 continue;
             };
-            match placeholders(text) {
-                Ok(mut got) => {
-                    let mut want = args.clone();
-                    got.sort();
-                    want.sort();
-                    if got != want {
-                        errors.push(format!("{code}.json «{key}»: usa {{{}}} y debe usar {{{}}}", got.join("}, {"), want.join("}, {")));
-                    }
-                }
-                Err(e) => errors.push(format!("{code}.json «{key}»: {e}")),
-            }
             texts.push(text.clone());
+            let parts = match message::parse(text) {
+                Ok(parts) => parts,
+                Err(e) => {
+                    errors.push(format!("{code}.json «{key}»: {e}"));
+                    continue;
+                }
+            };
+            check_plurals(code, key, &parts, &mut errors);
+            let found = message::variables(&parts);
+            if *code == LOCALES[0] {
+                args = found.iter().map(|(name, use_)| (name.to_string(), *use_)).collect();
+                continue;
+            }
+            let mut got: Vec<&str> = found.iter().map(|(name, _)| *name).collect();
+            let mut want: Vec<&str> = args.iter().map(|(name, _)| name.as_str()).collect();
+            got.sort();
+            want.sort();
+            if got != want {
+                errors.push(format!("{code}.json «{key}»: usa {{{}}} y debe usar {{{}}}", got.join("}, {"), want.join("}, {")));
+            }
+            // Basta con que un idioma cuente la variable para que tenga que ser un entero.
+            for (name, use_) in found {
+                if let Some((_, seen)) = args.iter_mut().find(|(n, _)| n == name) {
+                    *seen = (*seen).max(use_);
+                }
+            }
         }
         messages.insert(key.clone(), Message { args, texts });
     }
@@ -102,40 +128,31 @@ fn is_key(key: &str) -> bool {
     key.split('.').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
 }
 
-/// Las variables `{nombre}` del texto, sin repetir y en orden. `{{` y `}}` son
-/// llaves literales.
-fn placeholders(text: &str) -> Result<Vec<String>, String> {
-    let mut names = Vec::new();
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '{' if chars.peek() == Some(&'{') => {
-                chars.next();
+/// Cada plural da las formas que su idioma distingue (ver `plural::forms`), y
+/// ninguna que no tenga: una forma `few` en inglés es un error de copia.
+fn check_plurals(code: &str, key: &str, parts: &[Part<'_>], errors: &mut Vec<String>) {
+    let Some(forms) = plural::forms(code) else {
+        errors.push(format!("{code}: no hay reglas de plural en src/i18n/plural.rs"));
+        return;
+    };
+    for (var, selectors) in message::plurals(parts) {
+        let has = |c: plural::Category| selectors.contains(&Selector::Category(c));
+        for missing in forms.required.iter().filter(|c| !has(**c)) {
+            errors.push(format!("{code}.json «{key}»: a {{{var}, plural}} le falta la forma «{}»", missing.name()));
+        }
+        for selector in &selectors {
+            let Selector::Category(c) = selector else { continue };
+            if *c != plural::Category::Other && !forms.required.contains(c) && !forms.optional.contains(c) {
+                errors.push(format!("{code}.json «{key}»: {{{var}, plural}} usa «{}», que este idioma no tiene", c.name()));
             }
-            '}' if chars.peek() == Some(&'}') => {
-                chars.next();
-            }
-            '{' => {
-                let name: String = chars.by_ref().take_while(|&c| c != '}').collect();
-                let valid = name.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
-                    && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
-                if !valid {
-                    return Err(format!("«{{{name}}}» no es una variable válida (minúsculas, cifras y «_»; «{{{{» para una llave)"));
-                }
-                if !names.contains(&name) {
-                    names.push(name);
-                }
-            }
-            '}' => return Err("«}» sin abrir (escribe «}}» para una llave)".into()),
-            _ => {}
         }
     }
-    Ok(names)
 }
 
-/// `{{` → `{` y `}}` → `}`, para los textos sin variables.
-fn unescape(text: &str) -> String {
-    text.replace("{{", "{").replace("}}", "}")
+/// Un texto sin variables ya listo para mostrar (`{{` → `{`).
+fn plain_text(text: &str) -> String {
+    let parts = message::parse(text).expect("ya validado");
+    parts.iter().map(|part| if let Part::Text(t) = part { *t } else { "" }).collect()
 }
 
 /// `ui.main_view.stream_to` → `UiMainViewStreamTo`: nombre del struct de
@@ -167,7 +184,7 @@ fn render(messages: &BTreeMap<String, Message>) -> String {
     writeln!(out, "pub(crate) static TEXTS: [[&str; {locales}]; {n}] = [").unwrap();
     for message in messages.values() {
         let texts: Vec<String> =
-            message.texts.iter().map(|t| if message.args.is_empty() { unescape(t) } else { t.clone() }).collect();
+            message.texts.iter().map(|t| if message.args.is_empty() { plain_text(t) } else { t.clone() }).collect();
         writeln!(out, "    {texts:?},").unwrap();
     }
     out.push_str("];\n\n");
@@ -175,7 +192,8 @@ fn render(messages: &BTreeMap<String, Message>) -> String {
     writeln!(out, "/// Las variables de cada clave, en el orden en que `format` recibe sus valores.").unwrap();
     writeln!(out, "pub(crate) static ARGS: [&[&str]; {n}] = [").unwrap();
     for message in messages.values() {
-        writeln!(out, "    &{:?},", message.args).unwrap();
+        let names: Vec<&str> = message.args.iter().map(|(name, _)| name.as_str()).collect();
+        writeln!(out, "    &{names:?},").unwrap();
     }
     out.push_str("];\n\n");
 
@@ -186,7 +204,7 @@ fn render(messages: &BTreeMap<String, Message>) -> String {
         let name = struct_name(key);
         assert!(seen.insert(name.clone()), "dos claves dan el mismo struct {name}");
         let generics: Vec<String> = (0..message.args.len()).map(|i| format!("T{i}")).collect();
-        let fields: Vec<String> = message.args.iter().zip(&generics).map(|(a, t)| format!("pub {a}: {t}")).collect();
+        let fields: Vec<String> = message.args.iter().zip(&generics).map(|((a, _), t)| format!("pub {a}: {t}")).collect();
         writeln!(out, "    pub struct {name}<{}> {{ {} }}", generics.join(", "), fields.join(", ")).unwrap();
     }
     out.push_str("}\n\n");
@@ -210,8 +228,14 @@ fn render(messages: &BTreeMap<String, Message>) -> String {
             .unwrap();
         } else {
             let name = struct_name(key);
-            let values: Vec<String> =
-                message.args.iter().map(|a| format!("&args.{a} as &dyn ::core::fmt::Display")).collect();
+            let values: Vec<String> = message
+                .args
+                .iter()
+                .map(|(a, use_)| match use_ {
+                    Use::Shown => format!("$crate::i18n::Arg::Shown(args.{a})"),
+                    Use::Counted => format!("$crate::i18n::Arg::Counted($crate::i18n::Count::count(args.{a}))"),
+                })
+                .collect();
             writeln!(
                 out,
                 "    ({key:?}, {{ $($name:ident $(: $value:expr)?),* $(,)? }}) => {{{{ \
@@ -223,7 +247,7 @@ fn render(messages: &BTreeMap<String, Message>) -> String {
             writeln!(
                 out,
                 "    ({key:?} $($rest:tt)*) => {{ compile_error!(concat!(\"i18n: «\", {key:?}, \"» necesita {{ {} }}\")) }};",
-                message.args.join(", ")
+                message.args.iter().map(|(a, _)| a.as_str()).collect::<Vec<_>>().join(", ")
             )
             .unwrap();
         }
