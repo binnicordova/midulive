@@ -20,7 +20,6 @@ mod mouse_tests;
 mod ui_tests;
 
 use crate::config::{Config, Platform};
-use crate::i18n::tr;
 use gpui_kit::component::{Icon, Sizable as _, Theme, ThemeMode, TitleBar};
 use gpui_kit::*;
 use std::borrow::Cow;
@@ -307,93 +306,45 @@ pub fn set_menus(cx: &mut App) {
     cx.set_menus([
         Menu::new("Midulive").items([
             MenuItem::action(
-                tr(
-                    "Acerca de Midulive",
-                    "About Midulive",
-                    "À propos de Midulive",
-                    "Sobre o Midulive",
-                    "О Midulive",
-                    "Über Midulive",
-                    "Midulive について",
-                ),
+                tr!("ui.about_midulive"),
                 ShowAbout,
             ),
             MenuItem::separator(),
             MenuItem::action(
-                tr("Ajustes…", "Settings…", "Réglages…", "Ajustes…", "Настройки…", "Einstellungen…", "設定…"),
+                tr!("ui.settings_menu"),
                 OpenSettings,
             ),
             MenuItem::separator(),
             MenuItem::action(
-                tr(
-                    "Salir de Midulive",
-                    "Quit Midulive",
-                    "Quitter Midulive",
-                    "Sair do Midulive",
-                    "Выйти из Midulive",
-                    "Midulive beenden",
-                    "Midulive を終了",
-                ),
+                tr!("ui.quit_midulive"),
                 Quit,
             ),
         ]),
-        Menu::new(tr("Edición", "Edit", "Édition", "Editar", "Правка", "Bearbeiten", "編集")).items([
-            MenuItem::action(tr("Deshacer", "Undo", "Annuler", "Desfazer", "Отменить", "Widerrufen", "取り消す"), Undo),
+        Menu::new(tr!("ui.edit")).items([
+            MenuItem::action(tr!("ui.undo"), Undo),
             MenuItem::action(
-                tr("Rehacer", "Redo", "Rétablir", "Refazer", "Повторить", "Wiederholen", "やり直す"),
+                tr!("ui.redo"),
                 Redo,
             ),
             MenuItem::separator(),
             MenuItem::action(
-                tr(
-                    "Copiar escena o fuente",
-                    "Copy Scene or Source",
-                    "Copier la scène ou la source",
-                    "Copiar cena ou fonte",
-                    "Копировать сцену или источник",
-                    "Szene oder Quelle kopieren",
-                    "シーンまたはソースをコピー",
-                ),
+                tr!("ui.copy_scene_or_source"),
                 CopyItem,
             ),
-            MenuItem::action(tr("Pegar", "Paste", "Coller", "Colar", "Вставить", "Einfügen", "ペースト"), PasteItem),
+            MenuItem::action(tr!("common.paste"), PasteItem),
         ]),
-        Menu::new(tr("Emisión", "Stream", "Diffusion", "Transmissão", "Трансляция", "Stream", "配信")).items([
+        Menu::new(tr!("common.stream")).items([
             MenuItem::action(
-                tr(
-                    "Iniciar / detener transmisión",
-                    "Start / Stop Streaming",
-                    "Démarrer / arrêter la diffusion",
-                    "Iniciar / parar transmissão",
-                    "Начать / остановить трансляцию",
-                    "Stream starten / stoppen",
-                    "配信の開始 / 停止",
-                ),
+                tr!("ui.start_stop_streaming"),
                 ToggleStream,
             ),
             MenuItem::action(
-                tr(
-                    "Iniciar / detener grabación",
-                    "Start / Stop Recording",
-                    "Démarrer / arrêter l’enregistrement",
-                    "Iniciar / parar gravação",
-                    "Начать / остановить запись",
-                    "Aufnahme starten / stoppen",
-                    "録画の開始 / 停止",
-                ),
+                tr!("ui.start_stop_recording"),
                 ToggleRecord,
             ),
             MenuItem::separator(),
             MenuItem::action(
-                tr(
-                    "Mostrar / ocultar panel de chat",
-                    "Show / Hide Chat Panel",
-                    "Afficher / masquer le panneau du chat",
-                    "Mostrar / ocultar painel do chat",
-                    "Показать / скрыть панель чата",
-                    "Chat-Panel ein- / ausblenden",
-                    "チャットパネルの表示 / 非表示",
-                ),
+                tr!("ui.show_hide_chat_panel"),
                 ToggleChatPanel,
             ),
         ]),
@@ -430,15 +381,7 @@ pub fn run() {
         if let Err(error) = opened {
             eprintln!(
                 "{}",
-                trf!(
-                    "No se pudo abrir la ventana: {error:#}",
-                    "Could not open the window: {error:#}",
-                    "Impossible d’ouvrir la fenêtre : {error:#}",
-                    "Não foi possível abrir a janela: {error:#}",
-                    "Не удалось открыть окно: {error:#}",
-                    "Das Fenster konnte nicht geöffnet werden: {error:#}",
-                    "ウインドウを開けませんでした: {error:#}",
-                )
+                tr!("ui.could_not_open_the_window", { error: format!("{error:#}") })
             );
             cx.quit();
             return;

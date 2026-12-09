@@ -2,7 +2,6 @@
 //! conexión que lee y escribe; se reconecta solo con espera creciente.
 
 use super::api::Client;
-use crate::i18n::tr;
 use anyhow::{Result, anyhow, bail};
 use crossbeam_channel::{Receiver, Sender};
 use std::io::{ErrorKind, Read, Write};
@@ -177,15 +176,7 @@ pub fn connect(client: Arc<Client>, login: String, events: async_channel::Sender
         });
     if let Err(e) = spawned {
         log::error!("Chat de Twitch: no se pudo crear su hilo: {e}");
-        let _ = report.try_send(ChatEvent::Status(ChatStatus::Disconnected(trf!(
-            "sin hilo para el chat: {e}",
-            "could not start the chat thread: {e}",
-            "impossible de démarrer le fil du chat : {e}",
-            "não foi possível iniciar a thread do chat: {e}",
-            "не удалось запустить поток чата: {e}",
-            "der Chat-Thread konnte nicht gestartet werden: {e}",
-            "チャットスレッドを開始できませんでした: {e}",
-        ))));
+        let _ = report.try_send(ChatEvent::Status(ChatStatus::Disconnected(tr!("common.could_not_start_the_chat", { e }))));
     }
     handle
 }
@@ -228,15 +219,7 @@ fn session(
         match ping_sent {
             Some(at) if at.elapsed() >= PONG_WAIT => bail!(
                 "{}",
-                tr(
-                    "El chat dejó de responder",
-                    "The chat stopped responding",
-                    "Le chat ne répond plus",
-                    "O chat parou de responder",
-                    "Чат перестал отвечать",
-                    "Der Chat reagiert nicht mehr",
-                    "チャットが応答しなくなりました",
-                )
+                tr!("twitch.chat.the_chat_stopped_responding")
             ),
             Some(_) => {}
             None if last_data.elapsed() >= PING_AFTER || (sent && last_data.elapsed() >= PING_AFTER_SEND) => {
@@ -252,15 +235,7 @@ fn session(
                 .conn
                 .process_new_packets()
                 .map_err(|e| {
-                    anyhow!(e).context(tr(
-                        "Conexión del chat perdida",
-                        "Chat connection lost",
-                        "Connexion au chat perdue",
-                        "Conexão com o chat perdida",
-                        "Соединение с чатом потеряно",
-                        "Chat-Verbindung verloren",
-                        "チャットとの接続が切れました",
-                    ))
+                    anyhow!(e).context(tr!("twitch.chat.chat_connection_lost"))
                 })?
                 .plaintext_bytes_to_read()
                 > 0;
@@ -276,15 +251,7 @@ fn session(
         match stream.read(&mut buf) {
             Ok(0) => bail!(
                 "{}",
-                tr(
-                    "El servidor de chat cerró la conexión",
-                    "The chat server closed the connection",
-                    "Le serveur du chat a fermé la connexion",
-                    "O servidor do chat fechou a conexão",
-                    "Сервер чата закрыл соединение",
-                    "Der Chat-Server hat die Verbindung geschlossen",
-                    "チャットサーバーが接続を閉じました",
-                )
+                tr!("twitch.chat.the_chat_server_closed_the")
             ),
             Ok(n) => {
                 last_data = Instant::now();
@@ -295,15 +262,7 @@ fn session(
                 continue;
             }
             Err(e) => {
-                return Err(anyhow!(e).context(tr(
-                    "Conexión del chat perdida",
-                    "Chat connection lost",
-                    "Connexion au chat perdue",
-                    "Conexão com o chat perdida",
-                    "Соединение с чатом потеряно",
-                    "Chat-Verbindung verloren",
-                    "チャットとの接続が切れました",
-                )));
+                return Err(anyhow!(e).context(tr!("twitch.chat.chat_connection_lost")));
             }
         }
         let mut consumed = 0;
@@ -330,15 +289,7 @@ fn session(
                     let text = msg.trailing.unwrap_or_default();
                     if text.to_lowercase().contains("auth") {
                         action_result = client.refresh(generation).and_then(|()| {
-                            Err(anyhow!(tr(
-                                "Autenticación del chat rechazada; se reintenta con un token nuevo",
-                                "Chat authentication rejected; retrying with a new token",
-                                "Authentification du chat refusée ; nouvel essai avec un nouveau jeton",
-                                "Autenticação do chat recusada; tentando de novo com um token novo",
-                                "Аутентификация в чате отклонена; повторяем с новым токеном",
-                                "Chat-Anmeldung abgelehnt; neuer Versuch mit neuem Token",
-                                "チャットの認証が拒否されました。新しいトークンで再試行します",
-                            )))
+                            Err(anyhow!(tr!("twitch.chat.chat_authentication_rejected_retrying_with")))
                         });
                         break;
                     }
@@ -361,15 +312,7 @@ fn session(
         if pending.len() > 64 * 1024 {
             bail!(
                 "{}",
-                tr(
-                    "Línea IRC demasiado larga",
-                    "IRC line too long",
-                    "Ligne IRC trop longue",
-                    "Linha IRC longa demais",
-                    "Слишком длинная строка IRC",
-                    "IRC-Zeile zu lang",
-                    "IRC の行が長すぎます",
-                )
+                tr!("twitch.chat.irc_line_too_long")
             );
         }
     }
@@ -505,50 +448,18 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
     match msg.tag("msg-id").unwrap_or_default() {
         "announcement" => (
             NoticeKind::Announcement,
-            tr("Anuncio", "Announcement", "Annonce", "Anúncio", "Объявление", "Ankündigung", "お知らせ").into(),
+            tr!("twitch.chat.announcement").into(),
         ),
         id @ ("sub" | "resub") => {
             let plan = match param("sub-plan") {
-                Some("Prime") => tr(
-                    "Suscripción con Prime",
-                    "Prime subscription",
-                    "Abonnement Prime",
-                    "Inscrição com Prime",
-                    "Подписка Prime",
-                    "Prime-Abo",
-                    "Prime サブスク",
-                ),
-                Some("2000") => tr(
-                    "Suscripción de nivel 2",
-                    "Tier 2 subscription",
-                    "Abonnement de niveau 2",
-                    "Inscrição nível 2",
-                    "Подписка уровня 2",
-                    "Stufe-2-Abo",
-                    "ティア 2 サブスク",
-                ),
-                Some("3000") => tr(
-                    "Suscripción de nivel 3",
-                    "Tier 3 subscription",
-                    "Abonnement de niveau 3",
-                    "Inscrição nível 3",
-                    "Подписка уровня 3",
-                    "Stufe-3-Abo",
-                    "ティア 3 サブスク",
-                ),
-                _ => tr("Suscripción", "Subscription", "Abonnement", "Inscrição", "Подписка", "Abo", "サブスク"),
+                Some("Prime") => tr!("twitch.chat.prime_subscription"),
+                Some("2000") => tr!("twitch.chat.tier_2_subscription"),
+                Some("3000") => tr!("twitch.chat.tier_3_subscription"),
+                _ => tr!("twitch.chat.subscription"),
             };
             let months = count("cumulative-months");
             let text = if months > 1 {
-                trf!(
-                    "{plan} · {months} meses",
-                    "{plan} · {months} months",
-                    "{plan} · {months} mois",
-                    "{plan} · {months} meses",
-                    "{plan} · месяцев: {months}",
-                    "{plan} · {months} Monate",
-                    "{plan} · {months} か月",
-                )
+                tr!("twitch.chat.months", { plan, months })
             } else {
                 plan.into()
             };
@@ -558,97 +469,29 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
             let to = param("recipient-display-name").or_else(|| param("recipient-user-name"));
             let bundled = param("community-gift-id").is_some();
             let text = match to {
-                Some(to) => trf!(
-                    "Regala una suscripción a {to}",
-                    "Gifts a subscription to {to}",
-                    "Offre un abonnement à {to}",
-                    "Presenteia uma inscrição para {to}",
-                    "Дарит подписку {to}",
-                    "Verschenkt ein Abo an {to}",
-                    "{to} にサブスクをギフト",
-                ),
-                None => tr(
-                    "Regala una suscripción",
-                    "Gifts a subscription",
-                    "Offre un abonnement",
-                    "Presenteia uma inscrição",
-                    "Дарит подписку",
-                    "Verschenkt ein Abo",
-                    "サブスクをギフト",
-                )
-                .into(),
+                Some(to) => tr!("twitch.chat.gifts_a_subscription_to", { to }),
+                None => tr!("twitch.chat.gifts_a_subscription").into(),
             };
             (NoticeKind::Gift { bundled }, text)
         }
         "submysterygift" => {
             let text = match count("mass-gift-count") {
-                1 => tr(
-                    "Regala 1 suscripción",
-                    "Gifts 1 subscription",
-                    "Offre 1 abonnement",
-                    "Presenteia 1 inscrição",
-                    "Дарит 1 подписку",
-                    "Verschenkt 1 Abo",
-                    "サブスクを 1 件ギフト",
-                )
-                    .into(),
-                n => trf!(
-                    "Regala {n} suscripciones",
-                    "Gifts {n} subscriptions",
-                    "Offre {n} abonnements",
-                    "Presenteia {n} inscrições",
-                    "Дарит подписки: {n}",
-                    "Verschenkt {n} Abos",
-                    "サブスクを {n} 件ギフト",
-                ),
+                1 => tr!("twitch.chat.gifts_1_subscription").into(),
+                n => tr!("twitch.chat.gifts_subscriptions", { n }),
             };
             (NoticeKind::Gift { bundled: false }, text)
         }
         "raid" => {
             let text = match count("viewerCount") {
-                1 => tr(
-                    "Raid con 1 espectador",
-                    "Raid with 1 viewer",
-                    "Raid avec 1 spectateur",
-                    "Raid com 1 espectador",
-                    "Рейд с 1 зрителем",
-                    "Raid mit 1 Zuschauer",
-                    "1 人の視聴者とレイド",
-                )
-                .into(),
-                n => trf!(
-                    "Raid con {n} espectadores",
-                    "Raid with {n} viewers",
-                    "Raid avec {n} spectateurs",
-                    "Raid com {n} espectadores",
-                    "Рейд, зрителей: {n}",
-                    "Raid mit {n} Zuschauern",
-                    "{n} 人の視聴者とレイド",
-                ),
+                1 => tr!("twitch.chat.raid_with_1_viewer").into(),
+                n => tr!("twitch.chat.raid_with_viewers", { n }),
             };
             (NoticeKind::Raid, text)
         }
         "viewermilestone" if param("category") == Some("watch-streak") => {
             let text = match count("value") {
-                1 => tr(
-                    "Racha de 1 directo",
-                    "1-stream watch streak",
-                    "Série de 1 live regardé",
-                    "Sequência de 1 live assistida",
-                    "Серия просмотров: 1 стрим",
-                    "Zuschauerserie: 1 Stream",
-                    "連続視聴 1 回",
-                )
-                .into(),
-                n => trf!(
-                    "Racha de {n} directos",
-                    "{n}-stream watch streak",
-                    "Série de {n} lives regardés",
-                    "Sequência de {n} lives assistidas",
-                    "Серия просмотров, стримов: {n}",
-                    "Zuschauerserie: {n} Streams",
-                    "連続視聴 {n} 回",
-                ),
+                1 => tr!("twitch.chat.1_stream_watch_streak").into(),
+                n => tr!("twitch.chat.stream_watch_streak", { n }),
             };
             (NoticeKind::Streak, text)
         }
@@ -656,8 +499,7 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
         _ => (
             NoticeKind::Other,
             msg.tag("system-msg")
-                .unwrap_or(tr("Aviso", "Notice", "Avis", "Aviso", "Уведомление", "Hinweis", "通知"))
-                .to_string(),
+                .unwrap_or(tr!("twitch.chat.notice")).to_string(),
         ),
     }
 }

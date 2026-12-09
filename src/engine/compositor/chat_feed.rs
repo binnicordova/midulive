@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::config::{ChatBackground, ChatFeed, Platform};
-use crate::i18n::{Locale, locale, tr};
+use crate::i18n::{Locale, locale};
 use platform::cg::Bitmap;
 use platform::consts::NSFontDescriptorSystemDesignMonospaced;
 use dispatch2::{DispatchQoS, GlobalQueueIdentifier};
@@ -387,85 +387,37 @@ fn sample_messages() -> Vec<ChatMessage> {
             Platform::Twitch,
             "ana_dev",
             0xFF8FB1,
-            tr(
-                "¡Hola a todos! 👋",
-                "Hi everyone! 👋",
-                "Salut tout le monde ! 👋",
-                "Oi, pessoal! 👋",
-                "Всем привет! 👋",
-                "Hallo zusammen! 👋",
-                "みなさんこんにちは！👋",
-            ),
+            tr!("engine.compositor.chat_feed.hi_everyone"),
         ),
         (
             Platform::YouTube,
             "@carlos",
             0x7FB2FF,
-            tr(
-                "¿Qué toca hoy?",
-                "What's on today?",
-                "On fait quoi aujourd’hui ?",
-                "O que tem pra hoje?",
-                "Что сегодня в программе?",
-                "Was steht heute an?",
-                "今日は何をするの？",
-            ),
+            tr!("engine.compositor.chat_feed.whats_on_today"),
         ),
         (
             Platform::Twitch,
             "lucia",
             0x6FE3C1,
-            tr(
-                "Qué ganas de empezar 🔥",
-                "Can't wait to get started 🔥",
-                "Trop hâte de commencer 🔥",
-                "Não vejo a hora de começar 🔥",
-                "Скорее бы начать 🔥",
-                "Ich kann's kaum erwarten 🔥",
-                "始まるのが楽しみ 🔥",
-            ),
+            tr!("engine.compositor.chat_feed.cant_wait_to_get_started"),
         ),
         (
             Platform::YouTube,
             "@pablo",
             0xFFC46B,
-            tr(
-                "Se ve y se oye perfecto, gracias por el directo",
-                "Looks and sounds perfect, thanks for the stream",
-                "L’image et le son sont parfaits, merci pour le live",
-                "A imagem e o som estão perfeitos, obrigado pela live",
-                "Картинка и звук отличные, спасибо за стрим",
-                "Bild und Ton sind perfekt, danke für den Stream",
-                "映像も音も完璧、配信ありがとう",
-            ),
+            tr!("engine.compositor.chat_feed.looks_and_sounds_perfect_thanks"),
         ),
         (
             Platform::Twitch,
             "marta",
             0xC4A1FF,
-            tr(
-                "Saludos desde Barcelona",
-                "Greetings from Barcelona",
-                "Salutations de Barcelone",
-                "Saudações de Barcelona",
-                "Привет из Барселоны",
-                "Grüße aus Barcelona",
-                "バルセロナからこんにちは",
-            ),
+            tr!("engine.compositor.chat_feed.greetings_from_barcelona"),
         ),
         (
             Platform::YouTube,
-            tr("@ejemplo", "@example", "@exemple", "@exemplo", "@example", "@example", "@example"),
+            tr!("engine.compositor.chat_feed.example"),
             0xFF9D7A,
-            tr(
-                "Así se verá tu chat. Estos mensajes no salen en el directo.",
-                "This is how your chat will look. These messages never go out on stream.",
-                "Voici à quoi ressemblera ton chat. Ces messages ne passent pas en direct.",
-                "É assim que o seu chat vai ficar. Estas mensagens não aparecem na transmissão.",
-                "Так будет выглядеть ваш чат. Эти сообщения никогда не попадают в эфир.",
-                "So sieht dein Chat aus. Diese Nachrichten gehen nie auf Sendung.",
-                "チャットはこのように表示されます。これらのメッセージが配信に出ることはありません。",
-            ),
+            tr!("engine.compositor.chat_feed.this_is_how_your_chat"),
         ),
     ]
     .into_iter()

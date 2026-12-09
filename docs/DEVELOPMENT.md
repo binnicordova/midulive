@@ -90,7 +90,7 @@ cargo test --release ui_frame_costs -- --ignored --nocapture               # CPU
 ```
 src/
   config.rs            persistent settings (scenes, sources, destinations, output)
-  i18n.rs              English / Spanish UI text
+  i18n.rs              UI language: tr! / tr_text! over the locales/*.json catalogs
   engine/
     core.rs            compositing thread (two canvases, transitions), encoding, adaptive bitrate, stats
     compositor.rs      Metal → NV12 compositing (masks, borders, shadows, person cutout)
@@ -114,9 +114,18 @@ The app crate has no `unsafe` code: `src/main.rs` declares `#![forbid(unsafe_cod
 
 ## Translations
 
-Every visible string carries all seven versions next to the code that uses it, in the order of `Locale::ALL` (Spanish, English, French, Portuguese, Russian, German, Japanese): `tr("Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン")` for fixed text and `trf!` with the same seven literals plus `format!` arguments for formatted text. A missing translation doesn't compile, and the compiler checks that each version uses every argument. Tests run in Spanish. Logs and the `--selftest` / `--import-obs` command-line output are not translated.
+Visible text lives in key → text catalogs, one per language: `locales/es.json`, `en`, `fr`, `pt`, `ru`, `de`, `ja`. Keys are grouped by module (`ui.main_view.scenes`, `engine.rtmp.the_stream_key_is_missing`), and text shared by several modules goes under `common.*`. Variables are written `{name}` in the catalog (`{{` / `}}` for a literal brace) and passed with struct syntax, in any order:
 
-The app starts in the first of the Mac's preferred languages that it has (English if none) and the user can pick another one in Settings → General. To add a language: a variant in `Locale` and `Language`, a field in `Text`, its version in every `tr`/`trf!` (the compiler points at each one), and a `resources/<code>.lproj/InfoPlist.strings` for the permission prompts.
+```rust
+tr!("common.cancel")                                     // &'static str
+tr!("common.stream_to", { destination: dest.name })      // String
+tr!("twitch.api.timed_out_for_s", { user: name, seconds }) // `seconds` is `seconds: seconds`
+tr_text!("ui.main_view.scenes")                          // `Text`, for `const` tables
+```
+
+Values are borrowed and only need `Display`; format them at the call site when they need a precision (`{ gb: format!("{gb:.1}") }`). `build/i18n.rs` reads the catalogs at compile time and fails the build if a language is missing a key, has one Spanish (the reference) doesn't, or uses different variables. `tr!` then fails to compile on an unknown key or on missing or extra variables. Tests run in Spanish. Logs and the `--selftest` / `--import-obs` command-line output are not translated.
+
+To add a string: add the key to `locales/es.json` and to every other catalog (the build lists any it is missing). The app starts in the first of the Mac's preferred languages that it has (English if none) and the user can pick another one in Settings → General. To add a language: its `locales/<code>.json`, its code in `LOCALES` in `build/i18n.rs` and a variant in `Locale` and `Language` in the same order (checked at compile time), and a `resources/<code>.lproj/InfoPlist.strings` for the permission prompts.
 
 Icon-only buttons get their VoiceOver name and tooltip from one call, `.hint(text)` (`src/ui/a11y.rs`), and labelled settings rows are accessibility groups.
 

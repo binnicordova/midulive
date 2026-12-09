@@ -8,7 +8,7 @@ use super::twitch::{Twitch, languages, lucide};
 use super::youtube::YouTube;
 use super::{AppIcon, palette};
 use crate::config::Platform;
-use crate::i18n::{Locale, tr};
+use crate::i18n::Locale;
 use crate::twitch::api;
 use crate::twitch::chat::ChatStatus;
 use crate::twitch::commands;
@@ -33,15 +33,7 @@ pub const PANEL_WIDTH: f32 = 340.;
 
 /// Botón de la barra superior que muestra u oculta el panel.
 pub fn toggle_button(selected: bool) -> Button {
-    Button::new("toggle-chat-panel").ghost().small().icon(AppIcon::MessageSquare.icon()).selected(selected).hint(tr(
-        "Panel de chat e información del stream",
-        "Chat and stream info panel",
-        "Panneau du chat et des infos du stream",
-        "Painel de chat e informações da transmissão",
-        "Панель чата и информации о трансляции",
-        "Chat- und Stream-Info-Panel",
-        "チャットと配信情報のパネル",
-    ))
+    Button::new("toggle-chat-panel").ghost().small().icon(AppIcon::MessageSquare.icon()).selected(selected).hint(tr!("ui.live_panel.chat_and_stream_info_panel"))
 }
 
 /// A qué chats se envía lo que se escribe (si están los dos conectados).
@@ -55,33 +47,9 @@ pub enum SendTarget {
 impl SendTarget {
     fn label(self) -> &'static str {
         match self {
-            SendTarget::All => tr(
-                "Twitch y YouTube",
-                "Twitch and YouTube",
-                "Twitch et YouTube",
-                "Twitch e YouTube",
-                "Twitch и YouTube",
-                "Twitch und YouTube",
-                "Twitch と YouTube",
-            ),
-            SendTarget::Twitch => tr(
-                "Sólo Twitch",
-                "Twitch only",
-                "Twitch uniquement",
-                "Só Twitch",
-                "Только Twitch",
-                "Nur Twitch",
-                "Twitch のみ",
-            ),
-            SendTarget::YouTube => tr(
-                "Sólo YouTube",
-                "YouTube only",
-                "YouTube uniquement",
-                "Só YouTube",
-                "Только YouTube",
-                "Nur YouTube",
-                "YouTube のみ",
-            ),
+            SendTarget::All => tr!("ui.live_panel.twitch_and_youtube"),
+            SendTarget::Twitch => tr!("common.twitch_only"),
+            SendTarget::YouTube => tr!("ui.live_panel.youtube_only"),
         }
     }
 }
@@ -89,56 +57,16 @@ impl SendTarget {
 /// Textos de ejemplo de los campos: mensaje, título, categoría y etiquetas.
 fn placeholders() -> [&'static str; 4] {
     [
-        tr(
-            "Enviar un mensaje",
-            "Send a message",
-            "Envoyer un message",
-            "Enviar uma mensagem",
-            "Отправить сообщение",
-            "Nachricht senden",
-            "メッセージを送信",
-        ),
-        tr(
-            "Título del directo",
-            "Stream title",
-            "Titre du stream",
-            "Título da live",
-            "Название трансляции",
-            "Stream-Titel",
-            "配信タイトル",
-        ),
-        tr(
-            "Busca una categoría",
-            "Search for a category",
-            "Cherche une catégorie",
-            "Busque uma categoria",
-            "Найти категорию",
-            "Kategorie suchen",
-            "カテゴリーを検索",
-        ),
-        tr(
-            "Español, programacion",
-            "English, programming",
-            "Français, programmation",
-            "Português, programação",
-            "Русский, программирование",
-            "Deutsch, Programmierung",
-            "日本語, プログラミング",
-        ),
+        tr!("ui.live_panel.send_a_message"),
+        tr!("ui.live_panel.stream_title"),
+        tr!("ui.live_panel.search_for_a_category"),
+        tr!("ui.live_panel.english_programming"),
     ]
 }
 
 /// Aviso de sesión caducada de cualquiera de los chats.
 fn session_expired() -> &'static str {
-    tr(
-        "Sesión caducada: vuelve a conectar en Ajustes → Emisión",
-        "Session expired: reconnect in Settings → Stream",
-        "Session expirée : reconnecte-toi dans Réglages → Diffusion",
-        "Sessão expirada: conecte de novo em Ajustes → Transmissão",
-        "Сеанс истёк: подключитесь заново в Настройки → Трансляция",
-        "Sitzung abgelaufen: Verbinde dich unter Einstellungen → Stream neu",
-        "セッションが期限切れです: 設定 → 配信 で再接続してください",
-    )
+    tr!("ui.live_panel.session_expired_reconnect_in_settings")
 }
 
 pub struct LivePanel {
@@ -307,16 +235,7 @@ impl LivePanel {
             self.chat.update(cx, |c, cx| {
                 c.push(
                     chat::Line::Error(
-                        tr(
-                            "Los comandos sólo funcionan en el chat de Twitch",
-                            "Commands only work in the Twitch chat",
-                            "Les commandes ne fonctionnent que dans le chat Twitch",
-                            "Os comandos só funcionam no chat da Twitch",
-                            "Команды работают только в чате Twitch",
-                            "Befehle funktionieren nur im Twitch-Chat",
-                            "コマンドは Twitch のチャットでのみ使えます",
-                        )
-                        .into(),
+                        tr!("ui.live_panel.commands_only_work_in_the").into(),
                     ),
                     cx,
                 )
@@ -329,16 +248,7 @@ impl LivePanel {
             self.chat.update(cx, |c, cx| {
                 c.push(
                     chat::Line::Error(
-                        tr(
-                            "Conecta Twitch o YouTube para escribir en el chat",
-                            "Connect Twitch or YouTube to write in the chat",
-                            "Connecte Twitch ou YouTube pour écrire dans le chat",
-                            "Conecte a Twitch ou o YouTube para escrever no chat",
-                            "Подключите Twitch или YouTube, чтобы писать в чат",
-                            "Verbinde Twitch oder YouTube, um im Chat zu schreiben",
-                            "チャットに書き込むには Twitch か YouTube を接続してください",
-                        )
-                        .into(),
+                        tr!("ui.live_panel.connect_twitch_or_youtube_to").into(),
                     ),
                     cx,
                 )
@@ -419,44 +329,17 @@ impl LivePanel {
     fn form_info(&self, cx: &App) -> Result<api::ChannelInfo, String> {
         let title = self.title.read(cx).value().trim().to_string();
         if title.is_empty() {
-            return Err(tr(
-                "El título no puede estar vacío",
-                "The title can't be empty",
-                "Le titre ne peut pas être vide",
-                "O título não pode ficar vazio",
-                "Название не может быть пустым",
-                "Der Titel darf nicht leer sein",
-                "タイトルは空にできません",
-            )
-            .into());
+            return Err(tr!("ui.live_panel.the_title_cant_be_empty").into());
         }
         if title.chars().count() > 140 {
-            return Err(tr(
-                "El título admite como máximo 140 caracteres",
-                "The title can be at most 140 characters",
-                "Le titre peut contenir 140 caractères au maximum",
-                "O título pode ter no máximo 140 caracteres",
-                "Название может быть не длиннее 140 символов",
-                "Der Titel darf höchstens 140 Zeichen haben",
-                "タイトルは 140 文字までです",
-            )
-            .into());
+            return Err(tr!("ui.live_panel.the_title_can_be_at").into());
         }
         let category_text = self.category.read(cx).value().trim().to_string();
         let (game_id, game_name) = match &self.category_pick {
             Some(c) => (c.id.clone(), c.name.clone()),
             None if category_text.is_empty() => (String::new(), String::new()),
             None => {
-                return Err(tr(
-                    "Elige la categoría de la lista de resultados",
-                    "Choose the category from the results list",
-                    "Choisis la catégorie dans la liste des résultats",
-                    "Escolha a categoria na lista de resultados",
-                    "Выберите категорию из списка результатов",
-                    "Wähle die Kategorie aus der Ergebnisliste",
-                    "検索結果からカテゴリーを選んでください",
-                )
-                .into());
+                return Err(tr!("ui.live_panel.choose_the_category_from_the").into());
             }
         };
         let tags = api::parse_tags(&self.tags.read(cx).value())?;
@@ -483,29 +366,12 @@ impl LivePanel {
                 ChatStatus::Connected => {}
                 ChatStatus::Connecting => statuses.push((
                     Platform::Twitch,
-                    tr(
-                        "Conectando al chat…",
-                        "Connecting to chat…",
-                        "Connexion au chat…",
-                        "Conectando ao chat…",
-                        "Подключаемся к чату…",
-                        "Verbinde mit dem Chat…",
-                        "チャットに接続中…",
-                    )
-                        .into(),
+                    tr!("ui.live_panel.connecting_to_chat").into(),
                     muted,
                 )),
                 ChatStatus::Disconnected(error) => statuses.push((
                     Platform::Twitch,
-                    trf!(
-                        "Chat desconectado, reintentando… ({error})",
-                        "Chat disconnected, retrying… ({error})",
-                        "Chat déconnecté, nouvelle tentative… ({error})",
-                        "Chat desconectado, tentando de novo… ({error})",
-                        "Чат отключён, переподключаемся… ({error})",
-                        "Chat getrennt, neuer Versuch… ({error})",
-                        "チャットが切断されました。再試行中…（{error}）",
-                    ),
+                    tr!("ui.live_panel.chat_disconnected_retrying", { error }),
                     palette::warn(),
                 )),
             }
@@ -555,30 +421,12 @@ impl LivePanel {
             let note_bounds = canvas(move |bounds, _, _| _ = rows.borrow_mut().insert(key, bounds), |_, _, _, _| {});
             div().relative().child(row).child(note_bounds.absolute().top_0().left_0().size_full()).into_any_element()
         })
-        .with_jump_button_label(tr(
-            "Ir a lo último",
-            "Jump to latest",
-            "Aller aux derniers",
-            "Ir para o mais recente",
-            "К последним",
-            "Zu den neuesten",
-            "最新へ移動",
-        ))
-        .with_row_style(StyleRefinement::default().px_2().pb(px(2.)))
+        .with_jump_button_label(tr!("ui.live_panel.jump_to_latest")).with_row_style(StyleRefinement::default().px_2().pb(px(2.)))
         .size_full();
         let send = Button::new("chat-send")
             .primary()
             .icon(AppIcon::Send.icon())
-            .hint(tr(
-                "Enviar (Intro)",
-                "Send (Return)",
-                "Envoyer (Entrée)",
-                "Enviar (Return)",
-                "Отправить (Return)",
-                "Senden (Return)",
-                "送信（Return）",
-            ))
-            .disabled(!writable)
+            .hint(tr!("ui.live_panel.send_return")).disabled(!writable)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.send(window, cx)));
         v_flex()
             .flex_1()
@@ -618,24 +466,8 @@ impl LivePanel {
                                 .gap_1()
                                 .text_color(theme.muted_foreground)
                                 .child(AppIcon::MessageSquare.icon().with_size(px(24.)))
-                                .child(div().text_sm().child(tr(
-                                    "Bienvenido al chat",
-                                    "Welcome to the chat",
-                                    "Bienvenue dans le chat",
-                                    "Boas-vindas ao chat",
-                                    "Добро пожаловать в чат",
-                                    "Willkommen im Chat",
-                                    "チャットへようこそ",
-                                )))
-                                .child(div().text_xs().child(tr(
-                                    "Haz clic en un mensaje para mostrarlo en el directo",
-                                    "Click a message to show it on stream",
-                                    "Clique sur un message pour l’afficher en direct",
-                                    "Clique em uma mensagem para mostrá-la na transmissão",
-                                    "Нажмите на сообщение, чтобы показать его в эфире",
-                                    "Klicke auf eine Nachricht, um sie im Stream zu zeigen",
-                                    "メッセージをクリックすると配信に表示します",
-                                ))),
+                                .child(div().text_sm().child(tr!("ui.live_panel.welcome_to_the_chat")))
+                                .child(div().text_xs().child(tr!("ui.live_panel.click_a_message_to_show"))),
                         )
                     })
                     .child(
@@ -722,17 +554,7 @@ impl LivePanel {
                 .ghost()
                 .small()
                 .child(logos)
-                .hint(trf!(
-                    "Enviar a: {}",
-                    "Send to: {}",
-                    "Envoyer à : {}",
-                    "Enviar para: {}",
-                    "Отправить в: {}",
-                    "Senden an: {}",
-                    "送信先: {}",
-                    current.label(),
-                ))
-                .dropdown_menu(move |mut menu, _, _| {
+                .hint(tr!("ui.live_panel.send_to", { target: current.label() })).dropdown_menu(move |mut menu, _, _| {
                     for target in [SendTarget::All, SendTarget::Twitch, SendTarget::YouTube] {
                         let weak = weak.clone();
                         menu = menu.item(PopupMenuItem::new(target.label()).checked(target == current).on_click(move |_, _, cx| {
@@ -865,15 +687,7 @@ impl LivePanel {
         Some(
             popup()
                 .children(rows)
-                .child(div().px_2().pt_1().text_xs().text_color(theme.muted_foreground).child(tr(
-                    "↑↓ elegir · Tab o Intro completar · Esc cerrar",
-                    "↑↓ select · Tab or Return complete · Esc close",
-                    "↑↓ choisir · Tab ou Entrée compléter · Échap fermer",
-                    "↑↓ escolher · Tab ou Return completar · Esc fechar",
-                    "↑↓ выбор · Tab или Return дополнить · Esc закрыть",
-                    "↑↓ auswählen · Tab oder Return vervollständigen · Esc schließen",
-                    "↑↓ 選択 · Tab または Return で補完 · Esc で閉じる",
-                )))
+                .child(div().px_2().pt_1().text_xs().text_color(theme.muted_foreground).child(tr!("ui.live_panel.select_tab_or_return_complete")))
                 .into_any_element(),
         )
     }
@@ -936,15 +750,7 @@ impl LivePanel {
             .child(
                 v_flex()
                     .gap_1p5()
-                    .child(h_flex().justify_between().child(label(tr(
-                        "TÍTULO",
-                        "TITLE",
-                        "TITRE",
-                        "TÍTULO",
-                        "НАЗВАНИЕ",
-                        "TITEL",
-                        "タイトル",
-                    ))).child(
+                    .child(h_flex().justify_between().child(label(tr!("ui.live_panel.title"))).child(
                         div().text_xs().text_color(if title_len > 140 { palette::live() } else { muted }).child(format!("{title_len}/140")),
                     ))
                     .child(Input::new(&self.title).small()),
@@ -952,34 +758,10 @@ impl LivePanel {
             .child(
                 v_flex()
                     .gap_1p5()
-                    .child(label(tr(
-                        "CATEGORÍA",
-                        "CATEGORY",
-                        "CATÉGORIE",
-                        "CATEGORIA",
-                        "КАТЕГОРИЯ",
-                        "KATEGORIE",
-                        "カテゴリー",
-                    )))
+                    .child(label(tr!("ui.live_panel.category")))
                     .child(Input::new(&self.category).small().prefix(lucide("search").small().text_color(muted)))
-                    .when(self.searching, |el| el.child(div().text_xs().text_color(muted).child(tr(
-                        "Buscando…",
-                        "Searching…",
-                        "Recherche…",
-                        "Buscando…",
-                        "Поиск…",
-                        "Suche…",
-                        "検索中…",
-                    ))))
-                    .when(no_results, |el| el.child(div().text_xs().text_color(muted).child(tr(
-                        "Sin resultados",
-                        "No results",
-                        "Aucun résultat",
-                        "Nenhum resultado",
-                        "Ничего не найдено",
-                        "Keine Ergebnisse",
-                        "結果なし",
-                    ))))
+                    .when(self.searching, |el| el.child(div().text_xs().text_color(muted).child(tr!("ui.live_panel.searching"))))
+                    .when(no_results, |el| el.child(div().text_xs().text_color(muted).child(tr!("ui.live_panel.no_results"))))
                     .when(!self.results.is_empty(), |el| {
                         el.child(
                             v_flex()
@@ -995,70 +777,26 @@ impl LivePanel {
             .child(
                 v_flex()
                     .gap_1p5()
-                    .child(label(tr("ETIQUETAS", "TAGS", "TAGS", "TAGS", "ТЕГИ", "TAGS", "タグ")))
-                    .child(Input::new(&self.tags).small())
-                    .child(
+                    .child(label(tr!("ui.live_panel.tags"))).child(Input::new(&self.tags).small()).child(
                         div()
                             .text_xs()
                             .text_color(muted)
-                            .child(tr(
-                                "Separadas por comas. Hasta 10, sólo letras y números (máx. 25 caracteres).",
-                                "Comma-separated. Up to 10, letters and numbers only (max. 25 characters).",
-                                "Séparés par des virgules. Jusqu’à 10, lettres et chiffres uniquement (25 caractères max.).",
-                                "Separadas por vírgulas. Até 10, só letras e números (máx. 25 caracteres).",
-                                "Через запятую. До 10, только буквы и цифры (не длиннее 25 символов).",
-                                "Durch Kommas getrennt. Bis zu 10, nur Buchstaben und Zahlen (max. 25 Zeichen).",
-                                "カンマ区切り。最大 10 個、文字と数字のみ（各 25 文字まで）。",
-                            )),
+                            .child(tr!("ui.live_panel.comma_separated_up_to_10")),
                     ),
             )
-            .child(v_flex().gap_1p5().child(label(tr(
-                "IDIOMA",
-                "LANGUAGE",
-                "LANGUE",
-                "IDIOMA",
-                "ЯЗЫК",
-                "SPRACHE",
-                "言語",
-            ))).child(h_flex().child(language)))
+            .child(v_flex().gap_1p5().child(label(tr!("ui.live_panel.language"))).child(h_flex().child(language)))
             .when_some(notification_url, |el, url| {
                 el.child(
                     v_flex()
                         .gap_1p5()
-                        .child(label(tr(
-                            "NOTIFICACIÓN DE DIRECTO",
-                            "GO LIVE NOTIFICATION",
-                            "NOTIFICATION DE LIVE",
-                            "NOTIFICAÇÃO DE LIVE",
-                            "УВЕДОМЛЕНИЕ О НАЧАЛЕ ТРАНСЛЯЦИИ",
-                            "LIVE-BENACHRICHTIGUNG",
-                            "配信開始の通知",
-                        )))
-                        .child(div().text_xs().text_color(muted).child(tr(
-                            "Twitch no deja cambiarla desde aplicaciones externas: se edita en su panel, junto al resto de la información.",
-                            "Twitch doesn't let external apps change it: edit it in its dashboard, along with the rest of the info.",
-                            "Twitch ne permet pas aux apps externes de la modifier : modifie-la dans son tableau de bord, avec le reste des infos.",
-                            "A Twitch não deixa apps externos mudarem isso: edite no painel dela, junto com o resto das informações.",
-                            "Twitch не позволяет сторонним приложениям его менять: отредактируйте его в панели управления вместе с остальной информацией.",
-                            "Twitch lässt externe Apps das nicht ändern: Bearbeite es im Dashboard, zusammen mit den übrigen Infos.",
-                            "Twitch では外部アプリから変更できません。他の情報と一緒にダッシュボードで編集してください。",
-                        )))
-                        .child(
+                        .child(label(tr!("ui.live_panel.go_live_notification")))
+                        .child(div().text_xs().text_color(muted).child(tr!("ui.live_panel.twitch_doesnt_let_external_apps"))).child(
                             h_flex().child(
                                 Button::new("twitch-notification")
                                     .outline()
                                     .small()
                                     .icon(lucide("external-link"))
-                                    .label(tr(
-                                        "Editar en Twitch",
-                                        "Edit on Twitch",
-                                        "Modifier sur Twitch",
-                                        "Editar na Twitch",
-                                        "Изменить в Twitch",
-                                        "Auf Twitch bearbeiten",
-                                        "Twitch で編集",
-                                    ))
-                                    .on_click(move |_, _, cx| cx.open_url(&url)),
+                                    .label(tr!("ui.live_panel.edit_on_twitch")).on_click(move |_, _, cx| cx.open_url(&url)),
                             ),
                         ),
                 )
@@ -1091,16 +829,7 @@ impl LivePanel {
                             .ghost()
                             .small()
                             .icon(lucide("refresh-cw"))
-                            .hint(tr(
-                                "Volver a cargar desde Twitch",
-                                "Reload from Twitch",
-                                "Recharger depuis Twitch",
-                                "Recarregar da Twitch",
-                                "Загрузить из Twitch",
-                                "Von Twitch neu laden",
-                                "Twitch から再読み込み",
-                            ))
-                            .disabled(busy)
+                            .hint(tr!("ui.live_panel.reload_from_twitch")).disabled(busy)
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.twitch.update(cx, |t, cx| t.load_channel(cx));
                             })),
@@ -1110,17 +839,7 @@ impl LivePanel {
                         Button::new("twitch-save")
                             .primary()
                             .small()
-                            .label(tr(
-                                "Actualizar",
-                                "Update",
-                                "Mettre à jour",
-                                "Atualizar",
-                                "Обновить",
-                                "Aktualisieren",
-                                "更新",
-                            ))
-                            .loading(busy)
-                            .disabled(busy || !loaded)
+                            .label(tr!("ui.live_panel.update")).loading(busy).disabled(busy || !loaded)
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.save(cx))),
                     ),
             )
@@ -1163,16 +882,7 @@ impl Render for LivePanel {
                     .ghost()
                     .xsmall()
                     .icon(IconName::Close)
-                    .hint(tr(
-                        "Ocultar el panel",
-                        "Hide the panel",
-                        "Masquer le panneau",
-                        "Ocultar o painel",
-                        "Скрыть панель",
-                        "Panel ausblenden",
-                        "パネルを隠す",
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
+                    .hint(tr!("ui.live_panel.hide_the_panel")).on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
             );
         // La información del stream es de Twitch: sin Twitch sólo queda el chat.
         if !twitch_on {
@@ -1181,15 +891,7 @@ impl Render for LivePanel {
         let labels = if twitch_on {
             vec![
                 "Chat",
-                tr(
-                    "Información del stream",
-                    "Stream info",
-                    "Infos du stream",
-                    "Informações da transmissão",
-                    "Информация о трансляции",
-                    "Stream-Infos",
-                    "配信情報",
-                ),
+                tr!("ui.live_panel.stream_info"),
             ]
         } else {
             vec!["Chat"]

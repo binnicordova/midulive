@@ -64,6 +64,10 @@ lto = "fat"
 codegen-units = 1
 strip = true
 
+[build-dependencies]
+# Lee los catálogos de textos (locales/*.json) al compilar.
+serde_json = "1.0.154"
+
 [dev-dependencies]
 # test-support directo sobre GPUI (la feature equivalente de gpui-kit arrastra un backend incompatible).
 gpui-pre = { version = "=0.3.12", features = ["test-support"] }

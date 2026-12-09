@@ -1,7 +1,6 @@
 //! Cliente RTMP/RTMPS mínimo, sólo publicación. Sin dependencias de ffmpeg.
 
 use super::flv::{Amf, MediaPacket, PacketKind, amf_decode_all};
-use crate::i18n::tr;
 use anyhow::{Context, Result, anyhow, bail};
 use std::collections::HashMap;
 use bytes::Bytes;
@@ -33,45 +32,21 @@ pub fn parse_url(server: &str) -> Result<RtmpUrl> {
     } else {
         bail!(
             "{}",
-            tr(
-                "La URL debe empezar por rtmp:// o rtmps://",
-                "The URL must start with rtmp:// or rtmps://",
-                "L’URL doit commencer par rtmp:// ou rtmps://",
-                "A URL deve começar com rtmp:// ou rtmps://",
-                "URL должен начинаться с rtmp:// или rtmps://",
-                "Die URL muss mit rtmp:// oder rtmps:// beginnen",
-                "URL は rtmp:// または rtmps:// で始まる必要があります",
-            )
+            tr!("engine.rtmp.the_url_must_start_with")
         );
     };
     let (authority, path) = rest.split_once('/').unwrap_or((rest, ""));
     if authority.is_empty() {
         bail!(
             "{}",
-            tr(
-                "Falta el servidor en la URL",
-                "The URL is missing the server",
-                "Il manque le serveur dans l’URL",
-                "Falta o servidor na URL",
-                "В URL нет сервера",
-                "In der URL fehlt der Server",
-                "URL にサーバーがありません",
-            )
+            tr!("engine.rtmp.the_url_is_missing_the")
         );
     }
     let default_port = if tls { 443 } else { 1935 };
     let (host, port) = match authority.rsplit_once(':') {
         Some((host, port)) if !host.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => (
             host.to_string(),
-            port.parse::<u16>().context(tr(
-                "Puerto inválido",
-                "Invalid port",
-                "Port invalide",
-                "Porta inválida",
-                "Неверный порт",
-                "Ungültiger Port",
-                "無効なポートです",
-            ))?,
+            port.parse::<u16>().context(tr!("common.invalid_port"))?,
         ),
         _ => (authority.to_string(), default_port),
     };
@@ -137,15 +112,7 @@ fn write_all_vectored(w: &mut impl Write, mut bufs: &mut [IoSlice<'_>]) -> io::R
         if retried && std::time::Instant::now() >= deadline {
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                tr(
-                    "tiempo de espera agotado al enviar",
-                    "timed out while sending",
-                    "délai dépassé pendant l’envoi",
-                    "tempo esgotado durante o envio",
-                    "превышено время отправки",
-                    "Zeitüberschreitung beim Senden",
-                    "送信がタイムアウトしました",
-                ),
+                tr!("engine.rtmp.timed_out_while_sending"),
             ));
         }
         retried = true;
@@ -153,15 +120,7 @@ fn write_all_vectored(w: &mut impl Write, mut bufs: &mut [IoSlice<'_>]) -> io::R
             Ok(0) => {
                 return Err(io::Error::new(
                     io::ErrorKind::WriteZero,
-                    tr(
-                        "no se pudo escribir el mensaje entero",
-                        "could not write the whole message",
-                        "impossible d’écrire le message entier",
-                        "não foi possível escrever a mensagem inteira",
-                        "не удалось записать сообщение целиком",
-                        "die Nachricht konnte nicht vollständig geschrieben werden",
-                        "メッセージ全体を書き込めませんでした",
-                    ),
+                    tr!("engine.rtmp.could_not_write_the_whole"),
                 ));
             }
             Ok(n) => IoSlice::advance_slices(&mut bufs, n),
@@ -271,15 +230,7 @@ impl ChunkReader {
         if prev.is_none() && self.states.len() >= 64 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                tr(
-                    "demasiados canales RTMP",
-                    "too many RTMP channels",
-                    "trop de canaux RTMP",
-                    "canais RTMP demais",
-                    "слишком много каналов RTMP",
-                    "zu viele RTMP-Kanäle",
-                    "RTMP チャンネルが多すぎます",
-                ),
+                tr!("engine.rtmp.too_many_rtmp_channels"),
             ));
         }
         let mut ts_field = prev.map(|s| s.ts_field).unwrap_or(0);
@@ -311,15 +262,7 @@ impl ChunkReader {
         if length > 4 * 1024 * 1024 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                tr(
-                    "mensaje RTMP demasiado grande",
-                    "RTMP message too large",
-                    "message RTMP trop volumineux",
-                    "mensagem RTMP grande demais",
-                    "сообщение RTMP слишком большое",
-                    "RTMP-Nachricht zu groß",
-                    "RTMP メッセージが大きすぎます",
-                ),
+                tr!("engine.rtmp.rtmp_message_too_large"),
             ));
         }
         let timestamp = match fmt {
@@ -493,30 +436,13 @@ impl RtmpClient {
         if key.is_empty() {
             bail!(
                 "{}",
-                tr(
-                    "Falta la clave de emisión",
-                    "The stream key is missing",
-                    "La clé de flux est manquante",
-                    "Falta a chave de transmissão",
-                    "Не указан ключ трансляции",
-                    "Der Stream-Schlüssel fehlt",
-                    "ストリームキーがありません",
-                )
+                tr!("engine.rtmp.the_stream_key_is_missing")
             );
         }
         let addrs: Vec<_> = (url.host.as_str(), url.port)
             .to_socket_addrs()
             .with_context(|| {
-                trf!(
-                    "No se pudo resolver {}",
-                    "Could not resolve {}",
-                    "Impossible de résoudre {}",
-                    "Não foi possível resolver {}",
-                    "Не удалось разрешить {}",
-                    "{} konnte nicht aufgelöst werden",
-                    "{} を名前解決できませんでした",
-                    url.host,
-                )
+                tr!("common.could_not_resolve", { host: url.host })
             })?
             .collect();
         let mut sock = None;
@@ -537,30 +463,8 @@ impl RtmpClient {
             }
         }
         let sock = sock.ok_or_else(|| {
-            anyhow!(
-                "{}",
-                trf!(
-                    "No se pudo conectar a {}:{} ({})",
-                    "Could not connect to {}:{} ({})",
-                    "Impossible de se connecter à {}:{} ({})",
-                    "Não foi possível conectar a {}:{} ({})",
-                    "Не удалось подключиться к {}:{} ({})",
-                    "Verbindung zu {}:{} fehlgeschlagen ({})",
-                    "{}:{} に接続できませんでした（{}）",
-                    url.host,
-                    url.port,
-                    last_err.map(|e| e.to_string()).unwrap_or_else(|| tr(
-                        "sin direcciones",
-                        "no addresses",
-                        "aucune adresse",
-                        "nenhum endereço",
-                        "нет адресов",
-                        "keine Adressen",
-                        "アドレスがありません",
-                    )
-                    .into()),
-                )
-            )
+            let error = last_err.map(|e| e.to_string()).unwrap_or_else(|| tr!("common.no_addresses").into());
+            anyhow!("{}", tr!("engine.rtmp.could_not_connect_to", { host: url.host, port: url.port, error }))
         })?;
         sock.set_nodelay(true).ok();
         sock.set_read_timeout(Some(IO_TIMEOUT))?;
@@ -570,15 +474,7 @@ impl RtmpClient {
             let name = rustls::pki_types::ServerName::try_from(url.host.clone()).map_err(|_| {
                 anyhow!(
                     "{}",
-                    tr(
-                        "Nombre de servidor inválido para TLS",
-                        "Invalid server name for TLS",
-                        "Nom de serveur invalide pour TLS",
-                        "Nome de servidor inválido para TLS",
-                        "Недопустимое имя сервера для TLS",
-                        "Ungültiger Servername für TLS",
-                        "TLS のサーバー名が無効です",
-                    )
+                    tr!("common.invalid_server_name_for_tls")
                 )
             })?;
             let conn = rustls::ClientConnection::new(tls_config(), name)?;
@@ -598,15 +494,7 @@ impl RtmpClient {
             bytes_acked: 0,
             bytes_sent: 0,
         };
-        client.handshake().context(tr(
-            "Fallo en el handshake RTMP",
-            "RTMP handshake failed",
-            "Échec du handshake RTMP",
-            "Falha no handshake RTMP",
-            "Ошибка рукопожатия RTMP",
-            "RTMP-Handshake fehlgeschlagen",
-            "RTMP ハンドシェイクに失敗しました",
-        ))?;
+        client.handshake().context(tr!("engine.rtmp.rtmp_handshake_failed"))?;
         client.send_raw(2, 1, 0, 0, &(OUT_CHUNK_SIZE as u32).to_be_bytes())?;
 
         let mut props = vec![
@@ -619,42 +507,18 @@ impl RtmpClient {
             props.push(("fourCcList".to_string(), Amf::StrictArray(vec![Amf::str("hvc1")])));
         }
         client.send_command(0, &[Amf::str("connect"), Amf::Number(1.0), Amf::Object(props)])?;
-        client.wait_result(1.0).context(tr(
-            "El servidor rechazó la conexión",
-            "The server rejected the connection",
-            "Le serveur a refusé la connexion",
-            "O servidor recusou a conexão",
-            "Сервер отклонил соединение",
-            "Der Server hat die Verbindung abgelehnt",
-            "サーバーが接続を拒否しました",
-        ))?;
+        client.wait_result(1.0).context(tr!("engine.rtmp.the_server_rejected_the_connection"))?;
 
         let key_amf = Amf::str(key);
         client.send_command(0, &[Amf::str("releaseStream"), Amf::Number(2.0), Amf::Null, key_amf.clone()])?;
         client.send_command(0, &[Amf::str("FCPublish"), Amf::Number(3.0), Amf::Null, key_amf.clone()])?;
         client.send_command(0, &[Amf::str("createStream"), Amf::Number(4.0), Amf::Null])?;
-        let result = client.wait_result(4.0).context(tr(
-            "No se pudo crear el stream",
-            "Could not create the stream",
-            "Impossible de créer le stream",
-            "Não foi possível criar o stream",
-            "Не удалось создать поток",
-            "Der Stream konnte nicht erstellt werden",
-            "ストリームを作成できませんでした",
-        ))?;
+        let result = client.wait_result(4.0).context(tr!("engine.rtmp.could_not_create_the_stream"))?;
         client.stream_id = result.get(3).and_then(Amf::as_f64).unwrap_or(1.0) as u32;
 
         let sid = client.stream_id;
         client.send_command(sid, &[Amf::str("publish"), Amf::Number(5.0), Amf::Null, key_amf, Amf::str("live")])?;
-        client.wait_publish_start().context(tr(
-            "El servidor rechazó la publicación (¿clave incorrecta?)",
-            "The server rejected publishing (wrong key?)",
-            "Le serveur a refusé la publication (mauvaise clé ?)",
-            "O servidor recusou a publicação (chave errada?)",
-            "Сервер отклонил публикацию (неверный ключ?)",
-            "Der Server hat die Veröffentlichung abgelehnt (falscher Schlüssel?)",
-            "サーバーが公開を拒否しました（キーが違う？）",
-        ))?;
+        client.wait_publish_start().context(tr!("engine.rtmp.the_server_rejected_publishing_wrong"))?;
         Ok(client)
     }
 
@@ -680,16 +544,7 @@ impl RtmpClient {
         if s0s1s2[0] != 3 {
             bail!(
                 "{}",
-                trf!(
-                    "Versión RTMP no soportada: {}",
-                    "Unsupported RTMP version: {}",
-                    "Version RTMP non prise en charge : {}",
-                    "Versão RTMP não suportada: {}",
-                    "Неподдерживаемая версия RTMP: {}",
-                    "Nicht unterstützte RTMP-Version: {}",
-                    "対応していない RTMP バージョン: {}",
-                    s0s1s2[0],
-                )
+                tr!("engine.rtmp.unsupported_rtmp_version", { version: s0s1s2[0] })
             );
         }
         self.io.write_all(&s0s1s2[1..1537])?;
@@ -739,44 +594,20 @@ impl RtmpClient {
         let n = match self.io.read(&mut buf) {
             Ok(0) => bail!(
                 "{}",
-                tr(
-                    "El servidor cerró la conexión",
-                    "The server closed the connection",
-                    "Le serveur a fermé la connexion",
-                    "O servidor fechou a conexão",
-                    "Сервер закрыл соединение",
-                    "Der Server hat die Verbindung geschlossen",
-                    "サーバーが接続を閉じました",
-                )
+                tr!("common.the_server_closed_the_connection")
             ),
             Ok(n) => n,
             // Mensajes claros para los dos casos habituales de clave o servidor incorrectos.
             Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => {
                 bail!(
                     "{}",
-                    tr(
-                        "El servidor cerró la conexión",
-                        "The server closed the connection",
-                        "Le serveur a fermé la connexion",
-                        "O servidor fechou a conexão",
-                        "Сервер закрыл соединение",
-                        "Der Server hat die Verbindung geschlossen",
-                        "サーバーが接続を閉じました",
-                    )
+                    tr!("common.the_server_closed_the_connection")
                 )
             }
             Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
                 bail!(
                     "{}",
-                    tr(
-                        "El servidor no respondió a tiempo",
-                        "The server did not respond in time",
-                        "Le serveur n’a pas répondu à temps",
-                        "O servidor não respondeu a tempo",
-                        "Сервер не ответил вовремя",
-                        "Der Server hat nicht rechtzeitig geantwortet",
-                        "サーバーが時間内に応答しませんでした",
-                    )
+                    tr!("engine.rtmp.the_server_did_not_respond")
                 )
             }
             Err(e) => return Err(e.into()),
@@ -841,15 +672,7 @@ impl RtmpClient {
             if std::time::Instant::now() >= deadline {
                 bail!(
                     "{}",
-                    tr(
-                        "El servidor no respondió a tiempo",
-                        "The server did not respond in time",
-                        "Le serveur n’a pas répondu à temps",
-                        "O servidor não respondeu a tempo",
-                        "Сервер не ответил вовремя",
-                        "Der Server hat nicht rechtzeitig geantwortet",
-                        "サーバーが時間内に応答しませんでした",
-                    )
+                    tr!("engine.rtmp.the_server_did_not_respond")
                 );
             }
             let mut found = None;
@@ -883,15 +706,7 @@ impl RtmpClient {
                 Ok(0) => {
                     result = Err(anyhow!(
                         "{}",
-                        tr(
-                            "El servidor cerró la conexión",
-                            "The server closed the connection",
-                            "Le serveur a fermé la connexion",
-                            "O servidor fechou a conexão",
-                            "Сервер закрыл соединение",
-                            "Der Server hat die Verbindung geschlossen",
-                            "サーバーが接続を閉じました",
-                        )
+                        tr!("common.the_server_closed_the_connection")
                     ));
                     break;
                 }
@@ -910,15 +725,7 @@ impl RtmpClient {
                 Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => {
                     result = Err(anyhow!(
                         "{}",
-                        tr(
-                            "El servidor cerró la conexión",
-                            "The server closed the connection",
-                            "Le serveur a fermé la connexion",
-                            "O servidor fechou a conexão",
-                            "Сервер закрыл соединение",
-                            "Der Server hat die Verbindung geschlossen",
-                            "サーバーが接続を閉じました",
-                        )
+                        tr!("common.the_server_closed_the_connection")
                     ));
                     break;
                 }
@@ -1015,15 +822,7 @@ fn check_fatal_status(cmd: &[Amf]) -> Result<()> {
     if name == "close" {
         bail!(
             "{}",
-            tr(
-                "El servidor cerró el stream",
-                "The server closed the stream",
-                "Le serveur a fermé le stream",
-                "O servidor fechou o stream",
-                "Сервер закрыл поток",
-                "Der Server hat den Stream geschlossen",
-                "サーバーがストリームを閉じました",
-            )
+            tr!("engine.rtmp.the_server_closed_the_stream")
         );
     }
     let Some(info) = status_info(cmd) else { return Ok(()) };

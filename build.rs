@@ -3,8 +3,15 @@
 const BUILD_SETTINGS: [&str; 3] =
     ["MIDULIVE_TWITCH_CLIENT_ID", "MIDULIVE_YOUTUBE_CLIENT_ID", "MIDULIVE_YOUTUBE_CLIENT_SECRET"];
 
+#[path = "build/i18n.rs"]
+mod i18n;
+
 fn main() {
     let root = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+
+    // Textos de la interfaz: valida locales/*.json y genera sus tablas y macros.
+    i18n::generate(&root, &out);
 
     // Incrusta Info.plist en el binario para que macOS muestre los diálogos de
     // permisos (cámara, micrófono) también al ejecutar con `cargo run`, sin bundle.

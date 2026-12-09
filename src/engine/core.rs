@@ -21,7 +21,6 @@ use crate::config::{
     AudioSettings, Canvas, Config, CountdownState, Destination, EncoderKind, H264Profile, RateControl, Scene, Source,
     SourceKind, TransitionKind, TransitionSettings, VideoSettings,
 };
-use crate::i18n::tr;
 use anyhow::{Result, bail};
 use parking_lot::{Mutex, RwLock};
 use std::any::Any;
@@ -995,15 +994,7 @@ impl Engine {
             let info =
                 self.inner.session.lock().as_ref().and_then(|s| s.pipelines[0].as_ref()).map(|p| p.info.stream_info());
             let Some(info) = info else {
-                bail!(tr(
-                    "No hay sesión de codificación",
-                    "No encoding session",
-                    "Aucune session d’encodage",
-                    "Nenhuma sessão de codificação",
-                    "Нет сеанса кодирования",
-                    "Keine Encoding-Sitzung",
-                    "エンコードセッションがありません",
-                ))
+                bail!(tr!("engine.core.no_encoding_session"))
             };
             return Ok((hub, info, self.keyframe_requester(Canvas::Main)));
         };
@@ -1079,15 +1070,7 @@ impl Engine {
 
     pub fn start_stream(&self, config: &Config) -> Result<()> {
         if !self.inner.running.load(Ordering::Relaxed) {
-            bail!(tr(
-                "Midulive se está cerrando",
-                "Midulive is closing",
-                "Midulive est en train de se fermer",
-                "O Midulive está fechando",
-                "Midulive закрывается",
-                "Midulive wird beendet",
-                "Midulive を終了しています",
-            ));
+            bail!(tr!("engine.core.midulive_is_closing"));
         }
         if self.is_streaming() {
             return Ok(());
@@ -1095,15 +1078,7 @@ impl Engine {
         let destinations: Vec<_> =
             config.destinations.iter().filter(|d| d.enabled && d.is_configured()).map(Destination::for_stream).collect();
         if destinations.is_empty() {
-            bail!(tr(
-                "No hay destinos activos con servidor y clave. Configúralos en Ajustes → Emisión.",
-                "No active destinations with a server and stream key. Set them up in Settings → Stream.",
-                "Aucune destination active avec un serveur et une clé de flux. Configure-les dans Réglages → Diffusion.",
-                "Nenhum destino ativo com servidor e chave de transmissão. Configure-os em Ajustes → Transmissão.",
-                "Нет активных назначений с сервером и ключом трансляции. Настройте их в Настройки → Трансляция.",
-                "Keine aktiven Ziele mit Server und Stream-Schlüssel. Richte sie unter Einstellungen → Stream ein.",
-                "サーバーとストリームキーが設定された有効な配信先がありません。設定 → 配信 で設定してください。",
-            ));
+            bail!(tr!("engine.core.no_active_destinations_with_a"));
         }
         // Twitch con Enhanced Broadcasting va por su cuenta (su servidor lo da Twitch).
         let (enhanced, destinations): (Vec<_>, Vec<_>) =
@@ -1184,16 +1159,7 @@ impl Engine {
         if !dest.is_configured() {
             bail!(
                 "{}",
-                trf!(
-                    "{}: falta el servidor o la clave",
-                    "{}: missing server or stream key",
-                    "{} : serveur ou clé de flux manquant",
-                    "{}: falta o servidor ou a chave de transmissão",
-                    "{}: нет сервера или ключа трансляции",
-                    "{}: Server oder Stream-Schlüssel fehlt",
-                    "{}: サーバーまたはストリームキーがありません",
-                    dest.name,
-                )
+                tr!("engine.core.missing_server_or_stream_key", { destination: dest.name })
             );
         }
         let dest = &dest.for_stream();
@@ -1311,15 +1277,7 @@ impl Engine {
     /// Graba el lienzo principal.
     pub fn start_record(&self, config: &Config) -> Result<PathBuf> {
         if !self.inner.running.load(Ordering::Relaxed) {
-            bail!(tr(
-                "Midulive se está cerrando",
-                "Midulive is closing",
-                "Midulive est en train de se fermer",
-                "O Midulive está fechando",
-                "Midulive закрывается",
-                "Midulive wird beendet",
-                "Midulive を終了しています",
-            ));
+            bail!(tr!("engine.core.midulive_is_closing"));
         }
         if let Some(path) = self.inner.last_record_path.lock().clone().filter(|_| self.is_recording()) {
             return Ok(path);
@@ -1441,7 +1399,7 @@ impl Engine {
                     kind: recording.kind,
                     hardware: recording.encoder.hardware(),
                     detail: Some(
-                        tr("Grabación", "Recording", "Enregistrement", "Gravação", "Запись", "Aufnahme", "録画").into(),
+                        tr!("common.recording").into(),
                     ),
                 });
                 if let Some(r) = recording.hub.recorder.read().as_ref() {

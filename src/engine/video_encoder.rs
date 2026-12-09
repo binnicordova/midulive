@@ -268,16 +268,7 @@ fn open_session(cfg: &VideoEncoderConfig, input_size: (u32, u32), kbps: u32, ctx
         Ok(session) => session,
         Err(status) => bail!(
             "{}",
-            trf!(
-                "No se pudo crear el codificador {} (VideoToolbox {status})",
-                "Could not create the {} encoder (VideoToolbox {status})",
-                "Impossible de créer l’encodeur {} (VideoToolbox {status})",
-                "Não foi possível criar o codificador {} (VideoToolbox {status})",
-                "Не удалось создать кодировщик {} (VideoToolbox {status})",
-                "Der {}-Encoder konnte nicht erstellt werden (VideoToolbox {status})",
-                "{} エンコーダーを作成できませんでした（VideoToolbox {status}）",
-                cfg.kind.label(),
-            )
+            tr!("engine.video_encoder.could_not_create_the_encoder", { encoder: cfg.kind.label(), status })
         ),
     };
     let s = &session;

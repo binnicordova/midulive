@@ -1,21 +1,48 @@
 //! Idioma de la interfaz: español, inglés, francés, portugués, ruso, alemán o japonés.
 //!
-//! Cada texto visible lleva todas sus versiones junto al código que lo usa, en
-//! el orden de [`Locale::ALL`] (español, inglés, francés, portugués, ruso,
-//! alemán y japonés): `tr("Escenas", "Scenes", "Scènes", "Cenas", "Сцены",
-//! "Szenen", "シーン")` para textos fijos y `trf!` con los mismos siete
-//! literales para textos con formato. Así no puede faltar una traducción y el compilador
-//! comprueba cada formato, también que cada versión use todos los argumentos.
+//! Los textos viven en catálogos clave → texto, uno por idioma:
+//! `locales/<código>.json` (`es`, `en`, `fr`, `pt`, `ru`, `de`, `ja`). Las claves
+//! se agrupan por módulo (`ui.main_view.scenes`, `engine.rtmp.…`) y los textos
+//! que comparten varios módulos van en `common.…`. Las variables se escriben
+//! `{nombre}` en el catálogo y se pasan con la sintaxis de un struct:
+//!
+//! ```ignore
+//! tr!("common.cancel")                                    // &'static str
+//! tr!("common.stream_to", { destination: dest.name })     // String
+//! tr!("twitch.api.timed_out_for_s", { user: name, seconds }) // `seconds` = `seconds: seconds`
+//! tr_text!("ui.main_view.scenes")                         // Text, para tablas `const`
+//! ```
+//!
+//! Al compilar, `build/i18n.rs` comprueba que todos los catálogos tienen las
+//! mismas claves y que cada traducción usa las mismas variables que el
+//! español, la referencia; y `tr!` comprueba que la clave existe y que se le
+//! pasan exactamente sus variables. Una traducción que falta, una clave mal
+//! escrita o una variable de más o de menos no compilan.
 //!
 //! El idioma es global: al cambiarlo en Ajustes se repintan las ventanas y
 //! todos los textos salen ya en el nuevo. Los registros (log) no se traducen.
 //!
-//! Para añadir un idioma: su variante en [`Locale`] y en [`Language`], su campo
-//! en [`Text`] y su versión en cada `tr`/`trf!` (el compilador señala dónde).
+//! Para añadir un idioma: su `locales/<código>.json`, su código en
+//! `build/i18n.rs::LOCALES` y su variante en [`Locale`] y en [`Language`], en el
+//! mismo orden (una comprobación al compilar lo exige).
 
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
+
+// Tablas y macros (`tr!`, `tr_text!`) generadas por build/i18n.rs a partir de locales/*.json.
+include!(concat!(env!("OUT_DIR"), "/i18n_catalog.rs"));
+
+/// `tr!` pasa cada variable como `nombre` o `nombre: valor`; esto da el valor.
+#[doc(hidden)]
+macro_rules! __tr_arg {
+    ($name:ident) => {
+        $name
+    };
+    ($name:ident, $value:expr) => {
+        $value
+    };
+}
 
 /// Idioma en el que se muestra la interfaz.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -30,7 +57,7 @@ pub enum Locale {
 }
 
 impl Locale {
-    /// En el orden de las versiones de `tr` y `trf!`.
+    /// En el orden de `build/i18n.rs::LOCALES` (y de las tablas generadas).
     pub const ALL: [Locale; 7] = [
         Locale::Spanish,
         Locale::English,
@@ -83,56 +110,6 @@ impl Locale {
     }
 }
 
-/// Un texto en cada idioma de la interfaz, para guardarlo en tablas y
-/// traducirlo al mostrarlo.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Text {
-    pub es: &'static str,
-    pub en: &'static str,
-    pub fr: &'static str,
-    pub pt: &'static str,
-    pub ru: &'static str,
-    pub de: &'static str,
-    pub ja: &'static str,
-}
-
-impl Text {
-    #[allow(clippy::too_many_arguments, reason = "una versión por idioma, en el orden de Locale::ALL")]
-    pub const fn new(
-        es: &'static str,
-        en: &'static str,
-        fr: &'static str,
-        pt: &'static str,
-        ru: &'static str,
-        de: &'static str,
-        ja: &'static str,
-    ) -> Self {
-        Self { es, en, fr, pt, ru, de, ja }
-    }
-
-    /// Un texto que no se traduce (nombres propios, cifras): el mismo en todos.
-    pub const fn same(text: &'static str) -> Self {
-        Self::new(text, text, text, text, text, text, text)
-    }
-
-    pub const fn get(self, locale: Locale) -> &'static str {
-        match locale {
-            Locale::Spanish => self.es,
-            Locale::English => self.en,
-            Locale::French => self.fr,
-            Locale::Portuguese => self.pt,
-            Locale::Russian => self.ru,
-            Locale::German => self.de,
-            Locale::Japanese => self.ja,
-        }
-    }
-
-    /// En el idioma actual.
-    pub fn current(self) -> &'static str {
-        self.get(locale())
-    }
-}
-
 /// Idioma elegido en Ajustes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Language {
@@ -178,16 +155,7 @@ impl Language {
     /// el del sistema diciendo cuál es («Idioma del sistema (English)»).
     pub fn label(self) -> String {
         match self {
-            Language::System => crate::trf!(
-                "Idioma del sistema ({})",
-                "System language ({})",
-                "Langue du système ({})",
-                "Idioma do sistema ({})",
-                "Язык системы ({})",
-                "Systemsprache ({})",
-                "システムの言語（{}）",
-                system_locale().native_name()
-            ),
+            Language::System => tr!("i18n.system_language", { language: system_locale().native_name() }),
             fixed => fixed.locale().native_name().to_string(),
         }
     }
@@ -206,37 +174,123 @@ pub fn locale() -> Locale {
     Locale::ALL[CURRENT.load(Ordering::Relaxed) as usize]
 }
 
-/// El texto en el idioma actual.
-#[allow(clippy::too_many_arguments, reason = "una versión por idioma, en el orden de Locale::ALL")]
-pub fn tr(
-    es: &'static str,
-    en: &'static str,
-    fr: &'static str,
-    pt: &'static str,
-    ru: &'static str,
-    de: &'static str,
-    ja: &'static str,
-) -> &'static str {
-    Text::new(es, en, fr, pt, ru, de, ja).current()
+const _: () = {
+    let mut i = 0;
+    while i < Locale::ALL.len() {
+        assert!(str_eq(Locale::ALL[i].code(), LOCALE_CODES[i]), "Locale::ALL y build/i18n.rs::LOCALES, en el mismo orden");
+        i += 1;
+    }
+};
+
+const fn str_eq(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
-/// `format!` en el idioma actual: `trf!("{n} fuentes", "{n} sources",
-/// "{n} sources", "{n} fontes", "Источников: {n}", "{n} Quellen",
-/// "ソース {n} 個")`. Admite los mismos argumentos que `format!` (se pasan a
-/// todas las versiones).
-#[macro_export]
-macro_rules! trf {
-    ($es:literal, $en:literal, $fr:literal, $pt:literal, $ru:literal, $de:literal, $ja:literal $(, $($args:tt)*)?) => {
-        match $crate::i18n::locale() {
-            $crate::i18n::Locale::Spanish => format!($es $(, $($args)*)?),
-            $crate::i18n::Locale::English => format!($en $(, $($args)*)?),
-            $crate::i18n::Locale::French => format!($fr $(, $($args)*)?),
-            $crate::i18n::Locale::Portuguese => format!($pt $(, $($args)*)?),
-            $crate::i18n::Locale::Russian => format!($ru $(, $($args)*)?),
-            $crate::i18n::Locale::German => format!($de $(, $($args)*)?),
-            $crate::i18n::Locale::Japanese => format!($ja $(, $($args)*)?),
+/// Una clave de los catálogos. Sólo la crean `tr!` y `tr_text!`, que
+/// comprueban al compilar que existe.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Key(u16);
+
+impl std::fmt::Debug for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Key({:?})", KEYS[self.0 as usize])
+    }
+}
+
+impl Key {
+    #[doc(hidden)]
+    pub const fn __new(index: u16) -> Self {
+        Self(index)
+    }
+
+    /// El texto (sin variables) en un idioma.
+    pub const fn get_in(self, locale: Locale) -> &'static str {
+        TEXTS[self.0 as usize][locale as usize]
+    }
+
+    /// El texto (sin variables) en el idioma actual.
+    pub fn get(self) -> &'static str {
+        self.get_in(locale())
+    }
+
+    /// La plantilla del idioma actual con sus variables sustituidas. `values`
+    /// va en el orden de `ARGS`, que es el que usa `tr!`.
+    #[doc(hidden)]
+    pub fn format(self, values: &[&dyn std::fmt::Display]) -> String {
+        format_template(self.get(), ARGS[self.0 as usize], values)
+    }
+}
+
+/// Sustituye cada `{nombre}` por su valor; `{{` y `}}` son llaves. build/i18n.rs
+/// ya comprobó que la plantilla está bien formada y que usa estas variables.
+fn format_template(template: &str, names: &[&str], values: &[&dyn std::fmt::Display]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(template.len() + 16);
+    let mut rest = template;
+    while let Some(at) = rest.find(['{', '}']) {
+        out.push_str(&rest[..at]);
+        let tail = &rest[at..];
+        if tail.starts_with("{{") || tail.starts_with("}}") {
+            out.push_str(&tail[..1]);
+            rest = &tail[2..];
+        } else if let Some(close) = tail.find('}').filter(|_| tail.starts_with('{')) {
+            let name = &tail[1..close];
+            match names.iter().position(|n| *n == name) {
+                Some(i) => write!(out, "{}", values[i]).unwrap(),
+                None => out.push_str(&tail[..=close]),
+            }
+            rest = &tail[close + 1..];
+        } else {
+            out.push_str(&tail[..1]);
+            rest = &tail[1..];
         }
-    };
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Un texto para guardar en tablas (también `const`) y traducir al mostrarlo:
+/// una clave de los catálogos (`tr_text!("ui.main_view.scenes")`) o un texto
+/// que no se traduce (`Text::same("1920×1080 (1080p)")`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Text {
+    Key(Key),
+    Same(&'static str),
+}
+
+impl Text {
+    #[doc(hidden)]
+    pub const fn key(key: Key) -> Self {
+        Self::Key(key)
+    }
+
+    /// Un texto que no se traduce (nombres propios, cifras): el mismo en todos.
+    pub const fn same(text: &'static str) -> Self {
+        Self::Same(text)
+    }
+
+    pub const fn get(self, locale: Locale) -> &'static str {
+        match self {
+            Text::Key(key) => key.get_in(locale),
+            Text::Same(text) => text,
+        }
+    }
+
+    /// En el idioma actual.
+    pub fn current(self) -> &'static str {
+        self.get(locale())
+    }
 }
 
 /// El primero de los idiomas preferidos del sistema que tengamos; si no hay
@@ -280,12 +334,11 @@ mod tests {
     fn every_locale_is_in_its_place() {
         for (i, locale) in Locale::ALL.into_iter().enumerate() {
             assert_eq!(locale as usize, i, "CURRENT guarda el índice en Locale::ALL");
+            assert_eq!(locale.code(), LOCALE_CODES[i], "mismo orden que los catálogos");
         }
-        let versions = ["Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン"];
-        let [es, en, fr, pt, ru, de, ja] = versions;
-        let text = Text::new(es, en, fr, pt, ru, de, ja);
-        let got: Vec<_> = Locale::ALL.into_iter().map(|l| text.get(l)).collect();
-        assert_eq!(got, versions, "mismo orden que tr y trf!");
+        let scenes = tr_text!("ui.main_view.scenes");
+        let got: Vec<_> = Locale::ALL.into_iter().map(|l| scenes.get(l)).collect();
+        assert_eq!(got, ["Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン"]);
     }
 
     #[test]
@@ -298,23 +351,29 @@ mod tests {
     #[test]
     fn tests_run_in_spanish() {
         assert_eq!(locale(), Locale::Spanish);
-        assert_eq!(tr("Escenas", "Scenes", "Scènes", "Cenas", "Сцены", "Szenen", "シーン"), "Escenas");
+        assert_eq!(tr!("common.cancel"), "Cancelar");
         let n = 3;
-        assert_eq!(
-            trf!(
-                "{n} fuentes",
-                "{n} sources",
-                "{n} sources",
-                "{n} fontes",
-                "Источников: {n}",
-                "{n} Quellen",
-                "ソース {n} 個"
-            ),
-            "3 fuentes"
-        );
-        assert_eq!(
-            trf!("{} de {}", "{} of {}", "{} sur {}", "{} de {}", "{} из {}", "{} von {}", "{} / {}", 1, n),
-            "1 de 3"
-        );
+        assert_eq!(tr!("ui.clipboard.copy_name_numbered", { base: "Cámara", n }), "Cámara (copia 3)");
+        assert_eq!(tr_text!("common.cancel").current(), "Cancelar");
+        assert_eq!(Text::same("1080p").current(), "1080p");
+        assert_eq!(format!("{:?}", tr_text!("common.cancel")), r#"Key(Key("common.cancel"))"#);
+    }
+
+    #[test]
+    fn templates_fill_named_variables_in_any_order() {
+        let values: [&dyn std::fmt::Display; 2] = [&"Twitch", &5];
+        assert_eq!(format_template("{n} · {name}", &["name", "n"], &values), "5 · Twitch");
+        assert_eq!(format_template("{{literal}} {name}", &["name", "n"], &values), "{literal} Twitch");
+        assert_eq!(format_template("{name}{name}", &["name"], &values[..1]), "TwitchTwitch");
+    }
+
+    #[test]
+    fn every_key_resolves_in_every_locale() {
+        for (index, key) in KEYS.iter().enumerate() {
+            for locale in Locale::ALL {
+                let text = TEXTS[index][locale as usize];
+                assert!(!text.is_empty(), "«{key}» vacío en {}", locale.code());
+            }
+        }
     }
 }

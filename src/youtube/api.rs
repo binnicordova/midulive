@@ -2,7 +2,6 @@
 //! la parte de la API de YouTube que usa Midulive. Todo es bloqueante.
 
 use super::pkce::{Pkce, random_state};
-use crate::i18n::tr;
 use crate::twitch::http::{self, Body, Response, encode, form};
 use anyhow::{Context, Result, anyhow, bail};
 use parking_lot::Mutex;
@@ -25,15 +24,7 @@ pub struct NeedsLogin;
 
 impl std::fmt::Display for NeedsLogin {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(tr(
-            "La sesión de YouTube ha caducado: vuelve a conectar tu cuenta",
-            "Your YouTube session has expired: reconnect your account",
-            "Ta session YouTube a expiré : reconnecte ton compte",
-            "Sua sessão do YouTube expirou: conecte sua conta de novo",
-            "Сеанс YouTube истёк: подключите аккаунт заново",
-            "Deine YouTube-Sitzung ist abgelaufen: Verbinde dein Konto neu",
-            "YouTube のセッションが期限切れです。アカウントを再接続してください",
-        ))
+        f.write_str(tr!("youtube.api.your_youtube_session_has_expired"))
     }
 }
 
@@ -54,24 +45,8 @@ pub struct ApiError {
 impl std::fmt::Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.reason.as_str() {
-            "quotaExceeded" | "dailyLimitExceeded" => f.write_str(tr(
-                "Se ha agotado la cuota diaria de la API de YouTube (se renueva a medianoche, hora del Pacífico)",
-                "The daily YouTube API quota has run out (it resets at midnight Pacific Time)",
-                "Le quota quotidien de l’API YouTube est épuisé (il se réinitialise à minuit, heure du Pacifique)",
-                "A cota diária da API do YouTube acabou (ela é renovada à meia-noite, horário do Pacífico)",
-                "Дневная квота YouTube API исчерпана (сбрасывается в полночь по тихоокеанскому времени)",
-                "Das tägliche YouTube-API-Kontingent ist aufgebraucht (es wird um Mitternacht Pacific Time zurückgesetzt)",
-                "YouTube API の 1 日の割り当てを使い切りました（太平洋時間の午前 0 時にリセット）",
-            )),
-            "liveStreamingNotEnabled" => f.write_str(tr(
-                "Tu canal no tiene activadas las emisiones en directo (YouTube Studio)",
-                "Live streaming is not enabled on your channel (YouTube Studio)",
-                "Les diffusions en direct ne sont pas activées sur ta chaîne (YouTube Studio)",
-                "As transmissões ao vivo não estão ativadas no seu canal (YouTube Studio)",
-                "На вашем канале не включены прямые трансляции (YouTube Студия)",
-                "Livestreaming ist auf deinem Kanal nicht aktiviert (YouTube Studio)",
-                "チャンネルでライブ配信が有効になっていません（YouTube Studio）",
-            )),
+            "quotaExceeded" | "dailyLimitExceeded" => f.write_str(tr!("youtube.api.the_daily_youtube_api_quota")),
+            "liveStreamingNotEnabled" => f.write_str(tr!("youtube.api.live_streaming_is_not_enabled")),
             _ => write!(f, "{} ({})", self.message, self.status),
         }
     }
@@ -134,30 +109,11 @@ fn token_request(fields: &[(&str, &str)]) -> Result<Tokens> {
         Ok(e) if e.error == "invalid_grant" => Err(NeedsLogin.into()),
         Ok(e) => bail!(
             "{}",
-            trf!(
-                "Google rechazó el inicio de sesión: {} {}",
-                "Google rejected the sign-in: {} {}",
-                "Google a refusé la connexion : {} {}",
-                "O Google recusou o login: {} {}",
-                "Google отклонил вход: {} {}",
-                "Google hat die Anmeldung abgelehnt: {} {}",
-                "Google がサインインを拒否しました: {} {}",
-                e.error,
-                e.error_description,
-            )
+            tr!("youtube.api.sign_in_rejected_with_error", { error: e.error, description: e.error_description })
         ),
         Err(_) => bail!(
             "{}",
-            trf!(
-                "Google rechazó el inicio de sesión ({})",
-                "Google rejected the sign-in ({})",
-                "Google a refusé la connexion ({})",
-                "O Google recusou o login ({})",
-                "Google отклонил вход ({})",
-                "Google hat die Anmeldung abgelehnt ({})",
-                "Google がサインインを拒否しました（{}）",
-                resp.status,
-            )
+            tr!("youtube.api.sign_in_rejected_with_status", { status: resp.status })
         ),
     }
 }
@@ -180,15 +136,7 @@ pub struct Authorization {
 
 impl Authorization {
     pub fn start(client_id: &str) -> Result<Self> {
-        let listener = TcpListener::bind(("127.0.0.1", 0)).context(tr(
-            "No se pudo abrir el puerto local para el inicio de sesión",
-            "Could not open the local port for sign-in",
-            "Impossible d’ouvrir le port local pour la connexion",
-            "Não foi possível abrir a porta local para o login",
-            "Не удалось открыть локальный порт для входа",
-            "Der lokale Port für die Anmeldung konnte nicht geöffnet werden",
-            "サインイン用のローカルポートを開けませんでした",
-        ))?;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).context(tr!("youtube.api.could_not_open_the_local"))?;
         listener.set_nonblocking(true)?;
         let redirect_uri = format!("http://127.0.0.1:{}", listener.local_addr()?.port());
         let (pkce, state) = (Pkce::new(), random_state());
@@ -223,21 +171,13 @@ impl Authorization {
             if cancel.load(Ordering::Relaxed) {
                 bail!(
                     "{}",
-                    tr("Cancelado", "Canceled", "Annulé", "Cancelado", "Отменено", "Abgebrochen", "キャンセルしました")
+                    tr!("youtube.api.canceled")
                 );
             }
             if Instant::now() > deadline {
                 bail!(
                     "{}",
-                    tr(
-                        "No se completó el inicio de sesión a tiempo. Vuelve a intentarlo.",
-                        "Sign-in was not completed in time. Try again.",
-                        "La connexion n’a pas été terminée à temps. Réessaie.",
-                        "O login não foi concluído a tempo. Tente de novo.",
-                        "Вход не завершён вовремя. Попробуйте ещё раз.",
-                        "Die Anmeldung wurde nicht rechtzeitig abgeschlossen. Versuch es noch einmal.",
-                        "時間内にサインインが完了しませんでした。もう一度お試しください。",
-                    )
+                    tr!("youtube.api.sign_in_was_not_completed")
                 );
             }
             match self.listener.accept() {
@@ -304,24 +244,8 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "400 Bad Request",
-            tr(
-                "Petición no válida",
-                "Invalid request",
-                "Requête invalide",
-                "Solicitação inválida",
-                "Недопустимый запрос",
-                "Ungültige Anfrage",
-                "無効なリクエストです",
-            ),
-            tr(
-                "Vuelve a Midulive e inténtalo de nuevo.",
-                "Go back to Midulive and try again.",
-                "Reviens sur Midulive et réessaie.",
-                "Volte para o Midulive e tente de novo.",
-                "Вернитесь в Midulive и попробуйте ещё раз.",
-                "Geh zurück zu Midulive und versuch es noch einmal.",
-                "Midulive に戻ってもう一度お試しください。",
-            ),
+            tr!("youtube.api.invalid_request"),
+            tr!("youtube.api.go_back_to_midulive_and"),
         );
         return Ok(None);
     }
@@ -329,73 +253,25 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "200 OK",
-            tr(
-                "No se ha conectado YouTube",
-                "YouTube was not connected",
-                "YouTube n’a pas été connecté",
-                "O YouTube não foi conectado",
-                "YouTube не подключён",
-                "YouTube wurde nicht verbunden",
-                "YouTube に接続できませんでした",
-            ),
-            tr(
-                "Puedes cerrar esta pestaña.",
-                "You can close this tab.",
-                "Tu peux fermer cet onglet.",
-                "Você pode fechar esta aba.",
-                "Эту вкладку можно закрыть.",
-                "Du kannst diesen Tab schließen.",
-                "このタブは閉じてかまいません。",
-            ),
+            tr!("youtube.api.youtube_was_not_connected"),
+            tr!("youtube.api.you_can_close_this_tab"),
         );
         if error == "access_denied" {
             bail!(
                 "{}",
-                tr(
-                    "Has rechazado el acceso en Google.",
-                    "You denied access on Google.",
-                    "Tu as refusé l’accès sur Google.",
-                    "Você recusou o acesso no Google.",
-                    "Вы отказали в доступе в Google.",
-                    "Du hast den Zugriff bei Google verweigert.",
-                    "Google でアクセスを拒否しました。",
-                )
+                tr!("youtube.api.you_denied_access_on_google")
             );
         }
         bail!(
             "{}",
-            trf!(
-                "Google devolvió un error: {error}",
-                "Google returned an error: {error}",
-                "Google a renvoyé une erreur : {error}",
-                "O Google retornou um erro: {error}",
-                "Google вернул ошибку: {error}",
-                "Google hat einen Fehler gemeldet: {error}",
-                "Google からエラーが返されました: {error}",
-            )
+            tr!("youtube.api.google_returned_an_error", { error })
         );
     }
     respond(
         &mut stream,
         "200 OK",
-        tr(
-            "YouTube conectado",
-            "YouTube connected",
-            "YouTube connecté",
-            "YouTube conectado",
-            "YouTube подключён",
-            "YouTube verbunden",
-            "YouTube に接続しました",
-        ),
-        tr(
-            "Ya puedes cerrar esta pestaña y volver a Midulive.",
-            "You can now close this tab and go back to Midulive.",
-            "Tu peux maintenant fermer cet onglet et revenir sur Midulive.",
-            "Agora você pode fechar esta aba e voltar para o Midulive.",
-            "Теперь можно закрыть вкладку и вернуться в Midulive.",
-            "Du kannst diesen Tab jetzt schließen und zu Midulive zurückkehren.",
-            "このタブを閉じて Midulive に戻ってください。",
-        ),
+        tr!("youtube.api.youtube_connected"),
+        tr!("youtube.api.you_can_now_close_this"),
     );
     Ok(code)
 }
@@ -625,15 +501,7 @@ impl Client {
     pub fn channel(&self) -> Result<Channel> {
         let data = self.call("GET", "/channels?part=snippet&mine=true", None)?;
         let item = data["items"].get(0).ok_or_else(|| {
-            anyhow!(tr(
-                "Esta cuenta de Google no tiene canal de YouTube",
-                "This Google account has no YouTube channel",
-                "Ce compte Google n’a pas de chaîne YouTube",
-                "Esta conta do Google não tem canal no YouTube",
-                "У этого аккаунта Google нет канала YouTube",
-                "Dieses Google-Konto hat keinen YouTube-Kanal",
-                "この Google アカウントには YouTube チャンネルがありません",
-            ))
+            anyhow!(tr!("youtube.api.this_google_account_has_no"))
         })?;
         Ok(Channel {
             id: item["id"].as_str().unwrap_or_default().to_string(),
@@ -645,15 +513,7 @@ impl Client {
     pub fn ingest(&self) -> Result<Ingest> {
         let data = self.call("GET", "/liveStreams?part=snippet,cdn&mine=true&maxResults=50", None)?;
         pick_ingest(&data).ok_or_else(|| {
-            anyhow!(tr(
-                "No hay ninguna clave de emisión: crea una en YouTube Studio → Emitir en directo",
-                "There is no stream key: create one in YouTube Studio → Go live",
-                "Aucune clé de flux : crées-en une dans YouTube Studio → Passer au direct",
-                "Não há chave de transmissão: crie uma em YouTube Studio → Transmitir ao vivo",
-                "Нет ключа трансляции: создайте его в YouTube Студия → Начать трансляцию",
-                "Es gibt keinen Stream-Schlüssel: Erstelle einen in YouTube Studio → Livestream starten",
-                "ストリームキーがありません。YouTube Studio → ライブ配信を開始 で作成してください",
-            ))
+            anyhow!(tr!("youtube.api.there_is_no_stream_key"))
         })
     }
 

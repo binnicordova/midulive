@@ -565,15 +565,7 @@ fn aac_encoder(rate: u32, bitrate_kbps: u32) -> Result<AacEncoder> {
         Ok(encoder) => Ok(encoder),
         Err(status) => bail!(
             "{}",
-            trf!(
-                "No se pudo crear el codificador AAC (AudioToolbox {status})",
-                "Could not create the AAC encoder (AudioToolbox {status})",
-                "Impossible de créer l’encodeur AAC (AudioToolbox {status})",
-                "Não foi possível criar o codificador AAC (AudioToolbox {status})",
-                "Не удалось создать кодировщик AAC (AudioToolbox {status})",
-                "Der AAC-Encoder konnte nicht erstellt werden (AudioToolbox {status})",
-                "AAC エンコーダーを作成できませんでした（AudioToolbox {status}）",
-            )
+            tr!("engine.audio.could_not_create_the_aac", { status })
         ),
     }
 }

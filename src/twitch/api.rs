@@ -4,7 +4,6 @@
 use super::http::{self, Body, Response, form};
 use anyhow::{Result, anyhow, bail};
 use super::commands::Command;
-use crate::i18n::tr;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
@@ -35,15 +34,7 @@ pub struct NeedsLogin;
 
 impl std::fmt::Display for NeedsLogin {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(tr(
-            "La sesión de Twitch ha caducado: vuelve a conectar tu cuenta",
-            "Your Twitch session has expired: reconnect your account",
-            "Ta session Twitch a expiré : reconnecte ton compte",
-            "Sua sessão da Twitch expirou: conecte sua conta de novo",
-            "Сеанс Twitch истёк: подключите аккаунт заново",
-            "Deine Twitch-Sitzung ist abgelaufen: Verbinde dein Konto neu",
-            "Twitch のセッションが期限切れです。アカウントを再接続してください",
-        ))
+        f.write_str(tr!("twitch.api.your_twitch_session_has_expired"))
     }
 }
 
@@ -82,17 +73,7 @@ pub fn start_device_flow(client_id: &str) -> Result<DeviceCode> {
     if !resp.ok() {
         bail!(
             "{}",
-            trf!(
-                "Twitch rechazó la solicitud ({}): {}",
-                "Twitch rejected the request ({}): {}",
-                "Twitch a refusé la requête ({}) : {}",
-                "A Twitch recusou a solicitação ({}): {}",
-                "Twitch отклонил запрос ({}): {}",
-                "Twitch hat die Anfrage abgelehnt ({}): {}",
-                "Twitch がリクエストを拒否しました（{}）: {}",
-                resp.status,
-                resp.error_message(),
-            )
+            tr!("twitch.api.twitch_rejected_the_request", { status: resp.status, message: resp.error_message() })
         );
     }
     resp.json()
@@ -114,41 +95,16 @@ pub fn poll_device(client_id: &str, device_code: &str) -> Result<DevicePoll> {
         "invalid device code" | "expired_token" => {
             bail!(
                 "{}",
-                tr(
-                    "El código ha caducado. Vuelve a intentarlo.",
-                    "The code has expired. Try again.",
-                    "Le code a expiré. Réessaie.",
-                    "O código expirou. Tente de novo.",
-                    "Срок действия кода истёк. Попробуйте ещё раз.",
-                    "Der Code ist abgelaufen. Versuch es noch einmal.",
-                    "コードの有効期限が切れました。もう一度お試しください。",
-                )
+                tr!("common.the_code_has_expired_try")
             )
         }
         "access_denied" => bail!(
             "{}",
-            tr(
-                "Has rechazado el acceso en Twitch.",
-                "You denied access on Twitch.",
-                "Tu as refusé l’accès sur Twitch.",
-                "Você recusou o acesso na Twitch.",
-                "Вы отказали в доступе на Twitch.",
-                "Du hast den Zugriff auf Twitch verweigert.",
-                "Twitch でアクセスを拒否しました。",
-            )
+            tr!("twitch.api.you_denied_access_on_twitch")
         ),
         other => bail!(
             "{}",
-            trf!(
-                "Twitch rechazó el inicio de sesión ({}): {other}",
-                "Twitch rejected the sign-in ({}): {other}",
-                "Twitch a refusé la connexion ({}) : {other}",
-                "A Twitch recusou o login ({}): {other}",
-                "Twitch отклонил вход ({}): {other}",
-                "Twitch hat die Anmeldung abgelehnt ({}): {other}",
-                "Twitch がサインインを拒否しました（{}）: {other}",
-                resp.status,
-            )
+            tr!("twitch.api.twitch_rejected_the_sign_in", { status: resp.status, other })
         ),
     }
 }
@@ -162,16 +118,7 @@ fn refresh_tokens(client_id: &str, refresh_token: &str) -> Result<Tokens> {
         400 | 401 => Err(NeedsLogin.into()),
         status => bail!(
             "{}",
-            trf!(
-                "No se pudo renovar la sesión de Twitch ({status}): {}",
-                "Could not renew the Twitch session ({status}): {}",
-                "Impossible de renouveler la session Twitch ({status}) : {}",
-                "Não foi possível renovar a sessão da Twitch ({status}): {}",
-                "Не удалось продлить сеанс Twitch ({status}): {}",
-                "Die Twitch-Sitzung konnte nicht verlängert werden ({status}): {}",
-                "Twitch のセッションを更新できませんでした（{status}）: {}",
-                resp.error_message(),
-            )
+            tr!("twitch.api.could_not_renew_the_twitch", { status, message: resp.error_message() })
         ),
     }
 }
@@ -322,17 +269,7 @@ impl Client {
         if !resp.ok() {
             bail!(
                 "{}",
-                trf!(
-                    "Twitch no validó la sesión ({}): {}",
-                    "Twitch did not validate the session ({}): {}",
-                    "Twitch n’a pas validé la session ({}) : {}",
-                    "A Twitch não validou a sessão ({}): {}",
-                    "Twitch не подтвердил сеанс ({}): {}",
-                    "Twitch hat die Sitzung nicht bestätigt ({}): {}",
-                    "Twitch がセッションを検証しませんでした（{}）: {}",
-                    resp.status,
-                    resp.error_message(),
-                )
+                tr!("twitch.api.twitch_did_not_validate_the", { status: resp.status, message: resp.error_message() })
             );
         }
         Ok(resp.json::<Validation>()?.scopes)
@@ -348,16 +285,7 @@ impl Client {
         if missing_scope(&resp) {
             bail!(
                 "{}",
-                trf!(
-                    "Falta un permiso de Twitch ({}). Desconecta y vuelve a conectar tu cuenta en Ajustes → Emisión.",
-                    "A Twitch permission is missing ({}). Disconnect and reconnect your account in Settings → Stream.",
-                    "Une autorisation Twitch manque ({}). Déconnecte puis reconnecte ton compte dans Réglages → Diffusion.",
-                    "Falta uma permissão da Twitch ({}). Desconecte e conecte sua conta de novo em Ajustes → Transmissão.",
-                    "Не хватает разрешения Twitch ({}). Отключите и снова подключите аккаунт в Настройки → Трансляция.",
-                    "Eine Twitch-Berechtigung fehlt ({}). Trenne dein Konto unter Einstellungen → Stream und verbinde es neu.",
-                    "Twitch の権限が不足しています（{}）。設定 → 配信 でアカウントを切断し、再接続してください。",
-                    resp.error_message(),
-                )
+                tr!("twitch.api.a_twitch_permission_is_missing", { message: resp.error_message() })
             );
         }
         if !resp.ok() {
@@ -369,15 +297,7 @@ impl Client {
     fn first<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
         let data: Data<T> = self.helix("GET", path, None)?.json()?;
         data.data.into_iter().next().ok_or_else(|| {
-            anyhow!(tr(
-                "Twitch devolvió una respuesta vacía",
-                "Twitch returned an empty response",
-                "Twitch a renvoyé une réponse vide",
-                "A Twitch retornou uma resposta vazia",
-                "Twitch вернул пустой ответ",
-                "Twitch hat eine leere Antwort geliefert",
-                "Twitch から空の応答が返されました",
-            ))
+            anyhow!(tr!("twitch.api.twitch_returned_an_empty_response"))
         })
     }
 
@@ -423,15 +343,7 @@ impl Client {
     pub fn user_by_login(&self, login: &str) -> Result<User> {
         let data: Data<User> = self.helix("GET", &format!("/users?login={}", http::encode(login)), None)?.json()?;
         data.data.into_iter().next().ok_or_else(|| {
-            anyhow!(trf!(
-                "No existe el usuario «{login}»",
-                "The user “{login}” does not exist",
-                "L’utilisateur « {login} » n’existe pas",
-                "O usuário “{login}” não existe",
-                "Пользователь «{login}» не существует",
-                "Der Nutzer „{login}“ existiert nicht",
-                "ユーザー「{login}」は存在しません",
-            ))
+            anyhow!(tr!("twitch.api.the_user_does_not_exist", { login }))
         })
     }
 
@@ -499,28 +411,11 @@ impl Client {
         match command {
             Command::Me(_) => bail!(
                 "{}",
-                tr(
-                    "/me se envía por el chat",
-                    "/me is sent through the chat",
-                    "/me est envoyé par le chat",
-                    "/me é enviado pelo chat",
-                    "/me отправляется через чат",
-                    "/me wird über den Chat gesendet",
-                    "/me はチャット経由で送信されます",
-                )
+                tr!("twitch.api.me_is_sent_through_the")
             ),
             Command::Announce(message) => {
                 self.helix("POST", &format!("/chat/announcements?{ids}"), Some(&json!({ "message": message })))?;
-                Ok(tr(
-                    "Anuncio enviado",
-                    "Announcement sent",
-                    "Annonce envoyée",
-                    "Anúncio enviado",
-                    "Объявление отправлено",
-                    "Ankündigung gesendet",
-                    "お知らせを送信しました",
-                )
-                .into())
+                Ok(tr!("twitch.api.announcement_sent").into())
             }
             Command::Ban { user, reason } | Command::Timeout { user, reason, .. } => {
                 let target = self.user_by_login(user)?;
@@ -531,27 +426,9 @@ impl Client {
                 let done = match command {
                     Command::Timeout { seconds, .. } => {
                         data["duration"] = json!(seconds);
-                        trf!(
-                            "{} expulsado durante {seconds} s",
-                            "{} timed out for {seconds} s",
-                            "{} exclu pour {seconds} s",
-                            "{} suspenso por {seconds} s",
-                            "{} получил тайм-аут на {seconds} с",
-                            "{} hat einen Timeout für {seconds} s bekommen",
-                            "{} を {seconds} 秒間タイムアウトしました",
-                            target.display_name,
-                        )
+                        tr!("twitch.api.timed_out_for_s", { user: target.display_name, seconds })
                     }
-                    _ => trf!(
-                        "{} ha sido baneado",
-                        "{} has been banned",
-                        "{} a été banni",
-                        "{} foi banido",
-                        "{} заблокирован",
-                        "{} wurde gebannt",
-                        "{} をBANしました",
-                        target.display_name,
-                    ),
+                    _ => tr!("twitch.api.has_been_banned", { user: target.display_name }),
                 };
                 self.helix("POST", &format!("/moderation/bans?{ids}"), Some(&json!({ "data": data })))?;
                 Ok(done)
@@ -559,205 +436,71 @@ impl Client {
             Command::Unban(user) => {
                 let target = self.user_by_login(user)?;
                 self.helix("DELETE", &format!("/moderation/bans?{ids}&user_id={}", http::encode(&target.id)), None)?;
-                Ok(trf!(
-                    "{} ya puede volver a escribir",
-                    "{} can chat again",
-                    "{} peut de nouveau écrire",
-                    "{} pode escrever de novo",
-                    "{} снова может писать в чат",
-                    "{} darf wieder chatten",
-                    "{} は再びチャットできます",
-                    target.display_name,
-                ))
+                Ok(tr!("twitch.api.can_chat_again", { user: target.display_name }))
             }
             Command::Clear => {
                 self.helix("DELETE", &format!("/moderation/chat?{ids}"), None)?;
-                Ok(tr(
-                    "Chat vaciado",
-                    "Chat cleared",
-                    "Chat vidé",
-                    "Chat limpo",
-                    "Чат очищен",
-                    "Chat geleert",
-                    "チャットをクリアしました",
-                )
-                .into())
+                Ok(tr!("twitch.api.chat_cleared").into())
             }
             Command::Slow(Some(secs)) => settings(
                 json!({ "slow_mode": true, "slow_mode_wait_time": secs }),
-                &trf!(
-                    "Modo lento: {secs} s",
-                    "Slow mode: {secs} s",
-                    "Mode lent : {secs} s",
-                    "Modo lento: {secs} s",
-                    "Медленный режим: {secs} с",
-                    "Slow-Modus: {secs} s",
-                    "低速モード: {secs} 秒",
-                ),
+                &tr!("twitch.api.slow_mode_s", { secs }),
             ),
             Command::Slow(None) => settings(
                 json!({ "slow_mode": false }),
-                tr(
-                    "Modo lento desactivado",
-                    "Slow mode off",
-                    "Mode lent désactivé",
-                    "Modo lento desativado",
-                    "Медленный режим выключен",
-                    "Slow-Modus aus",
-                    "低速モードをオフにしました",
-                ),
+                tr!("twitch.api.slow_mode_off"),
             ),
             Command::Followers(Some(min)) => settings(
                 json!({ "follower_mode": true, "follower_mode_duration": min }),
                 &if *min == 0 {
-                    tr(
-                        "Sólo seguidores",
-                        "Followers only",
-                        "Followers uniquement",
-                        "Só seguidores",
-                        "Только для фолловеров",
-                        "Nur Follower",
-                        "フォロワー限定",
-                    )
-                    .to_string()
+                    tr!("twitch.api.followers_only").to_string()
                 } else {
-                    trf!(
-                        "Sólo seguidores desde hace {min} min",
-                        "Followers only (following for {min}+ min)",
-                        "Followers uniquement (depuis {min} min ou plus)",
-                        "Só seguidores (seguindo há {min}+ min)",
-                        "Только для фолловеров (подписаны {min}+ мин)",
-                        "Nur Follower (folgen seit {min}+ Min.)",
-                        "フォロワー限定（フォローから {min} 分以上）",
-                    )
+                    tr!("twitch.api.followers_only_following_for_min", { min })
                 },
             ),
             Command::Followers(None) => settings(
                 json!({ "follower_mode": false }),
-                tr(
-                    "Modo sólo seguidores desactivado",
-                    "Followers-only mode off",
-                    "Mode followers uniquement désactivé",
-                    "Modo só seguidores desativado",
-                    "Режим «только фолловеры» выключен",
-                    "Nur-Follower-Modus aus",
-                    "フォロワー限定モードをオフにしました",
-                ),
+                tr!("twitch.api.followers_only_mode_off"),
             ),
             Command::Subscribers(on) => settings(
                 json!({ "subscriber_mode": on }),
                 &switch(
                     *on,
-                    tr(
-                        "Sólo suscriptores",
-                        "Subscribers only",
-                        "Abonnés uniquement",
-                        "Só inscritos",
-                        "Только для подписчиков",
-                        "Nur Abonnenten",
-                        "サブスク限定",
-                    ),
-                    tr(
-                        "Modo sólo suscriptores desactivado",
-                        "Subscribers-only mode off",
-                        "Mode abonnés uniquement désactivé",
-                        "Modo só inscritos desativado",
-                        "Режим «только подписчики» выключен",
-                        "Nur-Abonnenten-Modus aus",
-                        "サブスク限定モードをオフにしました",
-                    ),
+                    tr!("common.subscribers_only"),
+                    tr!("twitch.api.subscribers_only_mode_off"),
                 ),
             ),
             Command::EmoteOnly(on) => settings(
                 json!({ "emote_mode": on }),
                 &switch(
                     *on,
-                    tr(
-                        "Sólo emotes",
-                        "Emotes only",
-                        "Emotes uniquement",
-                        "Só emotes",
-                        "Только эмоуты",
-                        "Nur Emotes",
-                        "エモート限定",
-                    ),
-                    tr(
-                        "Modo sólo emotes desactivado",
-                        "Emote-only mode off",
-                        "Mode emotes uniquement désactivé",
-                        "Modo só emotes desativado",
-                        "Режим «только эмоуты» выключен",
-                        "Nur-Emotes-Modus aus",
-                        "エモート限定モードをオフにしました",
-                    ),
+                    tr!("common.emotes_only"),
+                    tr!("twitch.api.emote_only_mode_off"),
                 ),
             ),
             Command::UniqueChat(on) => settings(
                 json!({ "unique_chat_mode": on }),
                 &switch(
                     *on,
-                    tr(
-                        "Mensajes repetidos bloqueados",
-                        "Repeated messages blocked",
-                        "Messages répétés bloqués",
-                        "Mensagens repetidas bloqueadas",
-                        "Повторяющиеся сообщения запрещены",
-                        "Wiederholte Nachrichten blockiert",
-                        "重複メッセージをブロック",
-                    ),
-                    tr(
-                        "Mensajes repetidos permitidos",
-                        "Repeated messages allowed",
-                        "Messages répétés autorisés",
-                        "Mensagens repetidas permitidas",
-                        "Повторяющиеся сообщения разрешены",
-                        "Wiederholte Nachrichten erlaubt",
-                        "重複メッセージを許可",
-                    ),
+                    tr!("twitch.api.repeated_messages_blocked"),
+                    tr!("twitch.api.repeated_messages_allowed"),
                 ),
             ),
             Command::Shoutout(user) => {
                 let target = self.user_by_login(user)?;
                 let to = http::encode(&target.id);
                 self.helix("POST", &format!("/chat/shoutouts?from_broadcaster_id={b}&to_broadcaster_id={to}&moderator_id={b}"), None)?;
-                Ok(trf!(
-                    "Shoutout a {}",
-                    "Shoutout to {}",
-                    "Shoutout à {}",
-                    "Shoutout para {}",
-                    "Привет каналу {}",
-                    "Shoutout an {}",
-                    "{} をシャウトアウト",
-                    target.display_name,
-                ))
+                Ok(tr!("twitch.api.shoutout_to", { user: target.display_name }))
             }
             Command::Raid(user) => {
                 let target = self.user_by_login(user)?;
                 let to = http::encode(&target.id);
                 self.helix("POST", &format!("/raids?from_broadcaster_id={b}&to_broadcaster_id={to}"), None)?;
-                Ok(trf!(
-                    "Raid a {} en preparación",
-                    "Preparing a raid to {}",
-                    "Raid vers {} en préparation",
-                    "Preparando uma raid para {}",
-                    "Готовим рейд на {}",
-                    "Raid auf {} wird vorbereitet",
-                    "{} へのレイドを準備中",
-                    target.display_name,
-                ))
+                Ok(tr!("twitch.api.preparing_a_raid_to", { user: target.display_name }))
             }
             Command::Unraid => {
                 self.helix("DELETE", &format!("/raids?broadcaster_id={b}"), None)?;
-                Ok(tr(
-                    "Raid cancelada",
-                    "Raid canceled",
-                    "Raid annulé",
-                    "Raid cancelada",
-                    "Рейд отменён",
-                    "Raid abgebrochen",
-                    "レイドをキャンセルしました",
-                )
-                .into())
+                Ok(tr!("twitch.api.raid_canceled").into())
             }
             Command::Mod(user, on) | Command::Vip(user, on) => {
                 let target = self.user_by_login(user)?;
@@ -767,42 +510,10 @@ impl Client {
                 self.helix(method, &format!("{path}?broadcaster_id={b}&user_id={}", http::encode(&target.id)), None)?;
                 let name = &target.display_name;
                 Ok(match (matches!(command, Command::Mod(..)), *on) {
-                    (true, true) => trf!(
-                        "{name} ahora es moderador",
-                        "{name} is now a moderator",
-                        "{name} est maintenant modérateur",
-                        "{name} agora é moderador",
-                        "{name} теперь модератор",
-                        "{name} ist jetzt Moderator",
-                        "{name} がモデレーターになりました",
-                    ),
-                    (true, false) => trf!(
-                        "{name} ya no es moderador",
-                        "{name} is no longer a moderator",
-                        "{name} n’est plus modérateur",
-                        "{name} não é mais moderador",
-                        "{name} больше не модератор",
-                        "{name} ist kein Moderator mehr",
-                        "{name} はモデレーターではなくなりました",
-                    ),
-                    (false, true) => trf!(
-                        "{name} ahora es VIP",
-                        "{name} is now a VIP",
-                        "{name} est maintenant VIP",
-                        "{name} agora é VIP",
-                        "{name} теперь VIP",
-                        "{name} ist jetzt VIP",
-                        "{name} が VIP になりました",
-                    ),
-                    (false, false) => trf!(
-                        "{name} ya no es VIP",
-                        "{name} is no longer a VIP",
-                        "{name} n’est plus VIP",
-                        "{name} não é mais VIP",
-                        "{name} больше не VIP",
-                        "{name} ist kein VIP mehr",
-                        "{name} は VIP ではなくなりました",
-                    ),
+                    (true, true) => tr!("twitch.api.is_now_a_moderator", { name }),
+                    (true, false) => tr!("twitch.api.is_no_longer_a_moderator", { name }),
+                    (false, true) => tr!("twitch.api.is_now_a_vip", { name }),
+                    (false, false) => tr!("twitch.api.is_no_longer_a_vip", { name }),
                 })
             }
             Command::Marker(description) => {
@@ -811,28 +522,11 @@ impl Client {
                     body["description"] = json!(description);
                 }
                 self.helix("POST", "/streams/markers", Some(&body))?;
-                Ok(tr(
-                    "Marcador creado",
-                    "Marker created",
-                    "Marqueur créé",
-                    "Marcador criado",
-                    "Маркер создан",
-                    "Marker erstellt",
-                    "マーカーを作成しました",
-                )
-                .into())
+                Ok(tr!("twitch.api.marker_created").into())
             }
             Command::Commercial(length) => {
                 self.helix("POST", "/channels/commercial", Some(&json!({ "broadcaster_id": me, "length": length })))?;
-                Ok(trf!(
-                    "Pausa publicitaria de {length} s",
-                    "{length} s commercial break",
-                    "Pause publicitaire de {length} s",
-                    "Intervalo comercial de {length} s",
-                    "Рекламная пауза на {length} с",
-                    "Werbepause von {length} s",
-                    "{length} 秒の CM",
-                ))
+                Ok(tr!("twitch.api.s_commercial_break", { length }))
             }
         }
     }
@@ -854,42 +548,17 @@ pub fn parse_tags(text: &str) -> Result<Vec<String>, String> {
             continue;
         }
         if tag.chars().count() > 25 {
-            return Err(trf!(
-                "«{tag}» supera los 25 caracteres",
-                "“{tag}” is longer than 25 characters",
-                "« {tag} » dépasse 25 caractères",
-                "“{tag}” tem mais de 25 caracteres",
-                "«{tag}» длиннее 25 символов",
-                "„{tag}“ ist länger als 25 Zeichen",
-                "「{tag}」は 25 文字を超えています",
-            ));
+            return Err(tr!("twitch.api.is_longer_than_25_characters", { tag }));
         }
         if !tag.chars().all(char::is_alphanumeric) {
-            return Err(trf!(
-                "«{tag}»: sólo se admiten letras y números",
-                "“{tag}”: only letters and numbers are allowed",
-                "« {tag} » : seuls les lettres et les chiffres sont autorisés",
-                "“{tag}”: só letras e números são permitidos",
-                "«{tag}»: разрешены только буквы и цифры",
-                "„{tag}“: nur Buchstaben und Zahlen erlaubt",
-                "「{tag}」: 使えるのは文字と数字だけです",
-            ));
+            return Err(tr!("twitch.api.only_letters_and_numbers_are", { tag }));
         }
         if !tags.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
             tags.push(tag.to_string());
         }
     }
     if tags.len() > 10 {
-        return Err(tr(
-            "Twitch admite como máximo 10 etiquetas",
-            "Twitch allows at most 10 tags",
-            "Twitch autorise 10 tags au maximum",
-            "A Twitch permite no máximo 10 tags",
-            "Twitch разрешает не больше 10 тегов",
-            "Twitch erlaubt höchstens 10 Tags",
-            "Twitch のタグは最大 10 個です",
-        )
-        .into());
+        return Err(tr!("twitch.api.twitch_allows_at_most_10").into());
     }
     Ok(tags)
 }

@@ -1,7 +1,7 @@
 //! Comandos del chat («/ban», «/slow»…). Twitch los retiró del IRC en 2023:
 //! salvo `/me`, se ejecutan con la API Helix en nombre del emisor.
 
-use crate::i18n::{Locale, Text, locale, tr};
+use crate::i18n::{Locale, Text, locale};
 
 pub struct CommandInfo {
     pub name: &'static str,
@@ -23,365 +23,133 @@ const fn cmd(name: &'static str, args: Text, help: Text) -> Entry {
 const ENTRIES: &[Entry] = &[
     cmd(
         "me",
-        Text::new("<mensaje>", "<message>", "<message>", "<mensagem>", "<сообщение>", "<Nachricht>", "<メッセージ>"),
-        Text::new(
-            "Envía el mensaje en cursiva y en tu color",
-            "Sends the message in italics and in your color",
-            "Envoie le message en italique et dans ta couleur",
-            "Envia a mensagem em itálico e na sua cor",
-            "Отправляет сообщение курсивом и вашим цветом",
-            "Sendet die Nachricht kursiv und in deiner Farbe",
-            "メッセージを斜体であなたの色で送信します",
-        ),
+        tr_text!("twitch.commands.message_arg"),
+        tr_text!("twitch.commands.sends_the_message_in_italics"),
     ),
     cmd(
         "announce",
-        Text::new("<mensaje>", "<message>", "<message>", "<mensagem>", "<сообщение>", "<Nachricht>", "<メッセージ>"),
-        Text::new(
-            "Destaca un anuncio en el chat",
-            "Highlights an announcement in the chat",
-            "Met une annonce en avant dans le chat",
-            "Destaca um anúncio no chat",
-            "Выделяет объявление в чате",
-            "Hebt eine Ankündigung im Chat hervor",
-            "チャットでお知らせを目立たせます",
-        ),
+        tr_text!("twitch.commands.message_arg"),
+        tr_text!("twitch.commands.highlights_an_announcement_in_the"),
     ),
     cmd(
         "ban",
-        Text::new(
-            "<usuario> [motivo]",
-            "<user> [reason]",
-            "<utilisateur> [raison]",
-            "<usuário> [motivo]",
-            "<пользователь> [причина]",
-            "<Nutzer> [Grund]",
-            "<ユーザー> [理由]",
-        ),
-        Text::new(
-            "Banea a un usuario del chat",
-            "Bans a user from the chat",
-            "Bannit un utilisateur du chat",
-            "Bane um usuário do chat",
-            "Блокирует пользователя в чате",
-            "Bannt einen Nutzer aus dem Chat",
-            "ユーザーをチャットから BAN します",
-        ),
+        tr_text!("twitch.commands.user_reason_arg"),
+        tr_text!("twitch.commands.bans_a_user_from_the"),
     ),
     cmd(
         "unban",
-        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>", "<пользователь>", "<Nutzer>", "<ユーザー>"),
-        Text::new(
-            "Quita el baneo a un usuario",
-            "Unbans a user",
-            "Lève le bannissement d’un utilisateur",
-            "Remove o banimento de um usuário",
-            "Снимает блокировку с пользователя",
-            "Hebt den Bann eines Nutzers auf",
-            "ユーザーの BAN を解除します",
-        ),
+        tr_text!("twitch.commands.user_arg"),
+        tr_text!("twitch.commands.unbans_a_user"),
     ),
     cmd(
         "timeout",
-        Text::new(
-            "<usuario> [segundos] [motivo]",
-            "<user> [seconds] [reason]",
-            "<utilisateur> [secondes] [raison]",
-            "<usuário> [segundos] [motivo]",
-            "<пользователь> [секунды] [причина]",
-            "<Nutzer> [Sekunden] [Grund]",
-            "<ユーザー> [秒] [理由]",
-        ),
-        Text::new(
-            "Expulsa temporalmente (600 s por defecto)",
-            "Times a user out (600 s by default)",
-            "Exclut temporairement (600 s par défaut)",
-            "Suspende um usuário temporariamente (600 s por padrão)",
-            "Даёт пользователю тайм-аут (по умолчанию 600 с)",
-            "Gibt einem Nutzer einen Timeout (standardmäßig 600 s)",
-            "ユーザーをタイムアウトします（既定 600 秒）",
-        ),
+        tr_text!("twitch.commands.user_seconds_reason_arg"),
+        tr_text!("twitch.commands.times_a_user_out_600"),
     ),
     cmd(
         "untimeout",
-        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>", "<пользователь>", "<Nutzer>", "<ユーザー>"),
-        Text::new(
-            "Quita la expulsión temporal",
-            "Removes a timeout",
-            "Lève l’exclusion temporaire",
-            "Remove a suspensão temporária",
-            "Снимает тайм-аут",
-            "Hebt einen Timeout auf",
-            "タイムアウトを解除します",
-        ),
+        tr_text!("twitch.commands.user_arg"),
+        tr_text!("twitch.commands.removes_a_timeout"),
     ),
     cmd(
         "clear",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Vacía el chat para todos",
-            "Clears the chat for everyone",
-            "Vide le chat pour tout le monde",
-            "Limpa o chat para todos",
-            "Очищает чат для всех",
-            "Leert den Chat für alle",
-            "全員のチャットをクリアします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.clears_the_chat_for_everyone"),
     ),
     cmd(
         "slow",
-        Text::new("[segundos]", "[seconds]", "[secondes]", "[segundos]", "[секунды]", "[Sekunden]", "[秒]"),
-        Text::new(
-            "Modo lento (30 s por defecto)",
-            "Slow mode (30 s by default)",
-            "Mode lent (30 s par défaut)",
-            "Modo lento (30 s por padrão)",
-            "Медленный режим (по умолчанию 30 с)",
-            "Slow-Modus (standardmäßig 30 s)",
-            "低速モード（既定 30 秒）",
-        ),
+        tr_text!("twitch.commands.seconds_arg"),
+        tr_text!("twitch.commands.slow_mode_30_s_by"),
     ),
     cmd(
         "slowoff",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Desactiva el modo lento",
-            "Turns off slow mode",
-            "Désactive le mode lent",
-            "Desativa o modo lento",
-            "Выключает медленный режим",
-            "Schaltet den Slow-Modus aus",
-            "低速モードをオフにします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.turns_off_slow_mode"),
     ),
     cmd(
         "followers",
-        Text::new("[minutos]", "[minutes]", "[minutes]", "[minutos]", "[минуты]", "[Minuten]", "[分]"),
-        Text::new(
-            "Sólo seguidores, con antigüedad mínima opcional",
-            "Followers only, with an optional minimum follow time",
-            "Followers uniquement, avec une ancienneté minimale facultative",
-            "Só seguidores, com tempo mínimo opcional",
-            "Только для фолловеров, с необязательным минимальным сроком подписки",
-            "Nur Follower, optional mit Mindest-Folgedauer",
-            "フォロワー限定（最低フォロー期間は任意）",
-        ),
+        tr_text!("twitch.commands.minutes_arg"),
+        tr_text!("twitch.commands.followers_only_with_an_optional"),
     ),
     cmd(
         "followersoff",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Desactiva el modo sólo seguidores",
-            "Turns off followers-only mode",
-            "Désactive le mode followers uniquement",
-            "Desativa o modo só seguidores",
-            "Выключает режим «только фолловеры»",
-            "Schaltet den Nur-Follower-Modus aus",
-            "フォロワー限定モードをオフにします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.turns_off_followers_only_mode"),
     ),
     cmd(
         "subscribers",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Sólo suscriptores",
-            "Subscribers only",
-            "Abonnés uniquement",
-            "Só inscritos",
-            "Только для подписчиков",
-            "Nur Abonnenten",
-            "サブスク限定",
-        ),
+        Text::same(""),
+        tr_text!("common.subscribers_only"),
     ),
     cmd(
         "subscribersoff",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Desactiva el modo sólo suscriptores",
-            "Turns off subscribers-only mode",
-            "Désactive le mode abonnés uniquement",
-            "Desativa o modo só inscritos",
-            "Выключает режим «только подписчики»",
-            "Schaltet den Nur-Abonnenten-Modus aus",
-            "サブスク限定モードをオフにします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.turns_off_subscribers_only_mode"),
     ),
     cmd(
         "emoteonly",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Sólo emotes",
-            "Emotes only",
-            "Emotes uniquement",
-            "Só emotes",
-            "Только эмоуты",
-            "Nur Emotes",
-            "エモート限定",
-        ),
+        Text::same(""),
+        tr_text!("common.emotes_only"),
     ),
     cmd(
         "emoteonlyoff",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Desactiva el modo sólo emotes",
-            "Turns off emote-only mode",
-            "Désactive le mode emotes uniquement",
-            "Desativa o modo só emotes",
-            "Выключает режим «только эмоуты»",
-            "Schaltet den Nur-Emotes-Modus aus",
-            "エモート限定モードをオフにします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.turns_off_emote_only_mode"),
     ),
     cmd(
         "uniquechat",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Impide mensajes repetidos",
-            "Blocks repeated messages",
-            "Bloque les messages répétés",
-            "Bloqueia mensagens repetidas",
-            "Запрещает повторяющиеся сообщения",
-            "Blockiert wiederholte Nachrichten",
-            "重複メッセージをブロックします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.blocks_repeated_messages"),
     ),
     cmd(
         "uniquechatoff",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Permite mensajes repetidos",
-            "Allows repeated messages",
-            "Autorise les messages répétés",
-            "Permite mensagens repetidas",
-            "Разрешает повторяющиеся сообщения",
-            "Erlaubt wiederholte Nachrichten",
-            "重複メッセージを許可します",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.allows_repeated_messages"),
     ),
     cmd(
         "shoutout",
-        Text::new("<canal>", "<channel>", "<chaîne>", "<canal>", "<канал>", "<Kanal>", "<チャンネル>"),
-        Text::new(
-            "Recomienda otro canal",
-            "Gives a shoutout to another channel",
-            "Recommande une autre chaîne",
-            "Recomenda outro canal",
-            "Рекомендует другой канал",
-            "Gibt einem anderen Kanal ein Shoutout",
-            "他のチャンネルをシャウトアウトします",
-        ),
+        tr_text!("twitch.commands.channel_arg"),
+        tr_text!("twitch.commands.gives_a_shoutout_to_another"),
     ),
     cmd(
         "raid",
-        Text::new("<canal>", "<channel>", "<chaîne>", "<canal>", "<канал>", "<Kanal>", "<チャンネル>"),
-        Text::new(
-            "Inicia una raid a otro canal",
-            "Starts a raid to another channel",
-            "Lance un raid vers une autre chaîne",
-            "Inicia uma raid para outro canal",
-            "Начинает рейд на другой канал",
-            "Startet einen Raid auf einen anderen Kanal",
-            "他のチャンネルへレイドを開始します",
-        ),
+        tr_text!("twitch.commands.channel_arg"),
+        tr_text!("twitch.commands.starts_a_raid_to_another"),
     ),
     cmd(
         "unraid",
-        Text::new("", "", "", "", "", "", ""),
-        Text::new(
-            "Cancela la raid en curso",
-            "Cancels the current raid",
-            "Annule le raid en cours",
-            "Cancela a raid em andamento",
-            "Отменяет текущий рейд",
-            "Bricht den aktuellen Raid ab",
-            "現在のレイドをキャンセルします",
-        ),
+        Text::same(""),
+        tr_text!("twitch.commands.cancels_the_current_raid"),
     ),
     cmd(
         "mod",
-        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>", "<пользователь>", "<Nutzer>", "<ユーザー>"),
-        Text::new(
-            "Hace moderador a un usuario",
-            "Makes a user a moderator",
-            "Nomme un utilisateur modérateur",
-            "Torna um usuário moderador",
-            "Делает пользователя модератором",
-            "Macht einen Nutzer zum Moderator",
-            "ユーザーをモデレーターにします",
-        ),
+        tr_text!("twitch.commands.user_arg"),
+        tr_text!("twitch.commands.makes_a_user_a_moderator"),
     ),
     cmd(
         "unmod",
-        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>", "<пользователь>", "<Nutzer>", "<ユーザー>"),
-        Text::new(
-            "Quita el rango de moderador",
-            "Removes moderator status",
-            "Retire le statut de modérateur",
-            "Remove o status de moderador",
-            "Снимает статус модератора",
-            "Entzieht den Moderatorstatus",
-            "モデレーター権限を外します",
-        ),
+        tr_text!("twitch.commands.user_arg"),
+        tr_text!("twitch.commands.removes_moderator_status"),
     ),
     cmd(
         "vip",
-        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>", "<пользователь>", "<Nutzer>", "<ユーザー>"),
-        Text::new(
-            "Hace VIP a un usuario",
-            "Makes a user a VIP",
-            "Nomme un utilisateur VIP",
-            "Torna um usuário VIP",
-            "Делает пользователя VIP",
-            "Macht einen Nutzer zum VIP",
-            "ユーザーを VIP にします",
-        ),
+        tr_text!("twitch.commands.user_arg"),
+        tr_text!("twitch.commands.makes_a_user_a_vip"),
     ),
     cmd(
         "unvip",
-        Text::new("<usuario>", "<user>", "<utilisateur>", "<usuário>", "<пользователь>", "<Nutzer>", "<ユーザー>"),
-        Text::new(
-            "Quita el rango de VIP",
-            "Removes VIP status",
-            "Retire le statut VIP",
-            "Remove o status de VIP",
-            "Снимает статус VIP",
-            "Entzieht den VIP-Status",
-            "VIP を外します",
-        ),
+        tr_text!("twitch.commands.user_arg"),
+        tr_text!("twitch.commands.removes_vip_status"),
     ),
     cmd(
         "marker",
-        Text::new(
-            "[descripción]",
-            "[description]",
-            "[description]",
-            "[descrição]",
-            "[описание]",
-            "[Beschreibung]",
-            "[説明]",
-        ),
-        Text::new(
-            "Marca este momento del directo",
-            "Marks this moment of the stream",
-            "Marque ce moment du live",
-            "Marca este momento da live",
-            "Отмечает этот момент трансляции",
-            "Markiert diesen Moment des Streams",
-            "配信のこの瞬間にマーカーを付けます",
-        ),
+        tr_text!("twitch.commands.description_arg"),
+        tr_text!("twitch.commands.marks_this_moment_of_the"),
     ),
     cmd(
         "commercial",
-        Text::new("[30-180]", "[30-180]", "[30-180]", "[30-180]", "[30-180]", "[30-180]", "[30-180]"),
-        Text::new(
-            "Lanza una pausa publicitaria (30 s por defecto)",
-            "Runs a commercial break (30 s by default)",
-            "Lance une pause publicitaire (30 s par défaut)",
-            "Inicia um intervalo comercial (30 s por padrão)",
-            "Запускает рекламную паузу (по умолчанию 30 с)",
-            "Startet eine Werbepause (standardmäßig 30 s)",
-            "CM を流します（既定 30 秒）",
-        ),
+        Text::same("[30-180]"),
+        tr_text!("twitch.commands.runs_a_commercial_break_30"),
     ),
 ];
 
@@ -461,15 +229,7 @@ pub enum Command {
 fn user_arg(arg: Option<&str>, usage: &str) -> Result<String, String> {
     let user = arg.unwrap_or_default().trim_start_matches('@').to_lowercase();
     if user.is_empty() {
-        Err(trf!(
-            "Uso: {usage}",
-            "Usage: {usage}",
-            "Utilisation : {usage}",
-            "Uso: {usage}",
-            "Использование: {usage}",
-            "Verwendung: {usage}",
-            "使い方: {usage}",
-        ))
+        Err(tr!("twitch.commands.usage", { usage }))
     } else {
         Ok(user)
     }
@@ -479,17 +239,7 @@ fn number(arg: Option<&str>, default: u32, range: std::ops::RangeInclusive<u32>,
     let Some(arg) = arg else { return Ok(default) };
     match arg.parse::<u32>() {
         Ok(n) if range.contains(&n) => Ok(n),
-        _ => Err(trf!(
-            "{what}: entre {} y {}",
-            "{what}: between {} and {}",
-            "{what} : entre {} et {}",
-            "{what}: entre {} e {}",
-            "{what}: от {} до {}",
-            "{what}: zwischen {} und {}",
-            "{what}: {}〜{}",
-            range.start(),
-            range.end(),
-        )),
+        _ => Err(tr!("twitch.commands.between_and", { what, min: range.start(), max: range.end() })),
     }
 }
 
@@ -513,69 +263,27 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
     let command = match name.to_lowercase().as_str() {
         "me" if !args.is_empty() => Command::Me(args.to_string()),
         "me" => {
-            return Err(tr(
-                "Uso: /me <mensaje>",
-                "Usage: /me <message>",
-                "Utilisation : /me <message>",
-                "Uso: /me <mensagem>",
-                "Использование: /me <сообщение>",
-                "Verwendung: /me <Nachricht>",
-                "使い方: /me <メッセージ>",
-            )
-            .into());
+            return Err(tr!("twitch.commands.usage_me_message").into());
         }
         "announce" if !args.is_empty() => Command::Announce(args.to_string()),
         "announce" => {
-            return Err(tr(
-                "Uso: /announce <mensaje>",
-                "Usage: /announce <message>",
-                "Utilisation : /announce <message>",
-                "Uso: /announce <mensagem>",
-                "Использование: /announce <сообщение>",
-                "Verwendung: /announce <Nachricht>",
-                "使い方: /announce <メッセージ>",
-            )
-            .into());
+            return Err(tr!("twitch.commands.usage_announce_message").into());
         }
         "ban" => Command::Ban {
             user: user_arg(
                 words.next(),
-                tr(
-                    "/ban <usuario> [motivo]",
-                    "/ban <user> [reason]",
-                    "/ban <utilisateur> [raison]",
-                    "/ban <usuário> [motivo]",
-                    "/ban <пользователь> [причина]",
-                    "/ban <Nutzer> [Grund]",
-                    "/ban <ユーザー> [理由]",
-                ),
+                tr!("twitch.commands.ban_user_reason"),
             )?,
             reason: tail_after(1),
         },
         "unban" => Command::Unban(user_arg(
             words.next(),
-            tr(
-                "/unban <usuario>",
-                "/unban <user>",
-                "/unban <utilisateur>",
-                "/unban <usuário>",
-                "/unban <пользователь>",
-                "/unban <Nutzer>",
-                "/unban <ユーザー>",
-            ),
+            tr!("twitch.commands.unban_user"),
         )?),
         "timeout" => {
             let user = user_arg(
                 words.next(),
-                tr(
-                    "/timeout <usuario> [segundos] [motivo]",
-                    "/timeout <user> [seconds] [reason]",
-                    "/timeout <utilisateur> [secondes] [raison]",
-                    "/timeout <usuário> [segundos] [motivo]",
-                    "/timeout <пользователь> [секунды] [причина]",
-                    "/timeout <Nutzer> [Sekunden] [Grund]",
-                    "/timeout <ユーザー> [秒] [理由]",
-                ),
+                tr!("twitch.commands.timeout_user_seconds_reason"),
             )?;
             let second = words.next();
             match second.map(|s| s.parse::<u32>()) {
@@ -585,7 +293,7 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
                         second,
                         600,
                         1..=1_209_600,
-                        tr("Segundos", "Seconds", "Secondes", "Segundos", "Секунды", "Sekunden", "秒"),
+                        tr!("common.seconds"),
                     )?,
                     reason: tail_after(2),
                 },
@@ -594,29 +302,21 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
         }
         "untimeout" => Command::Unban(user_arg(
             words.next(),
-            tr(
-                "/untimeout <usuario>",
-                "/untimeout <user>",
-                "/untimeout <utilisateur>",
-                "/untimeout <usuário>",
-                "/untimeout <пользователь>",
-                "/untimeout <Nutzer>",
-                "/untimeout <ユーザー>",
-            ),
+            tr!("twitch.commands.untimeout_user"),
         )?),
         "clear" => Command::Clear,
         "slow" => Command::Slow(Some(number(
             words.next(),
             30,
             3..=120,
-            tr("Segundos", "Seconds", "Secondes", "Segundos", "Секунды", "Sekunden", "秒"),
+            tr!("common.seconds"),
         )?)),
         "slowoff" => Command::Slow(None),
         "followers" => Command::Followers(Some(number(
             words.next(),
             0,
             0..=129_600,
-            tr("Minutos", "Minutes", "Minutes", "Minutos", "Минуты", "Minuten", "分"),
+            tr!("twitch.commands.minutes"),
         )?)),
         "followersoff" => Command::Followers(None),
         "subscribers" => Command::Subscribers(true),
@@ -627,86 +327,38 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
         "uniquechatoff" => Command::UniqueChat(false),
         "shoutout" => Command::Shoutout(user_arg(
             words.next(),
-            tr(
-                "/shoutout <canal>",
-                "/shoutout <channel>",
-                "/shoutout <chaîne>",
-                "/shoutout <canal>",
-                "/shoutout <канал>",
-                "/shoutout <Kanal>",
-                "/shoutout <チャンネル>",
-            ),
+            tr!("twitch.commands.shoutout_channel"),
         )?),
         "raid" => Command::Raid(user_arg(
             words.next(),
-            tr(
-                "/raid <canal>",
-                "/raid <channel>",
-                "/raid <chaîne>",
-                "/raid <canal>",
-                "/raid <канал>",
-                "/raid <Kanal>",
-                "/raid <チャンネル>",
-            ),
+            tr!("twitch.commands.raid_channel"),
         )?),
         "unraid" => Command::Unraid,
         "mod" => Command::Mod(
             user_arg(
                 words.next(),
-                tr(
-                    "/mod <usuario>",
-                    "/mod <user>",
-                    "/mod <utilisateur>",
-                    "/mod <usuário>",
-                    "/mod <пользователь>",
-                    "/mod <Nutzer>",
-                    "/mod <ユーザー>",
-                ),
+                tr!("twitch.commands.mod_user"),
             )?,
             true,
         ),
         "unmod" => Command::Mod(
             user_arg(
                 words.next(),
-                tr(
-                    "/unmod <usuario>",
-                    "/unmod <user>",
-                    "/unmod <utilisateur>",
-                    "/unmod <usuário>",
-                    "/unmod <пользователь>",
-                    "/unmod <Nutzer>",
-                    "/unmod <ユーザー>",
-                ),
+                tr!("twitch.commands.unmod_user"),
             )?,
             false,
         ),
         "vip" => Command::Vip(
             user_arg(
                 words.next(),
-                tr(
-                    "/vip <usuario>",
-                    "/vip <user>",
-                    "/vip <utilisateur>",
-                    "/vip <usuário>",
-                    "/vip <пользователь>",
-                    "/vip <Nutzer>",
-                    "/vip <ユーザー>",
-                ),
+                tr!("twitch.commands.vip_user"),
             )?,
             true,
         ),
         "unvip" => Command::Vip(
             user_arg(
                 words.next(),
-                tr(
-                    "/unvip <usuario>",
-                    "/unvip <user>",
-                    "/unvip <utilisateur>",
-                    "/unvip <usuário>",
-                    "/unvip <пользователь>",
-                    "/unvip <Nutzer>",
-                    "/unvip <ユーザー>",
-                ),
+                tr!("twitch.commands.unvip_user"),
             )?,
             false,
         ),
@@ -715,18 +367,10 @@ pub fn parse(text: &str) -> Result<Option<Command>, String> {
             words.next(),
             30,
             30..=180,
-            tr("Duración", "Duration", "Durée", "Duração", "Длительность", "Dauer", "長さ"),
+            tr!("common.duration"),
         )?),
         other => {
-            return Err(trf!(
-                "Comando desconocido: /{other}",
-                "Unknown command: /{other}",
-                "Commande inconnue : /{other}",
-                "Comando desconhecido: /{other}",
-                "Неизвестная команда: /{other}",
-                "Unbekannter Befehl: /{other}",
-                "不明なコマンド: /{other}",
-            ));
+            return Err(tr!("twitch.commands.unknown_command", { other }));
         }
     };
     Ok(Some(command))

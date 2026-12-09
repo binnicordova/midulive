@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::config::{SourceKind, TwitchAlert, TwitchAlertEvent, TwitchAlertStyle};
-use crate::i18n::tr;
 use std::collections::VecDeque;
 
 /// Más en cola no tiene sentido: con un aluvión, las últimas se pierden.
@@ -59,30 +58,12 @@ impl Chat {
             author,
             name,
             color: Some(0xBF94FF),
-            text: tr(
-                "¡Esto es una alerta de prueba! Sólo se ve aquí, no en el directo.",
-                "This is a test alert! It only shows here, not on stream.",
-                "Ceci est une alerte de test ! Elle n’apparaît qu’ici, pas en direct.",
-                "Este é um alerta de teste! Ele só aparece aqui, não na transmissão.",
-                "Это тестовое оповещение! Оно видно только здесь, не в эфире.",
-                "Das ist ein Test-Alert! Er erscheint nur hier, nicht im Stream.",
-                "これはテストアラートです！ここにだけ表示され、配信には出ません。",
-            )
-            .into(),
+            text: tr!("ui.chat.twitch_alerts.this_is_a_test_alert").into(),
             action: false,
             badges: Vec::new(),
             label: Some(Label {
                 icon: AppIcon::Star,
-                text: tr(
-                    "Suscripción de nivel 1 · 12 meses",
-                    "Tier 1 subscription · 12 months",
-                    "Abonnement de niveau 1 · 12 mois",
-                    "Inscrição nível 1 · 12 meses",
-                    "Подписка уровня 1 · 12 месяцев",
-                    "Stufe-1-Abo · 12 Monate",
-                    "ティア 1 サブスク · 12 か月",
-                )
-                .into(),
+                text: tr!("ui.chat.twitch_alerts.tier_1_subscription_12_months").into(),
                 color: 0xBF94FF,
             }),
             super_chat: None,

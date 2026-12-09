@@ -7,7 +7,6 @@ use super::flv::{self, MediaPacket, PacketKind};
 use super::rtmp::RtmpClient;
 use super::video_encoder::{KeyframeNeed, KeyframeRequester};
 use crate::config::Destination;
-use crate::i18n::tr;
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TrySendError, unbounded};
 use parking_lot::Mutex;
 use std::collections::{BTreeMap, VecDeque};
@@ -274,15 +273,7 @@ impl Broadcaster {
             // Sin hilos libres (el sistema al límite): el destino figura como fallido.
             Err(e) => {
                 log::error!("[{}] no se pudo crear su hilo de envío: {e}", dest.name);
-                status.set(DestState::Failed(trf!(
-                    "No se pudo iniciar el envío: {e}",
-                    "Could not start sending: {e}",
-                    "Impossible de démarrer l’envoi : {e}",
-                    "Não foi possível iniciar o envio: {e}",
-                    "Не удалось начать отправку: {e}",
-                    "Senden konnte nicht gestartet werden: {e}",
-                    "送信を開始できませんでした: {e}",
-                )));
+                status.set(DestState::Failed(tr!("engine.output.could_not_start_sending", { e })));
             }
         }
         self.outputs.push(Output { tx, rx, status, stop, capacity, audio_track: flv::audio_track(dest.platform.audio_rate()) });
@@ -729,26 +720,8 @@ fn retry_delay(attempt: u32) -> Duration {
 fn friendly_io_error(e: &std::io::Error) -> String {
     use std::io::ErrorKind::*;
     match e.kind() {
-        WouldBlock | TimedOut => tr(
-            "Tiempo de espera agotado al enviar (red saturada)",
-            "Timed out while sending (network congested)",
-            "Délai dépassé pendant l’envoi (réseau saturé)",
-            "Tempo esgotado durante o envio (rede congestionada)",
-            "Превышено время отправки (сеть перегружена)",
-            "Zeitüberschreitung beim Senden (Netz überlastet)",
-            "送信がタイムアウトしました（ネットワークが混雑しています）",
-        )
-        .into(),
-        BrokenPipe | ConnectionReset | ConnectionAborted => tr(
-            "El servidor cerró la conexión",
-            "The server closed the connection",
-            "Le serveur a fermé la connexion",
-            "O servidor fechou a conexão",
-            "Сервер закрыл соединение",
-            "Der Server hat die Verbindung geschlossen",
-            "サーバーが接続を閉じました",
-        )
-        .into(),
+        WouldBlock | TimedOut => tr!("engine.output.timed_out_while_sending_network").into(),
+        BrokenPipe | ConnectionReset | ConnectionAborted => tr!("common.the_server_closed_the_connection").into(),
         _ => e.to_string(),
     }
 }

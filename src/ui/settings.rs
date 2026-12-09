@@ -3,7 +3,7 @@
 use super::a11y::Hint as _;
 use super::main_view::{MainView, on};
 use super::palette;
-use crate::i18n::{Locale, tr};
+use crate::i18n::Locale;
 use crate::config::{
     AUDIO_BITRATES, Canvas, Destination, EncoderKind, FRAME_RATES, H264Profile, MouseAction, Platform, RESOLUTIONS,
     RateControl,
@@ -68,16 +68,14 @@ pub fn open_tab(m: &mut MainView, tab: usize, window: &mut Window, cx: &mut Cont
     let tabs = cx.new(|_| super::measured::Measured::new(tabs));
     window.open_dialog(cx, move |dialog, _, cx| {
         dialog
-            .title(tr("Ajustes", "Settings", "Réglages", "Ajustes", "Настройки", "Einstellungen", "設定"))
-            .w(px(780.))
-            .child(
+            .title(tr!("common.settings")).w(px(780.)).child(
                 v_flex()
                     .gap_3()
                     .child(super::measured::Measured::element(&tabs, cx))
                     .child(AnyView::from(view.clone()).cached(StyleRefinement::default().w_full().h(px(BODY_HEIGHT)))),
             )
             .footer(DialogFooter::new().child(DialogClose::new().trigger(|b: Button| {
-                b.primary().label(tr("Hecho", "Done", "Terminé", "Concluído", "Готово", "Fertig", "完了"))
+                b.primary().label(tr!("common.done"))
             })))
     });
 }
@@ -107,12 +105,12 @@ impl Render for SettingsTabs {
 /// Pestañas de Ajustes, en el idioma actual.
 fn tabs() -> [&'static str; 6] {
     [
-        tr("Emisión", "Stream", "Diffusion", "Transmissão", "Трансляция", "Stream", "配信"),
-        tr("Salida", "Output", "Sortie", "Saída", "Вывод", "Ausgabe", "出力"),
-        tr("Vídeo", "Video", "Vidéo", "Vídeo", "Видео", "Video", "動画"),
-        tr("Audio", "Audio", "Audio", "Áudio", "Звук", "Audio", "オーディオ"),
-        tr("Grabación", "Recording", "Enregistrement", "Gravação", "Запись", "Aufnahme", "録画"),
-        tr("General", "General", "Général", "Geral", "Основные", "Allgemein", "一般"),
+        tr!("common.stream"),
+        tr!("ui.settings.output"),
+        tr!("common.video"),
+        tr!("ui.settings.audio"),
+        tr!("common.recording"),
+        tr!("ui.settings.general"),
     ]
 }
 const TAB_COUNT: usize = 6;
@@ -341,25 +339,9 @@ impl SettingsView {
 /// Textos de ejemplo de los campos de un destino: nombre, servidor y clave.
 fn dest_placeholders() -> [&'static str; 3] {
     [
-        tr("Nombre", "Name", "Nom", "Nome", "Название", "Name", "名前"),
-        tr(
-            "rtmps://servidor/app",
-            "rtmps://server/app",
-            "rtmps://serveur/app",
-            "rtmps://servidor/app",
-            "rtmps://сервер/app",
-            "rtmps://server/app",
-            "rtmps://server/app",
-        ),
-        tr(
-            "Clave de emisión",
-            "Stream key",
-            "Clé de flux",
-            "Chave de transmissão",
-            "Ключ трансляции",
-            "Stream-Schlüssel",
-            "ストリームキー",
-        ),
+        tr!("common.name"),
+        tr!("ui.settings.rtmps_server_app"),
+        tr!("ui.settings.stream_key"),
     ]
 }
 
@@ -367,15 +349,7 @@ fn dest_placeholders() -> [&'static str; 3] {
 fn youtube_client_placeholders() -> [&'static str; 2] {
     [
         "Client ID (….apps.googleusercontent.com)",
-        tr(
-            "Secreto del cliente",
-            "Client secret",
-            "Secret client",
-            "Segredo do cliente",
-            "Секрет клиента",
-            "Client-Secret",
-            "クライアントシークレット",
-        ),
+        tr!("ui.settings.client_secret"),
     ]
 }
 
@@ -388,43 +362,17 @@ pub fn mic_choices(
     current: &Option<String>,
 ) -> Vec<(String, Option<String>)> {
     let default = match default {
-        Some(d) => trf!(
-            "Predeterminado del sistema ({})",
-            "System default ({})",
-            "Par défaut du système ({})",
-            "Padrão do sistema ({})",
-            "Системное по умолчанию ({})",
-            "Systemstandard ({})",
-            "システムのデフォルト（{}）",
-            d.name,
-        ),
-        None => tr(
-            "Predeterminado del sistema",
-            "System default",
-            "Par défaut du système",
-            "Padrão do sistema",
-            "Системное по умолчанию",
-            "Systemstandard",
-            "システムのデフォルト",
-        )
-        .into(),
+        Some(d) => tr!("ui.settings.system_default", { device: d.name }),
+        None => tr!("common.system_default").into(),
     };
     let mut out = vec![(default, None)];
     out.extend(mics.iter().map(|d| (d.name.clone(), Some(d.id.clone()))));
     if !out.iter().any(|(_, id)| id == current) {
         let name = current.as_deref().and_then(devices::name_from_unique_id).unwrap_or_else(|| {
-            tr("Micrófono", "Microphone", "Micro", "Microfone", "Микрофон", "Mikrofon", "マイク").into()
+            tr!("common.microphone").into()
         });
         out.push((
-            trf!(
-                "{name} (no conectado)",
-                "{name} (not connected)",
-                "{name} (non connecté)",
-                "{name} (não conectado)",
-                "{name} (не подключено)",
-                "{name} (nicht verbunden)",
-                "{name}（未接続）",
-            ),
+            tr!("ui.settings.not_connected", { name }),
             current.clone(),
         ));
     }
@@ -510,53 +458,20 @@ fn twitch_block(ix: usize, dest: &Destination, main: &Entity<MainView>, m: &Main
     let status =
         (dest.enhanced && m.stats.streaming).then(|| m.stats.enhanced.clone()).flatten().map(|state| match state {
             EnhancedState::Preparing => (
-                tr(
-                    "Pidiendo las calidades a Twitch…",
-                    "Requesting qualities from Twitch…",
-                    "Demande des qualités à Twitch…",
-                    "Pedindo as qualidades à Twitch…",
-                    "Запрашиваем у Twitch варианты качества…",
-                    "Frage Qualitäten bei Twitch an…",
-                    "Twitch に画質を要求中…",
-                )
-                .to_string(),
+                tr!("ui.settings.requesting_qualities_from_twitch").to_string(),
                 theme.muted_foreground,
             ),
             EnhancedState::Active { summary, warning } => (
                 match warning {
-                    Some(w) => trf!(
-                        "En directo: {summary}. Aviso de Twitch: {w}",
-                        "Live: {summary}. Twitch warning: {w}",
-                        "En direct : {summary}. Avertissement de Twitch : {w}",
-                        "Ao vivo: {summary}. Aviso da Twitch: {w}",
-                        "В эфире: {summary}. Предупреждение Twitch: {w}",
-                        "Live: {summary}. Twitch-Warnung: {w}",
-                        "配信中: {summary}。Twitch の警告: {w}",
-                    ),
+                    Some(w) => tr!("ui.settings.live_twitch_warning", { summary, w }),
                     None => {
-                        trf!(
-                            "En directo: {summary}",
-                            "Live: {summary}",
-                            "En direct : {summary}",
-                            "Ao vivo: {summary}",
-                            "В эфире: {summary}",
-                            "Live: {summary}",
-                            "配信中: {summary}",
-                        )
+                        tr!("ui.settings.live", { summary })
                     }
                 },
                 palette::ok(),
             ),
             EnhancedState::Fallback(reason) => (
-                trf!(
-                    "No disponible ({reason}). Twitch recibe la emisión normal.",
-                    "Unavailable ({reason}). Twitch gets the regular stream.",
-                    "Indisponible ({reason}). Twitch reçoit le stream normal.",
-                    "Indisponível ({reason}). A Twitch recebe a transmissão normal.",
-                    "Недоступно ({reason}). Twitch получает обычную трансляцию.",
-                    "Nicht verfügbar ({reason}). Twitch bekommt den normalen Stream.",
-                    "利用できません（{reason}）。Twitch には通常の配信が届きます。",
-                ),
+                tr!("ui.settings.unavailable_twitch_gets_the_regular", { reason }),
                 palette::warn(),
             ),
         });
@@ -570,32 +485,12 @@ fn twitch_block(ix: usize, dest: &Destination, main: &Entity<MainView>, m: &Main
                 .child(div().flex_1().text_sm().child("Enhanced Broadcasting"))
                 .child(Switch::new(("enhanced", ix)).small().checked(dest.enhanced).on_change(set_twitch(&main, id, TwitchOption::Enhanced))),
         )
-        .child(hint(tr(
-            "Midulive codifica aquí las calidades que pide Twitch (en el Media Engine, sin CPU) y las envía juntas: \
-             tus espectadores eligen calidad sin depender de la transcodificación de Twitch.",
-            "Midulive encodes the qualities Twitch asks for here (on the Media Engine, no CPU) and sends them \
-             together: your viewers pick a quality without relying on Twitch transcoding.",
-            "Midulive encode ici les qualités demandées par Twitch (sur le Media Engine, sans CPU) et les envoie ensemble : tes spectateurs choisissent une qualité sans dépendre du transcodage de Twitch.",
-            "O Midulive codifica aqui as qualidades que a Twitch pede (no Media Engine, sem CPU) e as envia juntas: seus espectadores escolhem a qualidade sem depender da transcodificação da Twitch.",
-            "Midulive кодирует здесь варианты качества, которые просит Twitch (на Media Engine, без CPU), и отправляет их вместе: зрители выбирают качество, не завися от транскодирования Twitch.",
-            "Midulive encodiert hier die Qualitäten, die Twitch anfordert (auf der Media Engine, ohne CPU), und sendet sie zusammen: Deine Zuschauer wählen eine Qualität, ohne auf das Transcoding von Twitch angewiesen zu sein.",
-            "Midulive は Twitch が求める画質をここで（Media Engine で、CPU を使わずに）エンコードしてまとめて送ります。視聴者は Twitch のトランスコードに頼らず画質を選べます。",
-        )))
-        .when(dest.enhanced, |el| {
+        .child(hint(tr!("ui.settings.midulive_encodes_the_qualities_twitch"))).when(dest.enhanced, |el| {
             el.child(
                 h_flex()
                     .gap_2()
                     .pt_1()
-                    .child(div().flex_1().text_sm().child(tr(
-                        "Dual Format: también en vertical",
-                        "Dual Format: vertical too",
-                        "Dual Format : aussi en vertical",
-                        "Dual Format: também na vertical",
-                        "Dual Format: ещё и вертикальный",
-                        "Dual Format: auch vertikal",
-                        "Dual Format: 縦型も",
-                    )))
-                    .child(
+                    .child(div().flex_1().text_sm().child(tr!("ui.settings.dual_format_vertical_too"))).child(
                         Switch::new(("enhanced-vertical", ix))
                             .small()
                             .checked(dest.enhanced_vertical && vertical_on)
@@ -604,98 +499,37 @@ fn twitch_block(ix: usize, dest: &Destination, main: &Entity<MainView>, m: &Main
                     ),
             )
             .child(hint(if vertical_on {
-                tr(
-                    "Envía también el lienzo vertical: Twitch lo muestra a quien ve el directo en el móvil.",
-                    "Also sends the vertical canvas: Twitch shows it to viewers watching on mobile.",
-                    "Envoie aussi le canevas vertical : Twitch le montre aux spectateurs sur mobile.",
-                    "Envia também o canvas vertical: a Twitch mostra para quem assiste no celular.",
-                    "Отправляет и вертикальный холст: Twitch показывает его зрителям с телефонов.",
-                    "Sendet auch die vertikale Leinwand: Twitch zeigt sie Zuschauern auf dem Handy.",
-                    "縦型キャンバスも送信します。Twitch はスマホの視聴者にそれを表示します。",
-                )
+                tr!("ui.settings.also_sends_the_vertical_canvas")
             } else {
-                tr(
-                    "Activa el lienzo vertical en Ajustes → Vídeo para enviarlo también.",
-                    "Turn on the vertical canvas in Settings → Video to send it too.",
-                    "Active le canevas vertical dans Réglages → Vidéo pour l’envoyer aussi.",
-                    "Ative o canvas vertical em Ajustes → Vídeo para enviá-lo também.",
-                    "Включите вертикальный холст в Настройки → Видео, чтобы отправлять и его.",
-                    "Aktiviere die vertikale Leinwand unter Einstellungen → Video, um sie auch zu senden.",
-                    "縦型も送るには、設定 → ビデオ で縦型キャンバスをオンにしてください。",
-                )
+                tr!("ui.settings.turn_on_the_vertical_canvas")
             }))
         })
         .when(dest.enhanced && vertical_on && dest.canvas == Canvas::Vertical, |el| {
-            el.child(hint(tr(
-                "Sólo funciona con Twitch en el lienzo principal; en el vertical emite como siempre.",
-                "Only works with Twitch on the main canvas; on the vertical one it streams as usual.",
-                "Fonctionne uniquement avec Twitch sur le canevas principal ; sur le vertical, la diffusion reste normale.",
-                "Só funciona com a Twitch no canvas principal; no vertical transmite como sempre.",
-                "Работает только с Twitch на основном холсте; на вертикальном транслирует как обычно.",
-                "Funktioniert nur mit Twitch auf der Hauptleinwand; auf der vertikalen wird wie gewohnt gestreamt.",
-                "メインキャンバスの Twitch でのみ動作します。縦型では通常どおり配信します。",
-            )))
+            el.child(hint(tr!("ui.settings.only_works_with_twitch_on")))
         })
         .when(dest.enhanced && m.engine.is_streaming() && status.is_none(), |el| {
-            el.child(hint(tr(
-                "Se aplicará en la próxima emisión.",
-                "Applies from the next stream.",
-                "S’applique à partir de la prochaine diffusion.",
-                "Vale a partir da próxima transmissão.",
-                "Применится со следующей трансляции.",
-                "Gilt ab dem nächsten Stream.",
-                "次の配信から適用されます。",
-            )))
+            el.child(hint(tr!("ui.settings.applies_from_the_next_stream")))
         })
         .when_some(status, |el, (text, color)| el.child(div().text_xs().text_color(color).child(text)))
         .child(
             h_flex()
                 .gap_2()
                 .pt_2()
-                .child(div().flex_1().text_sm().child(tr(
-                    "Modo prueba: no sale en directo",
-                    "Test mode: doesn't go live",
-                    "Mode test : pas de direct",
-                    "Modo de teste: não entra ao vivo",
-                    "Тестовый режим: не выходит в эфир",
-                    "Testmodus: geht nicht live",
-                    "テストモード: 公開配信しません",
-                )))
-                .child(
+                .child(div().flex_1().text_sm().child(tr!("ui.settings.test_mode_doesnt_go_live"))).child(
                     Switch::new(("twitch-test", ix))
                         .small()
                         .checked(dest.bandwidth_test)
                         .on_change(set_twitch(&main, id, TwitchOption::TestMode)),
                 ),
         )
-        .child(hint(tr(
-            "Twitch recibe la emisión pero no la publica ni avisa a tus seguidores (bandwidthtest). \
-             Sirve para probar la conexión y Enhanced Broadcasting.",
-            "Twitch receives the stream but doesn't publish it or notify your followers (bandwidthtest). \
-             Useful for testing the connection and Enhanced Broadcasting.",
-            "Twitch reçoit le stream mais ne le publie pas et ne prévient pas tes followers (bandwidthtest). Utile pour tester la connexion et Enhanced Broadcasting.",
-            "A Twitch recebe a transmissão, mas não publica nem avisa seus seguidores (bandwidthtest). Serve para testar a conexão e o Enhanced Broadcasting.",
-            "Twitch получает трансляцию, но не публикует её и не уведомляет фолловеров (bandwidthtest). Полезно, чтобы проверить соединение и Enhanced Broadcasting.",
-            "Twitch empfängt den Stream, veröffentlicht ihn aber nicht und benachrichtigt deine Follower nicht (bandwidthtest). Praktisch, um die Verbindung und Enhanced Broadcasting zu testen.",
-            "Twitch は配信を受け取りますが、公開もフォロワーへの通知もしません（bandwidthtest）。接続や Enhanced Broadcasting のテストに便利です。",
-        )))
-        .when(dest.bandwidth_test, |el| {
+        .child(hint(tr!("ui.settings.twitch_receives_the_stream_but"))).when(dest.bandwidth_test, |el| {
             el.child(
                 h_flex().child(
                     Button::new(("twitch-inspector", ix))
                         .xsmall()
                         .ghost()
                         .icon(IconName::ExternalLink)
-                        .label(tr(
-                            "Ver la prueba en Twitch Inspector",
-                            "View the test in Twitch Inspector",
-                            "Voir le test dans Twitch Inspector",
-                            "Ver o teste no Twitch Inspector",
-                            "Посмотреть тест в Twitch Inspector",
-                            "Test im Twitch Inspector ansehen",
-                            "Twitch Inspector でテストを見る",
-                        ))
-                        .on_click(|_, _, cx| cx.open_url("https://inspector.twitch.tv")),
+                        .label(tr!("ui.settings.view_the_test_in_twitch")).on_click(|_, _, cx| cx.open_url("https://inspector.twitch.tv")),
                 ),
             )
         })
@@ -753,30 +587,12 @@ impl SettingsView {
                             .child(div().text_sm().font_semibold().child(if extra { dest.name.clone() } else { dest.platform.label().to_string() }))
                             .child(div().flex_1())
                             .when(!dest.is_configured(), |el| {
-                                el.child(div().text_xs().text_color(theme.muted_foreground).child(tr(
-                                    "Sin configurar",
-                                    "Not set up",
-                                    "Non configuré",
-                                    "Não configurado",
-                                    "Не настроено",
-                                    "Nicht eingerichtet",
-                                    "未設定",
-                                )))
+                                el.child(div().text_xs().text_color(theme.muted_foreground).child(tr!("ui.settings.not_set_up")))
                             })
                             .child(
                                 Switch::new(("settings-dest", ix))
                                     .small()
-                                    .hint(trf!(
-                                        "Emitir en {}",
-                                        "Stream to {}",
-                                        "Diffuser sur {}",
-                                        "Transmitir para {}",
-                                        "Транслировать в {}",
-                                        "Zu {} streamen",
-                                        "{} に配信",
-                                        dest.name,
-                                    ))
-                                    .checked(dest.enabled)
+                                    .hint(tr!("common.stream_to", { destination: dest.name })).checked(dest.enabled)
                                     .disabled(!dest.is_configured())
                                     .on_change(on(&main, move |m, on: &bool, window, cx| {
                                         m.set_destination_enabled(id, *on, window, cx)
@@ -788,15 +604,7 @@ impl SettingsView {
                                         .ghost()
                                         .xsmall()
                                         .icon(IconName::Delete)
-                                        .hint(tr(
-                                            "Eliminar destino",
-                                            "Remove destination",
-                                            "Supprimer la destination",
-                                            "Remover destino",
-                                            "Удалить назначение",
-                                            "Ziel entfernen",
-                                            "配信先を削除",
-                                        ))
+                                        .hint(tr!("ui.settings.remove_destination"))
                                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.remove_dest(id, cx))),
                                 )
                             }),
@@ -821,15 +629,7 @@ impl SettingsView {
                                     div()
                                         .text_xs()
                                         .text_color(theme.muted_foreground)
-                                        .child(tr(
-                                            "Lienzo",
-                                            "Canvas",
-                                            "Canevas",
-                                            "Canvas",
-                                            "Холст",
-                                            "Leinwand",
-                                            "キャンバス",
-                                        )),
+                                        .child(tr!("ui.settings.canvas")),
                                 )
                                 .child(
                                     Button::new(("settings-dest-canvas", ix))
@@ -860,15 +660,7 @@ impl SettingsView {
                         )
                     })
                     .when(dest.needs_vertical() && !vertical_on, |el| {
-                        el.child(div().text_xs().text_color(theme.muted_foreground).child(tr(
-                            "Emite el lienzo vertical: al activar este destino se activa también el lienzo.",
-                            "Streams the vertical canvas: turning on this destination turns on the canvas too.",
-                            "Diffuse le canevas vertical : activer cette destination active aussi le canevas.",
-                            "Transmite o canvas vertical: ativar este destino também ativa o canvas.",
-                            "Транслирует вертикальный холст: при включении этого назначения включается и холст.",
-                            "Streamt die vertikale Leinwand: Wenn du dieses Ziel aktivierst, wird auch die Leinwand aktiviert.",
-                            "縦型キャンバスを配信します。この配信先をオンにするとキャンバスもオンになります。",
-                        )))
+                        el.child(div().text_xs().text_color(theme.muted_foreground).child(tr!("ui.settings.streams_the_vertical_canvas_turning")))
                     })
                     .when(named, |el| el.child(Input::new(&inputs.name).small()))
                     .child(Input::new(&inputs.server).small())
@@ -887,15 +679,7 @@ impl SettingsView {
                             .outline()
                             .small()
                             .icon(IconName::Plus)
-                            .label(tr(
-                                "Añadir RTMP personalizado",
-                                "Add custom RTMP",
-                                "Ajouter un RTMP personnalisé",
-                                "Adicionar RTMP personalizado",
-                                "Добавить свой RTMP",
-                                "Eigenes RTMP hinzufügen",
-                                "カスタム RTMP を追加",
-                            ))
+                            .label(tr!("ui.settings.add_custom_rtmp"))
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.add_custom(window, cx))),
                     )
                     .when(!has_youtube_vertical, |el| {
@@ -904,24 +688,7 @@ impl SettingsView {
                                 .outline()
                                 .small()
                                 .icon(IconName::Plus)
-                                .label(tr(
-                                    "Añadir YouTube vertical",
-                                    "Add YouTube vertical",
-                                    "Ajouter YouTube vertical",
-                                    "Adicionar YouTube vertical",
-                                    "Добавить вертикальный YouTube",
-                                    "YouTube vertikal hinzufügen",
-                                    "YouTube 縦型を追加",
-                                ))
-                                .tooltip(tr(
-                                    "Un segundo directo en YouTube, con otra clave, que recibe el lienzo vertical",
-                                    "A second YouTube stream, with its own key, that gets the vertical canvas",
-                                    "Un second stream YouTube, avec sa propre clé, qui reçoit le canevas vertical",
-                                    "Uma segunda transmissão no YouTube, com outra chave, que recebe o canvas vertical",
-                                    "Вторая трансляция YouTube со своим ключом, получающая вертикальный холст",
-                                    "Ein zweiter YouTube-Stream mit eigenem Schlüssel, der die vertikale Leinwand bekommt",
-                                    "独自のキーで縦型キャンバスを受け取る 2 本目の YouTube 配信",
-                                ))
+                                .label(tr!("ui.settings.add_youtube_vertical")).tooltip(tr!("ui.settings.a_second_youtube_stream_with"))
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.add_vertical(Platform::YouTube, window, cx)
                                 })),
@@ -929,39 +696,15 @@ impl SettingsView {
                     }),
             )
             .child(field(
-                tr(
-                    "Reconexión automática",
-                    "Auto reconnect",
-                    "Reconnexion automatique",
-                    "Reconexão automática",
-                    "Автопереподключение",
-                    "Automatisch neu verbinden",
-                    "自動再接続",
-                ),
-                Some(tr(
-                    "Si un destino se cae, se reintenta sin detener los demás.",
-                    "If a destination drops, it retries without stopping the others.",
-                    "Si une destination décroche, elle réessaie sans arrêter les autres.",
-                    "Se um destino cair, ele tenta de novo sem parar os outros.",
-                    "Если назначение отваливается, оно переподключается, не останавливая остальные.",
-                    "Fällt ein Ziel aus, versucht es es erneut, ohne die anderen zu stoppen.",
-                    "配信先が切れても、他を止めずに再試行します。",
-                )),
+                tr!("ui.settings.auto_reconnect"),
+                Some(tr!("ui.settings.if_a_destination_drops_it")),
                 Switch::new("auto-reconnect").checked(auto_reconnect).on_change(on(&main, |m, on: &bool, _, cx| {
                     m.config.output.auto_reconnect = *on;
                     m.settings_changed(cx);
                 })),
                 cx,
             ))
-            .child(div().text_xs().text_color(theme.muted_foreground).child(tr(
-                "Las claves se guardan sólo en este Mac (archivo con permisos 600).",
-                "Keys are stored only on this Mac (file with 600 permissions).",
-                "Les clés sont stockées uniquement sur ce Mac (fichier avec permissions 600).",
-                "As chaves ficam salvas só neste Mac (arquivo com permissões 600).",
-                "Ключи хранятся только на этом Mac (файл с правами 600).",
-                "Schlüssel werden nur auf diesem Mac gespeichert (Datei mit Rechten 600).",
-                "キーはこの Mac にのみ保存されます（パーミッション 600 のファイル）。",
-            )))
+            .child(div().text_xs().text_color(theme.muted_foreground).child(tr!("ui.settings.keys_are_stored_only_on")))
     }
 
     fn output_tab(&self, cx: &mut Context<Self>) -> Div {
@@ -973,37 +716,13 @@ impl SettingsView {
         v_flex()
             .when(live, |el| {
                 el.child(notice(
-                    tr(
-                        "Hay una emisión o grabación en curso: los cambios se aplicarán en la siguiente.",
-                        "A stream or recording is in progress: changes will apply to the next one.",
-                        "Une diffusion ou un enregistrement est en cours : les changements s’appliqueront au prochain.",
-                        "Há uma transmissão ou gravação em andamento: as mudanças valem para a próxima.",
-                        "Идёт трансляция или запись: изменения применятся к следующей.",
-                        "Ein Stream oder eine Aufnahme läuft: Änderungen gelten ab dem nächsten Mal.",
-                        "配信または録画中です。変更は次回から適用されます。",
-                    ),
+                    tr!("ui.settings.a_stream_or_recording_is"),
                     cx,
                 ))
             })
             .child(field(
-                tr(
-                    "Codificador de vídeo",
-                    "Video encoder",
-                    "Encodeur vidéo",
-                    "Codificador de vídeo",
-                    "Видеокодировщик",
-                    "Video-Encoder",
-                    "ビデオエンコーダー",
-                ),
-                Some(tr(
-                    "Hardware = mínimo uso de CPU. HEVC sólo en plataformas con Enhanced RTMP (YouTube).",
-                    "Hardware = minimal CPU use. HEVC only on platforms with Enhanced RTMP (YouTube).",
-                    "Matériel = CPU minimal. HEVC uniquement sur les plateformes avec Enhanced RTMP (YouTube).",
-                    "Hardware = uso mínimo de CPU. HEVC só em plataformas com Enhanced RTMP (YouTube).",
-                    "Аппаратный = минимум нагрузки на CPU. HEVC только на платформах с Enhanced RTMP (YouTube).",
-                    "Hardware = minimale CPU-Last. HEVC nur auf Plattformen mit Enhanced RTMP (YouTube).",
-                    "ハードウェア = CPU 負荷が最小。HEVC は Enhanced RTMP 対応のプラットフォーム（YouTube）のみ。",
-                )),
+                tr!("ui.settings.video_encoder"),
+                Some(tr!("ui.settings.hardware_minimal_cpu_use_hevc")),
                 choice(
                     "encoder",
                     main,
@@ -1018,24 +737,8 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Control de bitrate",
-                    "Rate control",
-                    "Contrôle du débit",
-                    "Controle de bitrate",
-                    "Управление битрейтом",
-                    "Ratensteuerung",
-                    "レート制御",
-                ),
-                Some(tr(
-                    "CBR es lo que piden las plataformas de directo.",
-                    "CBR is what streaming platforms ask for.",
-                    "Le CBR est ce que demandent les plateformes de streaming.",
-                    "CBR é o que as plataformas de transmissão pedem.",
-                    "CBR — то, что требуют стриминговые платформы.",
-                    "CBR ist das, was Streaming-Plattformen verlangen.",
-                    "配信プラットフォームが求めるのは CBR です。",
-                )),
+                tr!("ui.settings.rate_control"),
+                Some(tr!("ui.settings.cbr_is_what_streaming_platforms")),
                 choice(
                     "rate-control",
                     main,
@@ -1050,29 +753,13 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Bitrate de vídeo (kbps)",
-                    "Video bitrate (kbps)",
-                    "Débit vidéo (kbps)",
-                    "Bitrate de vídeo (kbps)",
-                    "Битрейт видео (кбит/с)",
-                    "Video-Bitrate (kbit/s)",
-                    "ビデオビットレート（kbps）",
-                ),
+                tr!("ui.settings.video_bitrate_kbps"),
                 Some("1080p30: 4500–6000 · 1080p60: 6000–9000 · 720p30: 2500–4000"),
                 Input::new(&self.bitrate).small().w(px(140.)),
                 cx,
             ))
             .child(field(
-                tr(
-                    "Perfil H.264",
-                    "H.264 profile",
-                    "Profil H.264",
-                    "Perfil H.264",
-                    "Профиль H.264",
-                    "H.264-Profil",
-                    "H.264 プロファイル",
-                ),
+                tr!("ui.settings.h_264_profile"),
                 None,
                 choice(
                     "profile",
@@ -1088,24 +775,8 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Intervalo de keyframes",
-                    "Keyframe interval",
-                    "Intervalle des images clés",
-                    "Intervalo de quadros-chave",
-                    "Интервал ключевых кадров",
-                    "Keyframe-Intervall",
-                    "キーフレーム間隔",
-                ),
-                Some(tr(
-                    "2 s es el valor recomendado por Twitch, YouTube y Kick.",
-                    "2 s is the value Twitch, YouTube and Kick recommend.",
-                    "2 s est la valeur recommandée par Twitch, YouTube et Kick.",
-                    "2 s é o valor recomendado pela Twitch, YouTube e Kick.",
-                    "2 с — значение, которое рекомендуют Twitch, YouTube и Kick.",
-                    "2 s ist der Wert, den Twitch, YouTube und Kick empfehlen.",
-                    "Twitch・YouTube・Kick が推奨するのは 2 秒です。",
-                )),
+                tr!("ui.settings.keyframe_interval"),
+                Some(tr!("ui.settings.2_s_is_the_value")),
                 choice(
                     "keyframe",
                     main,
@@ -1120,24 +791,8 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Bitrate dinámico",
-                    "Dynamic bitrate",
-                    "Débit dynamique",
-                    "Bitrate dinâmico",
-                    "Динамический битрейт",
-                    "Dynamische Bitrate",
-                    "動的ビットレート",
-                ),
-                Some(tr(
-                    "Si un destino se satura, baja el bitrate de vídeo de su lienzo hasta que la red se recupera (y luego lo sube poco a poco).",
-                    "If a destination gets congested, lowers its canvas's video bitrate until the network recovers (then raises it gradually).",
-                    "Si une destination sature, baisse le débit vidéo de son canevas jusqu’à ce que le réseau se rétablisse (puis le remonte progressivement).",
-                    "Se um destino congestionar, reduz o bitrate de vídeo do canvas dele até a rede se recuperar (e depois aumenta aos poucos).",
-                    "Если назначение перегружено, снижает битрейт видео его холста, пока сеть не восстановится (затем постепенно поднимает).",
-                    "Wird ein Ziel überlastet, senkt es die Video-Bitrate seiner Leinwand, bis sich das Netz erholt (und hebt sie dann schrittweise an).",
-                    "配信先が混雑すると、ネットワークが回復するまでそのキャンバスのビットレートを下げます（その後少しずつ戻します）。",
-                )),
+                tr!("ui.settings.dynamic_bitrate"),
+                Some(tr!("ui.settings.if_a_destination_gets_congested")),
                 Switch::new("dynamic-bitrate").checked(out.dynamic_bitrate).on_change(on(main, |m, on: &bool, _, cx| {
                     m.config.output.dynamic_bitrate = *on;
                     m.settings_changed(cx);
@@ -1145,15 +800,7 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Bitrate de audio (AAC)",
-                    "Audio bitrate (AAC)",
-                    "Débit audio (AAC)",
-                    "Bitrate de áudio (AAC)",
-                    "Битрейт звука (AAC)",
-                    "Audio-Bitrate (AAC)",
-                    "オーディオビットレート（AAC）",
-                ),
+                tr!("ui.settings.audio_bitrate_aac"),
                 None,
                 choice(
                     "audio-bitrate",
@@ -1190,37 +837,13 @@ impl SettingsView {
         v_flex()
             .when(live, |el| {
                 el.child(notice(
-                    tr(
-                        "Detén la emisión y la grabación para cambiar la resolución o los fps.",
-                        "Stop streaming and recording to change the resolution or fps.",
-                        "Arrête la diffusion et l’enregistrement pour changer la résolution ou les fps.",
-                        "Pare a transmissão e a gravação para mudar a resolução ou os fps.",
-                        "Остановите трансляцию и запись, чтобы изменить разрешение или fps.",
-                        "Beende Stream und Aufnahme, um Auflösung oder fps zu ändern.",
-                        "解像度や fps を変えるには配信と録画を停止してください。",
-                    ),
+                    tr!("ui.settings.stop_streaming_and_recording_to"),
                     cx,
                 ))
             })
             .child(field(
-                tr(
-                    "Resolución del lienzo",
-                    "Canvas resolution",
-                    "Résolution du canevas",
-                    "Resolução do canvas",
-                    "Разрешение холста",
-                    "Leinwand-Auflösung",
-                    "キャンバスの解像度",
-                ),
-                Some(tr(
-                    "Es también la resolución de salida. Para TikTok o Instagram a la vez, activa el lienzo vertical.",
-                    "It's also the output resolution. For TikTok or Instagram at the same time, turn on the vertical canvas.",
-                    "C’est aussi la résolution de sortie. Pour TikTok ou Instagram en même temps, active le canevas vertical.",
-                    "É também a resolução de saída. Para TikTok ou Instagram ao mesmo tempo, ative o canvas vertical.",
-                    "Это и разрешение вывода. Для одновременной трансляции в TikTok или Instagram включите вертикальный холст.",
-                    "Das ist auch die Ausgabeauflösung. Für TikTok oder Instagram gleichzeitig aktiviere die vertikale Leinwand.",
-                    "これが出力解像度にもなります。TikTok や Instagram に同時配信するなら縦型キャンバスをオンにしてください。",
-                )),
+                tr!("ui.settings.canvas_resolution"),
+                Some(tr!("ui.settings.its_also_the_output_resolution")),
                 choice("resolution", main, resolutions, (video.width, video.height), live, |m, (w, h), cx| {
                     m.config.video.width = w;
                     m.config.video.height = h;
@@ -1229,15 +852,7 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Fotogramas por segundo",
-                    "Frames per second",
-                    "Images par seconde",
-                    "Quadros por segundo",
-                    "Кадров в секунду",
-                    "Bilder pro Sekunde",
-                    "フレームレート",
-                ),
+                tr!("common.frames_per_second"),
                 None,
                 choice(
                     "fps",
@@ -1253,24 +868,8 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Lienzo vertical",
-                    "Vertical canvas",
-                    "Canevas vertical",
-                    "Canvas vertical",
-                    "Вертикальный холст",
-                    "Vertikale Leinwand",
-                    "縦型キャンバス",
-                ),
-                Some(tr(
-                    "Un segundo lienzo, con sus propias posiciones, que se codifica aparte para TikTok, Instagram o Shorts mientras emites en horizontal. Elige qué destinos lo reciben en Emisión.",
-                    "A second canvas, with its own layout, encoded separately for TikTok, Instagram or Shorts while you stream in landscape. Choose which destinations get it in Stream.",
-                    "Un second canevas, avec sa propre disposition, encodé à part pour TikTok, Instagram ou Shorts pendant que tu diffuses en paysage. Choisis quelles destinations le reçoivent dans Diffusion.",
-                    "Um segundo canvas, com layout próprio, codificado à parte para TikTok, Instagram ou Shorts enquanto você transmite na horizontal. Escolha quais destinos o recebem em Transmissão.",
-                    "Второй холст со своей раскладкой, кодируется отдельно для TikTok, Instagram или Shorts, пока вы транслируете горизонтально. Выберите, какие назначения его получают, в разделе «Трансляция».",
-                    "Eine zweite Leinwand mit eigenem Layout, separat encodiert für TikTok, Instagram oder Shorts, während du im Querformat streamst. Unter Stream legst du fest, welche Ziele sie bekommen.",
-                    "横向きで配信しながら、TikTok・Instagram・Shorts 用に別レイアウトで個別にエンコードする 2 つ目のキャンバスです。どの配信先に送るかは「配信」で選びます。",
-                )),
+                tr!("ui.settings.vertical_canvas"),
+                Some(tr!("ui.settings.a_second_canvas_with_its")),
                 Switch::new("vertical-enabled")
                     .checked(vertical.enabled)
                     .disabled(live)
@@ -1279,15 +878,7 @@ impl SettingsView {
             ))
             .when(vertical.enabled, |el| {
                 el.child(field(
-                    tr(
-                        "Resolución vertical",
-                        "Vertical resolution",
-                        "Résolution verticale",
-                        "Resolução vertical",
-                        "Вертикальное разрешение",
-                        "Vertikale Auflösung",
-                        "縦型の解像度",
-                    ),
+                    tr!("ui.settings.vertical_resolution"),
                     None,
                     choice(
                         "vertical-resolution",
@@ -1304,47 +895,15 @@ impl SettingsView {
                     cx,
                 ))
                 .child(field(
-                    tr(
-                        "Bitrate vertical (kbps)",
-                        "Vertical bitrate (kbps)",
-                        "Débit vertical (kbps)",
-                        "Bitrate vertical (kbps)",
-                        "Вертикальный битрейт (кбит/с)",
-                        "Vertikale Bitrate (kbit/s)",
-                        "縦型のビットレート（kbps）",
-                    ),
-                    Some(tr(
-                        "Se suma al del lienzo principal: asegúrate de que tu subida aguanta los dos.",
-                        "Adds to the main canvas bitrate: make sure your upload can handle both.",
-                        "S’ajoute au débit du canevas principal : vérifie que ton upload supporte les deux.",
-                        "Soma-se ao bitrate do canvas principal: confira se o seu upload aguenta os dois.",
-                        "Добавляется к битрейту основного холста: убедитесь, что канал отдачи потянет оба.",
-                        "Kommt zur Bitrate der Hauptleinwand hinzu: Achte darauf, dass dein Upload beide schafft.",
-                        "メインキャンバスのビットレートに加算されます。両方に足りるアップロード速度か確認してください。",
-                    )),
+                    tr!("ui.settings.vertical_bitrate_kbps"),
+                    Some(tr!("ui.settings.adds_to_the_main_canvas")),
                     Input::new(&self.vertical_bitrate).small().w(px(140.)),
                     cx,
                 ))
             })
             .child(field(
-                tr(
-                    "Preview en modo ahorro",
-                    "Eco preview",
-                    "Aperçu éco",
-                    "Prévia econômica",
-                    "Эко-предпросмотр",
-                    "Eco-Vorschau",
-                    "エコプレビュー",
-                ),
-                Some(tr(
-                    "Limita el preview a 30 fps mientras no emites ni grabas.",
-                    "Limits the preview to 30 fps while you're not streaming or recording.",
-                    "Limite l’aperçu à 30 fps quand tu ne diffuses ni n’enregistres.",
-                    "Limita a prévia a 30 fps enquanto você não transmite nem grava.",
-                    "Ограничивает предпросмотр 30 fps, пока вы не транслируете и не записываете.",
-                    "Begrenzt die Vorschau auf 30 fps, solange du nicht streamst oder aufnimmst.",
-                    "配信・録画していない間、プレビューを 30 fps に制限します。",
-                )),
+                tr!("ui.settings.eco_preview"),
+                Some(tr!("ui.settings.limits_the_preview_to_30")),
                 Switch::new("eco").checked(video.eco_preview).on_change(on(main, |m, on: &bool, _, cx| {
                     m.config.video.eco_preview = *on;
                     m.video_changed(cx);
@@ -1361,7 +920,7 @@ impl SettingsView {
         let cx: &App = cx;
         v_flex()
             .child(field(
-                tr("Micrófono", "Microphone", "Micro", "Microfone", "Микрофон", "Mikrofon", "マイク"),
+                tr!("common.microphone"),
                 None,
                 Switch::new("mic-enabled").checked(audio.mic_enabled).on_change(on(main, |m, on: &bool, _, cx| {
                     m.config.audio.mic_enabled = *on;
@@ -1370,15 +929,7 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Dispositivo de entrada",
-                    "Input device",
-                    "Périphérique d’entrée",
-                    "Dispositivo de entrada",
-                    "Устройство ввода",
-                    "Eingabegerät",
-                    "入力デバイス",
-                ),
+                tr!("common.input_device"),
                 None,
                 choice("mic-device", main, mics, audio.mic_device.clone(), !audio.mic_enabled, |m, v, cx| {
                     m.config.audio.mic_device = v;
@@ -1387,26 +938,8 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Procesado de voz",
-                    "Voice processing",
-                    "Traitement de la voix",
-                    "Processamento de voz",
-                    "Обработка голоса",
-                    "Sprachverarbeitung",
-                    "音声処理",
-                ),
-                Some(tr(
-                    "Filtro de graves (80 Hz) y compresor en el micrófono: evitan los golpes de aire y que la voz \
-                     sature al acercarte o subir el tono. La salida siempre pasa por un limitador a −1 dBFS.",
-                    "Low-cut filter (80 Hz) and compressor on the mic: they prevent plosives and stop your voice \
-                     clipping when you get closer or louder. The output always goes through a −1 dBFS limiter.",
-                    "Filtre coupe-bas (80 Hz) et compresseur sur le micro : ils évitent les plosives et empêchent ta voix de saturer quand tu te rapproches ou parles plus fort. La sortie passe toujours par un limiteur à −1 dBFS.",
-                    "Filtro passa-alta (80 Hz) e compressor no microfone: evitam os estouros de ar e que a voz sature quando você se aproxima ou fala mais alto. A saída sempre passa por um limitador a −1 dBFS.",
-                    "Фильтр низких частот (80 Гц) и компрессор на микрофоне: убирают взрывные согласные и не дают голосу перегружаться, когда вы ближе или громче. Выход всегда проходит через лимитер −1 dBFS.",
-                    "Low-Cut-Filter (80 Hz) und Kompressor am Mikrofon: Sie verhindern Plosivlaute und Übersteuerung, wenn du näher rangehst oder lauter wirst. Die Ausgabe läuft immer durch einen −1-dBFS-Limiter.",
-                    "マイクにローカット（80 Hz）とコンプレッサーをかけます。破裂音を抑え、近づいたり声が大きくなってもクリップしません。出力は常に −1 dBFS のリミッターを通ります。",
-                )),
+                tr!("ui.settings.voice_processing"),
+                Some(tr!("ui.settings.low_cut_filter_80_hz")),
                 Switch::new("voice-processing").checked(audio.voice_processing).disabled(!audio.mic_enabled).on_change(
                     on(main, |m, on: &bool, _, cx| {
                         m.config.audio.voice_processing = *on;
@@ -1416,24 +949,8 @@ impl SettingsView {
                 cx,
             ))
             .child(field(
-                tr(
-                    "Audio del sistema",
-                    "System audio",
-                    "Audio du système",
-                    "Áudio do sistema",
-                    "Системный звук",
-                    "Systemaudio",
-                    "システムオーディオ",
-                ),
-                Some(tr(
-                    "Captura lo que suena en el Mac (requiere el permiso de grabación de pantalla). El audio de Midulive se excluye.",
-                    "Captures what plays on the Mac (needs the screen recording permission). Midulive's own audio is left out.",
-                    "Capture ce qui joue sur le Mac (nécessite l’autorisation d’enregistrement de l’écran). Le son de Midulive est exclu.",
-                    "Captura o que toca no Mac (requer a permissão de gravação de tela). O áudio do próprio Midulive fica de fora.",
-                    "Захватывает то, что играет на Mac (нужно разрешение на запись экрана). Звук самого Midulive не попадает.",
-                    "Nimmt auf, was auf dem Mac läuft (braucht die Berechtigung für Bildschirmaufnahme). Der Ton von Midulive selbst bleibt außen vor.",
-                    "Mac で再生中の音をキャプチャします（画面収録の許可が必要）。Midulive 自身の音は含みません。",
-                )),
+                tr!("common.system_audio"),
+                Some(tr!("ui.settings.captures_what_plays_on_the")),
                 Switch::new("system-enabled").checked(audio.system_enabled).on_change(on(main, |m, on: &bool, _, cx| {
                     m.config.audio.system_enabled = *on;
                     m.audio_changed(cx);
@@ -1452,23 +969,13 @@ impl SettingsView {
         let browse = Button::new("browse-dir")
             .outline()
             .small()
-            .label(tr("Elegir…", "Choose…", "Choisir…", "Escolher…", "Выбрать…", "Auswählen…", "選択…"))
-            .on_click(cx.listener(move |_, _: &ClickEvent, window, cx| {
+            .label(tr!("ui.settings.choose")).on_click(cx.listener(move |_, _: &ClickEvent, window, cx| {
                 let paths = cx.prompt_for_paths(PathPromptOptions {
                     files: false,
                     directories: true,
                     multiple: false,
                     prompt: Some(
-                        tr(
-                            "Elegir carpeta",
-                            "Choose folder",
-                            "Choisir un dossier",
-                            "Escolher pasta",
-                            "Выбрать папку",
-                            "Ordner wählen",
-                            "フォルダを選択",
-                        )
-                        .into(),
+                        tr!("ui.settings.choose_folder").into(),
                     ),
                 });
                 let dir_state = dir_state.clone();
@@ -1490,16 +997,7 @@ impl SettingsView {
             .ghost()
             .small()
             .icon(IconName::FolderOpen)
-            .hint(tr(
-                "Abrir en Finder",
-                "Open in Finder",
-                "Ouvrir dans le Finder",
-                "Abrir no Finder",
-                "Показать в Finder",
-                "Im Finder öffnen",
-                "Finder で開く",
-            ))
-            .on_click(on(&main, |m, _: &ClickEvent, _, cx| {
+            .hint(tr!("ui.settings.open_in_finder")).on_click(on(&main, |m, _: &ClickEvent, _, cx| {
                 cx.open_with_system(std::path::Path::new(&m.config.output.record_dir))
             }));
         let app: &App = cx;
@@ -1507,82 +1005,30 @@ impl SettingsView {
             RecordCodec::Hevc => "HEVC",
             RecordCodec::H264 => "H.264",
         };
+        let (width, height, fps) = (m.config.video.width, m.config.video.height, m.config.video.fps);
         let summary = match quality {
-            RecordQuality::High => trf!(
-                "Usa un codificador {codec_name} por hardware propio con calidad constante alta ({}×{} {} fps): texto y detalles nítidos sin depender del bitrate de emisión.",
-                "Uses its own {codec_name} hardware encoder at high constant quality ({}×{} {} fps): sharp text and detail regardless of the stream bitrate.",
-                "Utilise son propre encodeur matériel {codec_name} en haute qualité constante ({}×{} {} fps) : texte et détails nets quel que soit le débit de la diffusion.",
-                "Usa um codificador {codec_name} por hardware próprio com qualidade constante alta ({}×{} {} fps): texto e detalhes nítidos sem depender do bitrate da transmissão.",
-                "Использует собственный аппаратный кодировщик {codec_name} с высоким постоянным качеством ({}×{} {} fps): чёткий текст и детали независимо от битрейта трансляции.",
-                "Nutzt einen eigenen {codec_name}-Hardware-Encoder mit hoher konstanter Qualität ({}×{} {} fps): scharfer Text und Details unabhängig von der Stream-Bitrate.",
-                "専用の {codec_name} ハードウェアエンコーダーを高い固定画質（{}×{} {} fps）で使います。配信ビットレートに関係なく文字も細部もくっきり。",
-                m.config.video.width,
-                m.config.video.height,
-                m.config.video.fps,
-            ),
-            RecordQuality::Indistinguishable => trf!(
-                "Usa un codificador {codec_name} por hardware propio con calidad casi sin pérdidas ({}×{} {} fps): máxima nitidez para edición y texto pequeño.",
-                "Uses its own {codec_name} hardware encoder at near-lossless quality ({}×{} {} fps): maximum sharpness for editing and small text.",
-                "Utilise son propre encodeur matériel {codec_name} en qualité quasi sans perte ({}×{} {} fps) : netteté maximale pour le montage et les petits textes.",
-                "Usa um codificador {codec_name} por hardware próprio com qualidade quase sem perdas ({}×{} {} fps): nitidez máxima para edição e textos pequenos.",
-                "Использует собственный аппаратный кодировщик {codec_name} почти без потерь ({}×{} {} fps): максимальная чёткость для монтажа и мелкого текста.",
-                "Nutzt einen eigenen {codec_name}-Hardware-Encoder mit nahezu verlustfreier Qualität ({}×{} {} fps): maximale Schärfe für Schnitt und kleinen Text.",
-                "専用の {codec_name} ハードウェアエンコーダーをほぼロスレス画質（{}×{} {} fps）で使います。編集や小さな文字に最高の鮮明さ。",
-                m.config.video.width,
-                m.config.video.height,
-                m.config.video.fps,
-            ),
-            RecordQuality::SameAsStream => tr(
-                "La grabación reutiliza el vídeo ya codificado para el directo: no añade carga al codificador.",
-                "The recording reuses the video already encoded for the stream: no extra encoder load.",
-                "L’enregistrement réutilise la vidéo déjà encodée pour la diffusion : aucune charge supplémentaire pour l’encodeur.",
-                "A gravação reaproveita o vídeo já codificado para a transmissão: não adiciona carga ao codificador.",
-                "Запись использует видео, уже закодированное для трансляции: без дополнительной нагрузки на кодировщик.",
-                "Die Aufnahme nutzt das bereits für den Stream encodierte Video: keine zusätzliche Encoder-Last.",
-                "録画は配信用にエンコード済みの映像を再利用するため、エンコーダーの負荷は増えません。",
-            )
-            .into(),
+            RecordQuality::High => tr!("ui.settings.uses_its_own_hardware_encoder", { codec_name, width, height, fps }),
+            RecordQuality::Indistinguishable => {
+                tr!("ui.settings.uses_its_own_hardware_encoder_at", { codec_name, width, height, fps })
+            }
+            RecordQuality::SameAsStream => tr!("ui.settings.the_recording_reuses_the_video").into(),
         };
         v_flex()
             .when(recording, |el| {
                 el.child(notice(
-                    tr(
-                        "Hay una grabación en curso: los cambios se aplicarán en la siguiente.",
-                        "A recording is in progress: changes will apply to the next one.",
-                        "Un enregistrement est en cours : les changements s’appliqueront au prochain.",
-                        "Há uma gravação em andamento: as mudanças valem para a próxima.",
-                        "Идёт запись: изменения применятся к следующей.",
-                        "Eine Aufnahme läuft: Änderungen gelten ab der nächsten.",
-                        "録画中です。変更は次回から適用されます。",
-                    ),
+                    tr!("ui.settings.a_recording_is_in_progress"),
                     app,
                 ))
             })
             .child(field(
-                tr(
-                    "Carpeta de grabaciones",
-                    "Recordings folder",
-                    "Dossier des enregistrements",
-                    "Pasta de gravações",
-                    "Папка для записей",
-                    "Aufnahmeordner",
-                    "録画フォルダ",
-                ),
+                tr!("ui.settings.recordings_folder"),
                 None,
                 h_flex().gap_2().child(Input::new(&self.record_dir).small()).child(browse).child(reveal),
                 app,
             ))
             .child(field(
-                tr("Calidad", "Quality", "Qualité", "Qualidade", "Качество", "Qualität", "画質"),
-                Some(tr(
-                    "Alta calidad graba con mayor nitidez y color fiel sin depender del bitrate de emisión.",
-                    "High quality records sharper, with accurate color, regardless of the stream bitrate.",
-                    "La haute qualité enregistre plus net, avec des couleurs fidèles, quel que soit le débit de la diffusion.",
-                    "Alta qualidade grava com mais nitidez e cores fiéis, sem depender do bitrate da transmissão.",
-                    "Высокое качество записывает чётче, с точными цветами, независимо от битрейта трансляции.",
-                    "Hohe Qualität nimmt schärfer und farbgetreu auf, unabhängig von der Stream-Bitrate.",
-                    "高画質では配信ビットレートに関係なく、よりくっきりと正確な色で録画します。",
-                )),
+                tr!("ui.settings.quality"),
+                Some(tr!("ui.settings.high_quality_records_sharper_with")),
                 choice(
                     "record-quality",
                     &main,
@@ -1597,24 +1043,8 @@ impl SettingsView {
                 app,
             ))
             .child(field(
-                tr(
-                    "Códec de grabación",
-                    "Recording codec",
-                    "Codec d’enregistrement",
-                    "Codec de gravação",
-                    "Кодек записи",
-                    "Aufnahme-Codec",
-                    "録画コーデック",
-                ),
-                Some(tr(
-                    "HEVC da mejor nitidez en texto y archivos más ligeros. H.264 ofrece la máxima compatibilidad.",
-                    "HEVC gives sharper text and smaller files. H.264 offers the widest compatibility.",
-                    "HEVC donne un texte plus net et des fichiers plus légers. H.264 offre la meilleure compatibilité.",
-                    "HEVC deixa o texto mais nítido e os arquivos menores. H.264 oferece a maior compatibilidade.",
-                    "HEVC даёт более чёткий текст и меньшие файлы. H.264 — самая широкая совместимость.",
-                    "HEVC liefert schärferen Text und kleinere Dateien. H.264 bietet die breiteste Kompatibilität.",
-                    "HEVC は文字がくっきりしてファイルも小さく、H.264 は互換性が最も高いです。",
-                )),
+                tr!("ui.settings.recording_codec"),
+                Some(tr!("ui.settings.hevc_gives_sharper_text_and")),
                 choice(
                     "record-codec",
                     &main,
@@ -1651,16 +1081,7 @@ impl SettingsView {
                 mouse_actions(&scenes).into_iter().map(|(label, action)| (label, (button, action))).collect();
             if !options.iter().any(|(_, (_, a))| *a == binding.action) {
                 options.push((
-                    tr(
-                        "Escena borrada (no hace nada)",
-                        "Deleted scene (does nothing)",
-                        "Scène supprimée (ne fait rien)",
-                        "Cena apagada (não faz nada)",
-                        "Удалённая сцена (ничего не делает)",
-                        "Gelöschte Szene (tut nichts)",
-                        "削除されたシーン（何もしません）",
-                    )
-                    .into(),
+                    tr!("ui.settings.deleted_scene_does_nothing").into(),
                     (button, binding.action),
                 ));
             }
@@ -1681,15 +1102,7 @@ impl SettingsView {
                                 .ghost()
                                 .xsmall()
                                 .icon(IconName::Delete)
-                                .hint(tr(
-                                    "Quitar este botón",
-                                    "Remove this button",
-                                    "Retirer ce bouton",
-                                    "Remover este botão",
-                                    "Удалить эту кнопку",
-                                    "Diese Taste entfernen",
-                                    "このボタンを削除",
-                                ))
+                                .hint(tr!("ui.settings.remove_this_button"))
                                 .on_click(on(main, move |m, _: &ClickEvent, _, cx| m.remove_mouse_button(button, cx))),
                         ),
                 )
@@ -1699,56 +1112,17 @@ impl SettingsView {
         let languages = crate::i18n::Language::ALL.iter().map(|l| (l.label(), *l)).collect();
         v_flex()
             .child(
-                super::a11y::group(tr("Idioma", "Language", "Langue", "Idioma", "Язык", "Sprache", "言語"), None)
-                    .flex()
-                    .items_center()
-                    .gap_4()
-                    .pb_3()
-                    .mb_3()
-                    .border_b_1()
+                super::a11y::group(tr!("ui.settings.language"), None).flex().items_center().gap_4().pb_3().mb_3().border_b_1()
                     .border_color(theme.border)
-                    .child(div().w(px(210.)).flex_none().text_sm().child(tr(
-                        "Idioma",
-                        "Language",
-                        "Langue",
-                        "Idioma",
-                        "Язык",
-                        "Sprache",
-                        "言語",
-                    )))
+                    .child(div().w(px(210.)).flex_none().text_sm().child(tr!("ui.settings.language")))
                     .child(choice("language", main, languages, language, false, |m, l, cx| m.set_language(l, cx))),
             )
-            .child(div().pb_1().text_sm().font_semibold().child(tr(
-                "Botones del ratón",
-                "Mouse buttons",
-                "Boutons de la souris",
-                "Botões do mouse",
-                "Кнопки мыши",
-                "Maustasten",
-                "マウスボタン",
-            )))
-            .child(
-                div().pb_2().text_xs().text_color(theme.muted_foreground).child(tr(
-                    "Los botones extra del ratón (la rueda y los laterales; nunca el izquierdo ni el derecho) funcionan aunque estés en otra app, y allí dejan de hacer lo que hacían: por ejemplo, atrás y adelante en el navegador.",
-                    "Extra mouse buttons (the wheel and side buttons; never left or right) work even while you're in another app, and stop doing what they did there: back and forward in the browser, for example.",
-                    "Les boutons supplémentaires de la souris (la molette et les boutons latéraux ; jamais le gauche ni le droit) fonctionnent même quand tu es dans une autre app, et n’y font plus ce qu’ils faisaient : précédent et suivant dans le navigateur, par exemple.",
-                    "Os botões extras do mouse (a roda e os laterais; nunca o esquerdo nem o direito) funcionam mesmo quando você está em outro app e deixam de fazer o que faziam lá: voltar e avançar no navegador, por exemplo.",
-                    "Дополнительные кнопки мыши (колесо и боковые; никогда левая или правая) работают, даже когда вы в другом приложении, и перестают делать там то, что делали: например, «назад» и «вперёд» в браузере.",
-                    "Zusätzliche Maustasten (das Rad und die Seitentasten; nie links oder rechts) funktionieren auch, wenn du in einer anderen App bist, und tun dort nicht mehr, was sie vorher taten: zum Beispiel Zurück und Vor im Browser.",
-                    "追加のマウスボタン（ホイールとサイドボタン。左右ボタンは対象外）は他のアプリを使っている間も動作し、そこでの本来の動作（ブラウザの戻る・進むなど）はしなくなります。",
-                )),
+            .child(div().pb_1().text_sm().font_semibold().child(tr!("ui.settings.mouse_buttons"))).child(
+                div().pb_2().text_xs().text_color(theme.muted_foreground).child(tr!("ui.settings.extra_mouse_buttons_the_wheel")),
             )
             .when(missing_permission, |el| {
                 el.child(notice(
-                    tr(
-                        "Falta el permiso de Accesibilidad: actívalo para Midulive en Ajustes del Sistema → Privacidad y seguridad → Accesibilidad.",
-                        "Accessibility permission missing: turn it on for Midulive in System Settings → Privacy & Security → Accessibility.",
-                        "Autorisation d’accessibilité manquante : active-la pour Midulive dans Réglages Système → Confidentialité et sécurité → Accessibilité.",
-                        "Falta a permissão de Acessibilidade: ative-a para o Midulive em Ajustes do Sistema → Privacidade e Segurança → Acessibilidade.",
-                        "Нет разрешения универсального доступа: включите его для Midulive в Системные настройки → Конфиденциальность и безопасность → Универсальный доступ.",
-                        "Bedienungshilfen-Berechtigung fehlt: Aktiviere sie für Midulive unter Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen.",
-                        "アクセシビリティの許可がありません。システム設定 → プライバシーとセキュリティ → アクセシビリティ で Midulive をオンにしてください。",
-                    ),
+                    tr!("ui.settings.accessibility_permission_missing_turn_it"),
                     cx,
                 ))
             })
@@ -1758,15 +1132,7 @@ impl SettingsView {
                         .py_1p5()
                         .text_sm()
                         .text_color(theme.muted_foreground)
-                        .child(tr(
-                            "Todavía no hay botones asignados.",
-                            "No buttons assigned yet.",
-                            "Aucun bouton attribué pour l’instant.",
-                            "Nenhum botão atribuído ainda.",
-                            "Кнопки ещё не назначены.",
-                            "Noch keine Tasten zugewiesen.",
-                            "まだボタンが割り当てられていません。",
-                        )),
+                        .child(tr!("ui.settings.no_buttons_assigned_yet")),
                 )
             })
             .children(rows)
@@ -1776,22 +1142,13 @@ impl SettingsView {
                         div()
                             .text_sm()
                             .text_color(theme.primary)
-                            .child(tr(
-                                "Pulsa el botón del ratón que quieras asignar…",
-                                "Press the mouse button you want to assign…",
-                                "Appuie sur le bouton de la souris à attribuer…",
-                                "Pressione o botão do mouse que você quer atribuir…",
-                                "Нажмите кнопку мыши, которую хотите назначить…",
-                                "Drücke die Maustaste, die du zuweisen willst…",
-                                "割り当てたいマウスボタンを押してください…",
-                            )),
+                            .child(tr!("ui.settings.press_the_mouse_button_you")),
                     )
                     .child(
                         Button::new("mouse-learn-cancel")
                             .outline()
                             .small()
-                            .label(tr("Cancelar", "Cancel", "Annuler", "Cancelar", "Отмена", "Abbrechen", "キャンセル"))
-                            .on_click(on(main, |m, _: &ClickEvent, _, cx| m.learn_mouse_button(false, cx))),
+                            .label(tr!("common.cancel")).on_click(on(main, |m, _: &ClickEvent, _, cx| m.learn_mouse_button(false, cx))),
                     )
                 } else {
                     el.child(
@@ -1799,15 +1156,7 @@ impl SettingsView {
                             .outline()
                             .small()
                             .icon(IconName::Plus)
-                            .label(tr(
-                                "Asignar botón",
-                                "Assign button",
-                                "Attribuer un bouton",
-                                "Atribuir botão",
-                                "Назначить кнопку",
-                                "Taste zuweisen",
-                                "ボタンを割り当て",
-                            ))
+                            .label(tr!("ui.settings.assign_button"))
                             .on_click(on(main, |m, _: &ClickEvent, _, cx| m.learn_mouse_button(true, cx))),
                     )
                 }
@@ -1818,37 +1167,10 @@ impl SettingsView {
 /// Nombre de un botón del ratón por su `buttonNumber` de macOS.
 fn mouse_button_name(button: i64) -> String {
     match button {
-        2 => tr(
-            "Rueda (clic central)",
-            "Wheel (middle click)",
-            "Molette (clic du milieu)",
-            "Roda (clique do meio)",
-            "Колесо (средний щелчок)",
-            "Rad (Mittelklick)",
-            "ホイール（中クリック）",
-        )
-            .into(),
-        3 => tr(
-            "Lateral trasero",
-            "Back side button",
-            "Bouton latéral arrière",
-            "Botão lateral de voltar",
-            "Боковая кнопка «назад»",
-            "Seitentaste Zurück",
-            "サイドボタン（戻る）",
-        )
-        .into(),
-        4 => tr(
-            "Lateral delantero",
-            "Forward side button",
-            "Bouton latéral avant",
-            "Botão lateral de avançar",
-            "Боковая кнопка «вперёд»",
-            "Seitentaste Vor",
-            "サイドボタン（進む）",
-        )
-        .into(),
-        n => trf!("Botón {}", "Button {}", "Bouton {}", "Botão {}", "Кнопка {}", "Taste {}", "ボタン {}", n + 1),
+        2 => tr!("ui.settings.wheel_middle_click").into(),
+        3 => tr!("ui.settings.back_side_button").into(),
+        4 => tr!("ui.settings.forward_side_button").into(),
+        n => tr!("ui.settings.button", { number: n + 1 }),
     }
 }
 
@@ -1857,110 +1179,39 @@ fn mouse_button_name(button: i64) -> String {
 fn mouse_actions(scenes: &[(u64, String)]) -> Vec<(String, MouseAction)> {
     let mut out = vec![
         (
-            tr(
-                "Escena siguiente",
-                "Next scene",
-                "Scène suivante",
-                "Próxima cena",
-                "Следующая сцена",
-                "Nächste Szene",
-                "次のシーン",
-            )
-            .to_string(),
+            tr!("ui.settings.next_scene").to_string(),
             MouseAction::NextScene,
         ),
         (
-            tr(
-                "Escena anterior",
-                "Previous scene",
-                "Scène précédente",
-                "Cena anterior",
-                "Предыдущая сцена",
-                "Vorherige Szene",
-                "前のシーン",
-            )
-            .into(),
+            tr!("ui.settings.previous_scene").into(),
             MouseAction::PreviousScene,
         ),
         (
-            tr(
-                "Volver a la escena de antes",
-                "Back to the last scene",
-                "Revenir à la scène d’avant",
-                "Voltar para a cena anterior",
-                "Вернуться к последней сцене",
-                "Zurück zur letzten Szene",
-                "直前のシーンに戻る",
-            )
-            .into(),
+            tr!("ui.settings.back_to_the_last_scene").into(),
             MouseAction::LastScene,
         ),
     ];
     out.extend(scenes.iter().map(|(id, name)| {
         (
-            trf!(
-                "Ir a «{name}»",
-                "Go to “{name}”",
-                "Aller à « {name} »",
-                "Ir para “{name}”",
-                "Перейти к «{name}»",
-                "Zu „{name}“ wechseln",
-                "「{name}」へ移動",
-            ),
+            tr!("ui.settings.go_to", { name }),
             MouseAction::Scene(*id),
         )
     }));
     out.extend([
         (
-            tr(
-                "Silenciar o activar el micrófono",
-                "Mute or unmute the mic",
-                "Couper ou réactiver le micro",
-                "Silenciar ou ativar o microfone",
-                "Выключить или включить микрофон",
-                "Mikrofon stumm- oder lautschalten",
-                "マイクのミュート / 解除",
-            )
-            .into(),
+            tr!("ui.settings.mute_or_unmute_the_mic").into(),
             MouseAction::ToggleMic,
         ),
         (
-            tr(
-                "Silenciar o activar el audio del sistema",
-                "Mute or unmute system audio",
-                "Couper ou réactiver l’audio du système",
-                "Silenciar ou ativar o áudio do sistema",
-                "Выключить или включить системный звук",
-                "Systemaudio stumm- oder lautschalten",
-                "システムオーディオのミュート / 解除",
-            )
-            .into(),
+            tr!("ui.settings.mute_or_unmute_system_audio").into(),
             MouseAction::ToggleSystemAudio,
         ),
         (
-            tr(
-                "Iniciar o pausar las cuentas atrás de la escena",
-                "Start or pause the scene's countdowns",
-                "Démarrer ou mettre en pause les comptes à rebours de la scène",
-                "Iniciar ou pausar as contagens regressivas da cena",
-                "Запустить или приостановить отсчёты сцены",
-                "Countdowns der Szene starten oder pausieren",
-                "シーンのカウントダウンを開始 / 一時停止",
-            )
-            .into(),
+            tr!("ui.settings.start_or_pause_the_scenes").into(),
             MouseAction::ToggleCountdowns,
         ),
         (
-            tr(
-                "Quitar el mensaje destacado del chat",
-                "Clear the highlighted chat message",
-                "Retirer le message du chat mis en avant",
-                "Tirar a mensagem destacada do chat",
-                "Убрать выделенное сообщение чата",
-                "Hervorgehobene Chat-Nachricht entfernen",
-                "強調表示中のチャットメッセージを消す",
-            )
-            .into(),
+            tr!("ui.settings.clear_the_highlighted_chat_message").into(),
             MouseAction::ClearChatHighlight,
         ),
     ]);

@@ -1,6 +1,5 @@
 //! Tablas MP4 en su representación final, con un bloque en RAM por tabla.
 //! Los bloques completos se vuelcan a un archivo anónimo que se libera al cerrar.
-use crate::i18n::tr;
 use std::fs::File;
 use std::io::{self, Seek, Write};
 
@@ -103,15 +102,7 @@ impl<'a> Boxes<'a> {
         if self.len() > u64::from(u32::MAX) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                tr(
-                    "Índice MP4 demasiado grande",
-                    "MP4 index too large",
-                    "Index MP4 trop volumineux",
-                    "Índice MP4 grande demais",
-                    "Индекс MP4 слишком большой",
-                    "MP4-Index zu groß",
-                    "MP4 のインデックスが大きすぎます",
-                ),
+                tr!("engine.recorder.index.mp4_index_too_large"),
             ));
         }
         let mut start = 0;

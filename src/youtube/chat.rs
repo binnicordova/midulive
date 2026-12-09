@@ -7,7 +7,6 @@
 //! se suman.
 
 use super::api::{self, Client};
-use crate::i18n::tr;
 use crossbeam_channel::{Receiver, Sender};
 use serde_json::Value;
 use std::collections::{HashSet, VecDeque};
@@ -169,15 +168,7 @@ pub fn connect(client: Arc<Client>, events: async_channel::Sender<Event>) -> Cha
         });
     if let Err(e) = spawned {
         log::error!("Chat de YouTube: no se pudo crear su hilo: {e}");
-        let _ = report.try_send(Event::Status(Status::Error(trf!(
-            "sin hilo para el chat: {e}",
-            "could not start the chat thread: {e}",
-            "impossible de démarrer le fil du chat : {e}",
-            "não foi possível iniciar a thread do chat: {e}",
-            "не удалось запустить поток чата: {e}",
-            "der Chat-Thread konnte nicht gestartet werden: {e}",
-            "チャットスレッドを開始できませんでした: {e}",
-        ))));
+        let _ = report.try_send(Event::Status(Status::Error(tr!("common.could_not_start_the_chat", { e }))));
     }
     handle
 }
@@ -289,16 +280,7 @@ impl Poller {
     fn send(&mut self, live_chat_ids: &[String], text: &str) {
         if live_chat_ids.is_empty() {
             self.emit(Event::SendFailed(
-                tr(
-                    "No hay ningún directo activo en YouTube",
-                    "There is no active stream on YouTube",
-                    "Aucun live actif sur YouTube",
-                    "Não há nenhuma transmissão ao vivo ativa no YouTube",
-                    "На YouTube нет активной трансляции",
-                    "Auf YouTube läuft kein Stream",
-                    "YouTube で配信中の配信がありません",
-                )
-                .into(),
+                tr!("youtube.chat.there_is_no_active_stream").into(),
             ));
             return;
         }
@@ -494,16 +476,7 @@ impl Poller {
         }
         if page.offline {
             self.emit(Event::Notice(
-                tr(
-                    "El directo de YouTube ha terminado",
-                    "The YouTube stream has ended",
-                    "Le live YouTube est terminé",
-                    "A transmissão do YouTube terminou",
-                    "Трансляция YouTube завершилась",
-                    "Der YouTube-Stream ist beendet",
-                    "YouTube の配信が終了しました",
-                )
-                .into(),
+                tr!("youtube.chat.the_youtube_stream_has_ended").into(),
             ));
             return Poll::Ended;
         }
@@ -519,28 +492,9 @@ impl Poller {
         let title = match chats.len() {
             1 => first.broadcast.title.clone(),
             2 => {
-                trf!(
-                    "{} (+1 directo)",
-                    "{} (+1 stream)",
-                    "{} (+1 live)",
-                    "{} (+1 transmissão)",
-                    "{} (+1 трансляция)",
-                    "{} (+1 Stream)",
-                    "{}（+1 配信）",
-                    first.broadcast.title,
-                )
+                tr!("youtube.chat.1_stream", { title: first.broadcast.title })
             }
-            n => trf!(
-                "{} (+{} directos)",
-                "{} (+{} streams)",
-                "{} (+{} lives)",
-                "{} (+{} transmissões)",
-                "{} (+{} трансляций)",
-                "{} (+{} Streams)",
-                "{}（+{} 配信）",
-                first.broadcast.title,
-                n - 1,
-            ),
+            n => tr!("youtube.chat.streams", { title: first.broadcast.title, count: n - 1 }),
         };
         self.emit(Event::Status(Status::Live { title }));
     }
@@ -613,16 +567,7 @@ pub fn parse_item(item: &Value) -> Option<Event> {
             (!banned.is_empty()).then_some(Event::Banned(banned))
         }
         "chatEndedEvent" => Some(Event::Notice(
-            tr(
-                "El chat de YouTube ha terminado",
-                "The YouTube chat has ended",
-                "Le chat YouTube est terminé",
-                "O chat do YouTube terminou",
-                "Чат YouTube завершился",
-                "Der YouTube-Chat ist beendet",
-                "YouTube のチャットが終了しました",
-            )
-            .into(),
+            tr!("youtube.chat.the_youtube_chat_has_ended").into(),
         )),
         _ => None,
     }

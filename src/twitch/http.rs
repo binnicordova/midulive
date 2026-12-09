@@ -1,7 +1,6 @@
 //! Cliente HTTPS mínimo (HTTP/1.1, una petición por conexión) sobre el mismo
 //! rustls que usa RTMPS. Suficiente para la API de Twitch, sin dependencias nuevas.
 
-use crate::i18n::tr;
 use anyhow::{Context, Result, anyhow, bail};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -22,15 +21,7 @@ impl Response {
     }
 
     pub fn json<T: serde::de::DeserializeOwned>(&self) -> Result<T> {
-        serde_json::from_slice(&self.body).context(tr(
-            "Respuesta JSON inesperada",
-            "Unexpected JSON response",
-            "Réponse JSON inattendue",
-            "Resposta JSON inesperada",
-            "Неожиданный ответ JSON",
-            "Unerwartete JSON-Antwort",
-            "予期しない JSON 応答です",
-        ))
+        serde_json::from_slice(&self.body).context(tr!("twitch.http.unexpected_json_response"))
     }
 
     /// El campo `message` de los errores de Twitch, o el cuerpo tal cual.
@@ -51,16 +42,7 @@ pub fn download(url: &str) -> Result<Vec<u8>> {
     if !resp.ok() {
         bail!(
             "{}",
-            trf!(
-                "Descarga fallida ({}): {url}",
-                "Download failed ({}): {url}",
-                "Échec du téléchargement ({}) : {url}",
-                "Falha no download ({}): {url}",
-                "Ошибка загрузки ({}): {url}",
-                "Download fehlgeschlagen ({}): {url}",
-                "ダウンロードに失敗しました（{}）: {url}",
-                resp.status,
-            )
+            tr!("twitch.http.download_failed", { status: resp.status, url })
         );
     }
     Ok(resp.body)
@@ -75,15 +57,7 @@ pub fn tls_connect(
     let addrs: Vec<_> = (host, port)
         .to_socket_addrs()
         .with_context(|| {
-            trf!(
-                "No se pudo resolver {host}",
-                "Could not resolve {host}",
-                "Impossible de résoudre {host}",
-                "Não foi possível resolver {host}",
-                "Не удалось разрешить {host}",
-                "{host} konnte nicht aufgelöst werden",
-                "{host} を名前解決できませんでした",
-            )
+            tr!("common.could_not_resolve", { host })
         })?
         .collect();
     let mut last_err = None;
@@ -100,40 +74,15 @@ pub fn tls_connect(
         })
         .ok_or_else(|| {
             let reason = last_err.map(|e| e.to_string()).unwrap_or_else(|| {
-                tr(
-                    "sin direcciones",
-                    "no addresses",
-                    "aucune adresse",
-                    "nenhum endereço",
-                    "нет адресов",
-                    "keine Adressen",
-                    "アドレスがありません",
-                )
-                .into()
+                tr!("common.no_addresses").into()
             });
-            anyhow!(trf!(
-                "No se pudo conectar a {host}:{port} ({reason})",
-                "Could not connect to {host}:{port} ({reason})",
-                "Impossible de se connecter à {host}:{port} ({reason})",
-                "Não foi possível conectar a {host}:{port} ({reason})",
-                "Не удалось подключиться к {host}:{port} ({reason})",
-                "Verbindung zu {host}:{port} fehlgeschlagen ({reason})",
-                "{host}:{port} に接続できませんでした（{reason}）",
-            ))
+            anyhow!(tr!("twitch.http.could_not_connect_to", { host, port, reason }))
         })?;
     sock.set_nodelay(true).ok();
     sock.set_read_timeout(Some(timeout))?;
     sock.set_write_timeout(Some(timeout))?;
     let name = rustls::pki_types::ServerName::try_from(host.to_string()).map_err(|_| {
-        anyhow!(tr(
-            "Nombre de servidor inválido para TLS",
-            "Invalid server name for TLS",
-            "Nom de serveur invalide pour TLS",
-            "Nome de servidor inválido para TLS",
-            "Недопустимое имя сервера для TLS",
-            "Ungültiger Servername für TLS",
-            "TLS のサーバー名が無効です",
-        ))
+        anyhow!(tr!("common.invalid_server_name_for_tls"))
     })?;
     let conn = rustls::ClientConnection::new(crate::engine::rtmp::tls_config(), name)?;
     Ok(rustls::StreamOwned::new(conn, sock))
@@ -142,15 +91,7 @@ pub fn tls_connect(
 /// `https://host[:puerto]/ruta?consulta` → (host, puerto, "/ruta?consulta").
 fn split_url(url: &str) -> Result<(&str, u16, &str)> {
     let rest = url.strip_prefix("https://").ok_or_else(|| {
-        anyhow!(tr(
-            "Sólo se admiten URLs https",
-            "Only https URLs are supported",
-            "Seules les URL https sont prises en charge",
-            "Só são aceitas URLs https",
-            "Поддерживаются только URL https",
-            "Nur https-URLs werden unterstützt",
-            "https の URL のみ対応しています",
-        ))
+        anyhow!(tr!("twitch.http.only_https_urls_are_supported"))
     })?;
     let (authority, path) = match rest.find('/') {
         Some(ix) => rest.split_at(ix),
@@ -159,30 +100,14 @@ fn split_url(url: &str) -> Result<(&str, u16, &str)> {
     let (host, port) = match authority.rsplit_once(':') {
         Some((host, port)) => (
             host,
-            port.parse().context(tr(
-                "Puerto inválido",
-                "Invalid port",
-                "Port invalide",
-                "Porta inválida",
-                "Неверный порт",
-                "Ungültiger Port",
-                "無効なポートです",
-            ))?,
+            port.parse().context(tr!("common.invalid_port"))?,
         ),
         None => (authority, 443),
     };
     if host.is_empty() {
         bail!(
             "{}",
-            tr(
-                "URL sin servidor",
-                "URL without a server",
-                "URL sans serveur",
-                "URL sem servidor",
-                "URL без сервера",
-                "URL ohne Server",
-                "サーバーのない URL です",
-            )
+            tr!("twitch.http.url_without_a_server")
         );
     }
     Ok((host, port, path))
@@ -257,30 +182,14 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                     if h.content_length.is_some_and(|len| len > MAX_RESPONSE) {
                         bail!(
                             "{}",
-                            tr(
-                                "Respuesta demasiado grande",
-                                "Response too large",
-                                "Réponse trop volumineuse",
-                                "Resposta grande demais",
-                                "Слишком большой ответ",
-                                "Antwort zu groß",
-                                "応答が大きすぎます",
-                            )
+                            tr!("twitch.http.response_too_large")
                         );
                     }
                     parsed_head = Some(h);
                 } else if buf.len() > 64 * 1024 {
                     bail!(
                         "{}",
-                        tr(
-                            "Cabeceras HTTP demasiado grandes",
-                            "HTTP headers too large",
-                            "En-têtes HTTP trop volumineux",
-                            "Cabeçalhos HTTP grandes demais",
-                            "Слишком большие заголовки HTTP",
-                            "HTTP-Header zu groß",
-                            "HTTP ヘッダーが大きすぎます",
-                        )
+                        tr!("twitch.http.http_headers_too_large")
                     );
                 }
             }
@@ -292,15 +201,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
             if buf.len() > MAX_RESPONSE + 64 * 1024 {
                 bail!(
                     "{}",
-                    tr(
-                        "Respuesta demasiado grande",
-                        "Response too large",
-                        "Réponse trop volumineuse",
-                        "Resposta grande demais",
-                        "Слишком большой ответ",
-                        "Antwort zu groß",
-                        "応答が大きすぎます",
-                    )
+                    tr!("twitch.http.response_too_large")
                 );
             }
             match stream.read(&mut chunk) {
@@ -312,15 +213,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                 }
                 Err(e) => {
                     return Err(e).with_context(|| {
-                        trf!(
-                            "Error leyendo de {host}",
-                            "Error reading from {host}",
-                            "Erreur de lecture depuis {host}",
-                            "Erro ao ler de {host}",
-                            "Ошибка чтения с {host}",
-                            "Fehler beim Lesen von {host}",
-                            "{host} からの読み込みエラー",
-                        )
+                        tr!("twitch.http.error_reading_from", { host })
                     });
                 }
             }
@@ -340,15 +233,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
     }
     bail!(
         "{}",
-        tr(
-            "Demasiadas redirecciones HTTP",
-            "Too many HTTP redirects",
-            "Trop de redirections HTTP",
-            "Redirecionamentos HTTP demais",
-            "Слишком много перенаправлений HTTP",
-            "Zu viele HTTP-Weiterleitungen",
-            "HTTP リダイレクトが多すぎます",
-        )
+        tr!("twitch.http.too_many_http_redirects")
     )
 }
 
@@ -362,42 +247,18 @@ struct Head {
 
 fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
     let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else { return Ok(None) };
-    let text = std::str::from_utf8(&buf[..end]).context(tr(
-        "Cabeceras HTTP no válidas",
-        "Invalid HTTP headers",
-        "En-têtes HTTP invalides",
-        "Cabeçalhos HTTP inválidos",
-        "Недопустимые заголовки HTTP",
-        "Ungültige HTTP-Header",
-        "無効な HTTP ヘッダーです",
-    ))?;
+    let text = std::str::from_utf8(&buf[..end]).context(tr!("twitch.http.invalid_http_headers"))?;
     let mut lines = text.split("\r\n");
     let status_line = lines.next().unwrap_or_default();
     let status = status_line.split_whitespace().nth(1).and_then(|s| s.parse().ok()).ok_or_else(|| {
-        anyhow!(trf!(
-            "Respuesta HTTP no válida: {status_line}",
-            "Invalid HTTP response: {status_line}",
-            "Réponse HTTP invalide : {status_line}",
-            "Resposta HTTP inválida: {status_line}",
-            "Недопустимый ответ HTTP: {status_line}",
-            "Ungültige HTTP-Antwort: {status_line}",
-            "無効な HTTP 応答: {status_line}",
-        ))
+        anyhow!(tr!("twitch.http.invalid_http_response", { status_line }))
     })?;
     let (mut content_length, mut chunked, mut location) = (None, false, None);
     for line in lines {
         let Some((name, value)) = line.split_once(':') else { continue };
         let value = value.trim();
         if name.eq_ignore_ascii_case("content-length") {
-            content_length = Some(value.parse().context(tr(
-                "Content-Length inválido",
-                "Invalid Content-Length",
-                "Content-Length invalide",
-                "Content-Length inválido",
-                "Недопустимый Content-Length",
-                "Ungültige Content-Length",
-                "無効な Content-Length です",
-            ))?);
+            content_length = Some(value.parse().context(tr!("twitch.http.invalid_content_length"))?);
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             chunked = value.to_ascii_lowercase().contains("chunked");
         } else if name.eq_ignore_ascii_case("location") && !value.is_empty() {
@@ -431,15 +292,7 @@ fn parse_response(buf: &[u8]) -> Result<Option<Response>> {
 
 fn parse_response_eof(buf: &[u8]) -> Result<Response> {
     let head = parse_head(buf)?.ok_or_else(|| {
-        anyhow!(tr(
-            "La conexión se cerró antes de recibir la respuesta",
-            "The connection closed before the response arrived",
-            "La connexion s’est fermée avant l’arrivée de la réponse",
-            "A conexão foi fechada antes de a resposta chegar",
-            "Соединение закрылось до получения ответа",
-            "Die Verbindung wurde geschlossen, bevor die Antwort kam",
-            "応答が届く前に接続が閉じました",
-        ))
+        anyhow!(tr!("twitch.http.the_connection_closed_before_the"))
     })?;
     if let Some(resp) = finish_response(&head, buf)? {
         return Ok(resp);
@@ -447,29 +300,13 @@ fn parse_response_eof(buf: &[u8]) -> Result<Response> {
     if head.chunked || head.content_length.is_some() {
         bail!(
             "{}",
-            tr(
-                "La conexión se cerró a mitad de la respuesta",
-                "The connection closed in the middle of the response",
-                "La connexion s’est fermée au milieu de la réponse",
-                "A conexão foi fechada no meio da resposta",
-                "Соединение закрылось посреди ответа",
-                "Die Verbindung wurde mitten in der Antwort geschlossen",
-                "応答の途中で接続が閉じました",
-            )
+            tr!("twitch.http.the_connection_closed_in_the")
         );
     }
     if buf.len() - head.body_start > MAX_RESPONSE {
         bail!(
             "{}",
-            tr(
-                "Respuesta demasiado grande",
-                "Response too large",
-                "Réponse trop volumineuse",
-                "Resposta grande demais",
-                "Слишком большой ответ",
-                "Antwort zu groß",
-                "応答が大きすぎます",
-            )
+            tr!("twitch.http.response_too_large")
         );
     }
     Ok(Response { status: head.status, body: buf[head.body_start..].to_vec() })
@@ -489,26 +326,10 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
     let mut total = 0usize;
     loop {
         let Some(line_end) = data.windows(2).position(|w| w == b"\r\n") else { return Ok(None) };
-        let line = std::str::from_utf8(&data[..line_end]).context(tr(
-            "Trozo HTTP no válido",
-            "Invalid HTTP chunk",
-            "Bloc HTTP invalide",
-            "Bloco HTTP inválido",
-            "Недопустимый фрагмент HTTP",
-            "Ungültiger HTTP-Chunk",
-            "無効な HTTP チャンクです",
-        ))?;
+        let line = std::str::from_utf8(&data[..line_end]).context(tr!("twitch.http.invalid_http_chunk"))?;
         let size_text = line.split(';').next().unwrap_or_default().trim();
         let size = usize::from_str_radix(size_text, 16).with_context(|| {
-            trf!(
-                "Tamaño de trozo inválido: {line}",
-                "Invalid chunk size: {line}",
-                "Taille de bloc invalide : {line}",
-                "Tamanho de bloco inválido: {line}",
-                "Недопустимый размер фрагмента: {line}",
-                "Ungültige Chunk-Größe: {line}",
-                "無効なチャンクサイズ: {line}",
-            )
+            tr!("twitch.http.invalid_chunk_size", { line })
         })?;
         data = &data[line_end + 2..];
         if size == 0 {
@@ -518,15 +339,7 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
         let Some(needed) = size.checked_add(2) else {
             anyhow::bail!(
                 "{}",
-                trf!(
-                    "Tamaño de trozo inválido: {line}",
-                    "Invalid chunk size: {line}",
-                    "Taille de bloc invalide : {line}",
-                    "Tamanho de bloco inválido: {line}",
-                    "Недопустимый размер фрагмента: {line}",
-                    "Ungültige Chunk-Größe: {line}",
-                    "無効なチャンクサイズ: {line}",
-                )
+                tr!("twitch.http.invalid_chunk_size", { line })
             )
         };
         if data.len() < needed {
@@ -535,27 +348,11 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
         if &data[size..size + 2] != b"\r\n" {
             bail!(
                 "{}",
-                tr(
-                    "Trozo HTTP mal terminado",
-                    "HTTP chunk not properly terminated",
-                    "Bloc HTTP mal terminé",
-                    "Bloco HTTP mal terminado",
-                    "Фрагмент HTTP завершён некорректно",
-                    "HTTP-Chunk nicht korrekt abgeschlossen",
-                    "HTTP チャンクが正しく終端していません",
-                )
+                tr!("twitch.http.http_chunk_not_properly_terminated")
             );
         }
         total = total.checked_add(size).filter(|&t| t <= MAX_RESPONSE).ok_or_else(|| {
-            anyhow!(tr(
-                "Respuesta demasiado grande",
-                "Response too large",
-                "Réponse trop volumineuse",
-                "Resposta grande demais",
-                "Слишком большой ответ",
-                "Antwort zu groß",
-                "応答が大きすぎます",
-            ))
+            anyhow!(tr!("twitch.http.response_too_large"))
         })?;
         if let Some(out) = out.as_deref_mut() {
             out.extend_from_slice(&data[..size]);

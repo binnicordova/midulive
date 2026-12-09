@@ -8,7 +8,6 @@ use crate::config::{
     TwitchAlertStyle, now_ms,
 };
 use crate::engine::devices::{self, DeviceInfo, DisplayInfo};
-use crate::i18n::tr;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::{DialogAction, DialogClose, DialogFooter};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -56,11 +55,11 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
     match kind {
         NewSource::Text => {
             let text = SourceKind::Text {
-                text: tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト").into(),
+                text: tr!("common.text").into(),
                 size: 96.,
                 rgb: 0xFFFFFF,
             };
-            let id = m.add_source(tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト").into(), text, cx);
+            let id = m.add_source(tr!("common.text").into(), text, cx);
             edit_source(m, id, window, cx);
         }
         NewSource::Color => {
@@ -69,16 +68,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
         }
         NewSource::Countdown => {
             let id = m.add_source(
-                tr(
-                    "Cuenta atrás",
-                    "Countdown",
-                    "Compte à rebours",
-                    "Contagem regressiva",
-                    "Обратный отсчёт",
-                    "Countdown",
-                    "カウントダウン",
-                )
-                .into(),
+                tr!("common.countdown").into(),
                 SourceKind::Countdown(Countdown::default()),
                 cx,
             );
@@ -93,16 +83,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
         NewSource::TwitchAlerts => {
             let kind = SourceKind::TwitchAlerts(TwitchAlertStyle::default());
             let id = m.add_source(
-                tr(
-                    "Alertas de Twitch",
-                    "Twitch alerts",
-                    "Alertes Twitch",
-                    "Alertas da Twitch",
-                    "Оповещения Twitch",
-                    "Twitch-Alerts",
-                    "Twitch アラート",
-                )
-                .into(),
+                tr!("common.twitch_alerts").into(),
                 kind,
                 cx,
             );
@@ -111,16 +92,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
         // Se ve al elegir un mensaje en el panel de chat.
         NewSource::Chat => {
             m.add_source(
-                tr(
-                    "Chat individual",
-                    "Chat message",
-                    "Message du chat",
-                    "Mensagem do chat",
-                    "Сообщение чата",
-                    "Chat-Nachricht",
-                    "チャットメッセージ",
-                )
-                .into(),
+                tr!("common.chat_message").into(),
                 SourceKind::Chat(Default::default()),
                 cx,
             );
@@ -130,7 +102,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
             let (width, height) = m.canvas();
             let browser = BrowserSource { width, height, ..BrowserSource::default() };
             let id = m.add_source(
-                tr("Navegador", "Browser", "Navigateur", "Navegador", "Браузер", "Browser", "ブラウザ").into(),
+                tr!("common.browser").into(),
                 SourceKind::Browser(browser),
                 cx,
             );
@@ -142,16 +114,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 directories: false,
                 multiple: false,
                 prompt: Some(
-                    tr(
-                        "Añadir imagen",
-                        "Add image",
-                        "Ajouter une image",
-                        "Adicionar imagem",
-                        "Добавить изображение",
-                        "Bild hinzufügen",
-                        "画像を追加",
-                    )
-                    .into(),
+                    tr!("ui.dialogs.add_image").into(),
                 ),
             });
             cx.spawn(async move |this, cx| {
@@ -160,7 +123,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 let name = path
                     .file_stem()
                     .map(|s| s.to_string_lossy().to_string())
-                    .unwrap_or(tr("Imagen", "Image", "Image", "Imagem", "Изображение", "Bild", "画像").into());
+                    .unwrap_or(tr!("common.image").into());
                 let kind = SourceKind::Image { path: path.to_string_lossy().to_string() };
                 this.update(cx, |m, cx| {
                     m.add_source(name, kind, cx);
@@ -175,16 +138,7 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 directories: false,
                 multiple: false,
                 prompt: Some(
-                    tr(
-                        "Añadir vídeo",
-                        "Add video",
-                        "Ajouter une vidéo",
-                        "Adicionar vídeo",
-                        "Добавить видео",
-                        "Video hinzufügen",
-                        "動画を追加",
-                    )
-                    .into(),
+                    tr!("ui.dialogs.add_video").into(),
                 ),
             });
             cx.spawn_in(window, async move |this, cx| {
@@ -193,37 +147,13 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 this.update_in(cx, |m, window, cx| {
                     if !is_supported_video(&path) {
                         window.push_notification(
-                            Notification::warning(tr(
-                                "macOS sólo reproduce MP4, MOV y M4V. Convierte el archivo a uno de esos formatos.",
-                                "macOS only plays MP4, MOV and M4V. Convert the file to one of those formats.",
-                                "macOS ne lit que les fichiers MP4, MOV et M4V. Convertis le fichier dans l’un de ces formats.",
-                                "O macOS só reproduz MP4, MOV e M4V. Converta o arquivo para um desses formatos.",
-                                "macOS воспроизводит только MP4, MOV и M4V. Преобразуйте файл в один из этих форматов.",
-                                "macOS spielt nur MP4, MOV und M4V ab. Wandle die Datei in eines dieser Formate um.",
-                                "macOS で再生できるのは MP4・MOV・M4V だけです。いずれかの形式に変換してください。",
-                            ))
-                            .title(tr(
-                                "Formato de vídeo no compatible",
-                                "Unsupported video format",
-                                "Format vidéo non pris en charge",
-                                "Formato de vídeo não suportado",
-                                "Неподдерживаемый формат видео",
-                                "Nicht unterstütztes Videoformat",
-                                "対応していない動画形式です",
-                            )),
+                            Notification::warning(tr!("ui.dialogs.macos_only_plays_mp4_mov"))
+                            .title(tr!("ui.dialogs.unsupported_video_format")),
                             cx,
                         );
                         return;
                     }
-                    let name = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or(tr(
-                        "Vídeo",
-                        "Video",
-                        "Vidéo",
-                        "Vídeo",
-                        "Видео",
-                        "Video",
-                        "動画",
-                    ).into());
+                    let name = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or(tr!("common.video").into());
                     let kind = SourceKind::Video { path: path.to_string_lossy().to_string(), looping: true, muted: false };
                     m.add_source(name, kind, cx);
                 })
@@ -235,25 +165,8 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
             if kind != NewSource::Camera && !devices::screen_permission() {
                 devices::request_screen_permission();
                 window.push_notification(
-                    Notification::warning(tr(
-                        "Activa Midulive en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema, y vuelve a abrir la app.",
-                        "Turn on Midulive in System Settings → Privacy & Security → Screen & System Audio Recording, then reopen the app.",
-                        "Active Midulive dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran et de l’audio du système, puis rouvre l’app.",
-                        "Ative o Midulive em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela e Áudio do Sistema e depois abra o app de novo.",
-                        "Включите Midulive в Системные настройки → Конфиденциальность и безопасность → Запись экрана и системного звука, затем снова откройте приложение.",
-                        "Aktiviere Midulive unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme und öffne die App dann erneut.",
-                        "システム設定 → プライバシーとセキュリティ → 画面収録とシステムオーディオ録音 で Midulive をオンにしてから、アプリを開き直してください。",
-                    ))
-                    .title(tr(
-                        "Falta el permiso de grabación de pantalla",
-                        "Screen recording permission missing",
-                        "Autorisation d’enregistrement de l’écran manquante",
-                        "Falta a permissão de gravação de tela",
-                        "Нет разрешения на запись экрана",
-                        "Berechtigung für Bildschirmaufnahme fehlt",
-                        "画面収録の許可がありません",
-                    ))
-                    .autohide(false),
+                    Notification::warning(tr!("ui.dialogs.turn_on_midulive_in_system"))
+                    .title(tr!("ui.dialogs.screen_recording_permission_missing")).autohide(false),
                     cx,
                 );
                 return;
@@ -315,7 +228,7 @@ fn label_screens(displays: &[DisplayInfo], names: &HashMap<u32, String>, main: u
         .enumerate()
         .map(|(ix, d)| {
             names.get(&d.id).cloned().unwrap_or_else(|| {
-                trf!("Pantalla {}", "Screen {}", "Écran {}", "Tela {}", "Экран {}", "Bildschirm {}", "画面 {}", ix + 1,)
+                tr!("ui.dialogs.screen", { number: ix + 1 })
             })
         })
         .collect();
@@ -332,25 +245,9 @@ fn label_screens(displays: &[DisplayInfo], names: &HashMap<u32, String>, main: u
             };
             let (w, h) = (d.width, d.height);
             let detail = if d.id == main {
-                trf!(
-                    "{w}×{h} puntos · principal",
-                    "{w}×{h} points · main",
-                    "{w}×{h} points · principal",
-                    "{w}×{h} pontos · principal",
-                    "{w}×{h} точек · основной",
-                    "{w}×{h} Punkte · Hauptbildschirm",
-                    "{w}×{h} ポイント · メイン",
-                )
+                tr!("ui.dialogs.points_main", { w, h })
             } else {
-                trf!(
-                    "{w}×{h} puntos",
-                    "{w}×{h} points",
-                    "{w}×{h} points",
-                    "{w}×{h} pontos",
-                    "{w}×{h} точек",
-                    "{w}×{h} Punkte",
-                    "{w}×{h} ポイント",
-                )
+                tr!("ui.dialogs.points", { w, h })
             };
             let uuid = (!d.uuid.is_empty()).then(|| d.uuid.clone());
             ScreenOption { id: d.id, uuid, title, detail }
@@ -361,24 +258,8 @@ fn label_screens(displays: &[DisplayInfo], names: &HashMap<u32, String>, main: u
 fn pick_device(m: &mut MainView, kind: NewSource, found: Devices, window: &mut Window, cx: &mut Context<MainView>) {
     let (title, empty, choices): (&'static str, &'static str, Vec<Choice>) = match kind {
         NewSource::Display => (
-            tr(
-                "Captura de pantalla",
-                "Screen capture",
-                "Capture d’écran",
-                "Captura de tela",
-                "Захват экрана",
-                "Bildschirmaufnahme",
-                "画面キャプチャ",
-            ),
-            tr(
-                "No se encontró ninguna pantalla activa.",
-                "No active screen found.",
-                "Aucun écran actif trouvé.",
-                "Nenhuma tela ativa encontrada.",
-                "Активный экран не найден.",
-                "Kein aktiver Bildschirm gefunden.",
-                "有効な画面が見つかりません。",
-            ),
+            tr!("common.screen_capture"),
+            tr!("ui.dialogs.no_active_screen_found"),
             screen_options(&found.shareable.displays)
                 .into_iter()
                 .map(|d| Choice {
@@ -390,24 +271,8 @@ fn pick_device(m: &mut MainView, kind: NewSource, found: Devices, window: &mut W
                 .collect(),
         ),
         NewSource::Window => (
-            tr(
-                "Captura de ventana",
-                "Window capture",
-                "Capture de fenêtre",
-                "Captura de janela",
-                "Захват окна",
-                "Fensteraufnahme",
-                "ウインドウキャプチャ",
-            ),
-            tr(
-                "No hay ventanas disponibles para capturar.",
-                "No windows available to capture.",
-                "Aucune fenêtre disponible à capturer.",
-                "Nenhuma janela disponível para capturar.",
-                "Нет окон для захвата.",
-                "Keine Fenster zum Aufnehmen verfügbar.",
-                "キャプチャできるウインドウがありません。",
-            ),
+            tr!("common.window_capture"),
+            tr!("ui.dialogs.no_windows_available_to_capture"),
             found
                 .shareable
                 .windows
@@ -421,31 +286,14 @@ fn pick_device(m: &mut MainView, kind: NewSource, found: Devices, window: &mut W
                 .collect(),
         ),
         _ => (
-            tr("Cámara", "Camera", "Caméra", "Câmera", "Камера", "Kamera", "カメラ"),
-            tr(
-                "No se encontró ninguna cámara.",
-                "No camera found.",
-                "Aucune caméra trouvée.",
-                "Nenhuma câmera encontrada.",
-                "Камера не найдена.",
-                "Keine Kamera gefunden.",
-                "カメラが見つかりません。",
-            ),
+            tr!("common.camera"),
+            tr!("ui.dialogs.no_camera_found"),
             found
                 .cameras
                 .iter()
                 .map(|c| Choice {
                     title: c.name.clone(),
-                    detail: tr(
-                        "Dispositivo de vídeo",
-                        "Video device",
-                        "Appareil vidéo",
-                        "Dispositivo de vídeo",
-                        "Видеоустройство",
-                        "Videogerät",
-                        "ビデオデバイス",
-                    )
-                    .into(),
+                    detail: tr!("ui.dialogs.video_device").into(),
                     name: c.name.clone(),
                     kind: SourceKind::Camera { device_id: c.id.clone() },
                 })
@@ -503,46 +351,19 @@ pub fn rename_scene(m: &mut MainView, window: &mut Window, cx: &mut Context<Main
     let scene_id = m.config.active_scene().id;
     let current = m.config.active_scene().name.clone();
     let input = cx.new(|cx| {
-        InputState::new(window, cx).default_value(current).placeholder(tr(
-            "Nombre de la escena",
-            "Scene name",
-            "Nom de la scène",
-            "Nome da cena",
-            "Название сцены",
-            "Szenenname",
-            "シーン名",
-        ))
+        InputState::new(window, cx).default_value(current).placeholder(tr!("ui.dialogs.scene_name"))
     });
     let main = cx.entity().downgrade();
     input.update(cx, |state, cx| state.focus(window, cx));
     window.open_dialog(cx, move |dialog, _, _| {
         let (input2, main) = (input.clone(), main.clone());
         dialog
-            .title(tr(
-                "Renombrar escena",
-                "Rename scene",
-                "Renommer la scène",
-                "Renomear cena",
-                "Переименовать сцену",
-                "Szene umbenennen",
-                "シーン名を変更",
-            ))
-            .w(px(420.))
-            .child(Input::new(&input))
-            .footer(
+            .title(tr!("common.rename_scene")).w(px(420.)).child(Input::new(&input)).footer(
                 DialogFooter::new()
                     .child(DialogClose::new().trigger(|b: Button| {
-                        b.label(tr("Cancelar", "Cancel", "Annuler", "Cancelar", "Отмена", "Abbrechen", "キャンセル"))
+                        b.label(tr!("common.cancel"))
                     }))
-                    .child(DialogAction::new().child(Button::new("rename-ok").primary().label(tr(
-                        "Renombrar",
-                        "Rename",
-                        "Renommer",
-                        "Renomear",
-                        "Переименовать",
-                        "Umbenennen",
-                        "名前を変更",
-                    )))),
+                    .child(DialogAction::new().child(Button::new("rename-ok").primary().label(tr!("ui.dialogs.rename")))),
             )
             .on_ok(move |_, _, cx| {
                 let name = input2.read(cx).value().to_string();
@@ -757,7 +578,7 @@ impl SourceEditor {
             }));
             state
         };
-        let name = field(source.name.clone(), tr("Nombre", "Name", "Nom", "Nome", "Название", "Name", "名前"), cx);
+        let name = field(source.name.clone(), tr!("common.name"), cx);
         let (mut text, mut font_size, mut color, mut path) = (None, None, None, None);
         let (mut countdown, mut chat, mut alerts) = (None, None, None);
         let effects = source.kind.supports_effects().then(|| {
@@ -770,10 +591,10 @@ impl SourceEditor {
         });
         match &source.kind {
             SourceKind::Text { text: t, size, rgb } => {
-                text = Some(field(t.clone(), tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト"), cx));
+                text = Some(field(t.clone(), tr!("common.text"), cx));
                 font_size = Some(field(
                     format!("{size:.0}"),
-                    tr("Tamaño", "Size", "Taille", "Tamanho", "Размер", "Größe", "サイズ"),
+                    tr!("ui.dialogs.size"),
                     cx,
                 ));
                 color = Some(field(format!("#{rgb:06X}"), "#RRGGBB", cx));
@@ -782,15 +603,7 @@ impl SourceEditor {
             SourceKind::Image { path: p } | SourceKind::Video { path: p, .. } => {
                 path = Some(field(
                     p.clone(),
-                    tr(
-                        "Ruta del archivo",
-                        "File path",
-                        "Chemin du fichier",
-                        "Caminho do arquivo",
-                        "Путь к файлу",
-                        "Dateipfad",
-                        "ファイルパス",
-                    ),
+                    tr!("ui.dialogs.file_path"),
                     cx,
                 ))
             }
@@ -798,7 +611,7 @@ impl SourceEditor {
                 let style = &c.style;
                 font_size = Some(field(
                     format!("{:.0}", style.size),
-                    tr("Tamaño", "Size", "Taille", "Tamanho", "Размер", "Größe", "サイズ"),
+                    tr!("ui.dialogs.size"),
                     cx,
                 ));
                 color = Some(field(format!("#{:06X}", style.rgb), "#RRGGBB", cx));
@@ -811,28 +624,12 @@ impl SourceEditor {
                     ],
                     prefix: field(
                         style.prefix.clone(),
-                        tr(
-                            "Empezamos en",
-                            "Starting in",
-                            "On commence dans",
-                            "Começamos em",
-                            "Начало через",
-                            "Beginnt in",
-                            "開始まで",
-                        ),
+                        tr!("ui.dialogs.starting_in"),
                         cx,
                     ),
                     end_text: field(
                         style.end_text.clone(),
-                        tr(
-                            "¡Empezamos! (vacío = se queda a cero)",
-                            "Starting now! (empty = stays at zero)",
-                            "C’est parti ! (vide = reste à zéro)",
-                            "Começamos! (vazio = fica em zero)",
-                            "Начинаем! (пусто = остаётся на нуле)",
-                            "Es geht los! (leer = bleibt auf null)",
-                            "まもなく開始！（空欄 = 0 のまま）",
-                        ),
+                        tr!("ui.dialogs.starting_now_empty_stays_at"),
                         cx,
                     ),
                     bg_color: field(format!("#{:06X}", style.bg_rgb), "#RRGGBB", cx),
@@ -866,24 +663,24 @@ impl SourceEditor {
         let rect = [
             field(format!("{:.0}", source.x), "X", cx),
             field(format!("{:.0}", source.y), "Y", cx),
-            field(format!("{:.0}", source.w), tr("Ancho", "Width", "Largeur", "Largura", "Ширина", "Breite", "幅"), cx),
-            field(format!("{:.0}", source.h), tr("Alto", "Height", "Hauteur", "Altura", "Высота", "Höhe", "高さ"), cx),
+            field(format!("{:.0}", source.w), tr!("ui.dialogs.width"), cx),
+            field(format!("{:.0}", source.h), tr!("ui.dialogs.height"), cx),
         ];
         let c = source.crop;
         let crop = source.kind.supports_crop().then(|| {
             [
                 field(
                     format!("{:.0}", c.left),
-                    tr("Izquierda", "Left", "Gauche", "Esquerda", "Слева", "Links", "左"),
+                    tr!("ui.dialogs.left"),
                     cx,
                 ),
-                field(format!("{:.0}", c.top), tr("Arriba", "Top", "Haut", "Topo", "Сверху", "Oben", "上"), cx),
+                field(format!("{:.0}", c.top), tr!("ui.dialogs.top"), cx),
                 field(
                     format!("{:.0}", c.right),
-                    tr("Derecha", "Right", "Droite", "Direita", "Справа", "Rechts", "右"),
+                    tr!("ui.dialogs.right"),
                     cx,
                 ),
-                field(format!("{:.0}", c.bottom), tr("Abajo", "Bottom", "Bas", "Base", "Снизу", "Unten", "下"), cx),
+                field(format!("{:.0}", c.bottom), tr!("ui.dialogs.bottom"), cx),
             ]
         });
         let browser = match &source.kind {
@@ -900,29 +697,13 @@ impl SourceEditor {
                 Some(BrowserFields {
                     url: page_field(
                         b.url.clone(),
-                        tr(
-                            "https://… o /ruta/al/overlay.html",
-                            "https://… or /path/to/overlay.html",
-                            "https://… ou /chemin/vers/overlay.html",
-                            "https://… ou /caminho/para/overlay.html",
-                            "https://… или /путь/к/overlay.html",
-                            "https://… oder /pfad/zu/overlay.html",
-                            "https://… または /path/to/overlay.html",
-                        ),
+                        tr!("ui.dialogs.https_or_path_to_overlay"),
                         cx,
                     ),
                     size: [page_field(b.width.to_string(), "1920", cx), page_field(b.height.to_string(), "1080", cx)],
                     css: page_field(
                         b.css.clone(),
-                        tr(
-                            "CSS personalizado",
-                            "Custom CSS",
-                            "CSS personnalisé",
-                            "CSS personalizado",
-                            "Свой CSS",
-                            "Eigenes CSS",
-                            "カスタム CSS",
-                        ),
+                        tr!("ui.dialogs.custom_css"),
                         cx,
                     ),
                 })
@@ -1218,24 +999,8 @@ impl SourceEditor {
         let twitch = main.as_ref().and_then(|m| m.read(app).config.primary_destination(Platform::Twitch).cloned());
         // Sin codificador propio, Twitch recibe la misma señal que los demás.
         let warning = match &twitch {
-            None => Some(tr(
-                "Añade un destino de Twitch en Ajustes → Emisión.",
-                "Add a Twitch destination in Settings → Stream.",
-                "Ajoute une destination Twitch dans Réglages → Diffusion.",
-                "Adicione um destino da Twitch em Ajustes → Transmissão.",
-                "Добавьте назначение Twitch в Настройки → Трансляция.",
-                "Füge unter Einstellungen → Stream ein Twitch-Ziel hinzu.",
-                "設定 → 配信 で Twitch の配信先を追加してください。",
-            )),
-            Some(dest) if !dest.enhanced => Some(tr(
-                "Activa Enhanced Broadcasting en el destino de Twitch: sin él, Twitch comparte la señal con los demás destinos y la alerta no llega.",
-                "Turn on Enhanced Broadcasting in the Twitch destination: without it, Twitch shares the same feed as the other destinations and the alert never reaches it.",
-                "Active Enhanced Broadcasting dans la destination Twitch : sans cela, Twitch partage le même flux que les autres destinations et l’alerte n’y arrive jamais.",
-                "Ative o Enhanced Broadcasting no destino da Twitch: sem ele, a Twitch compartilha o mesmo sinal dos outros destinos e o alerta nunca chega.",
-                "Включите Enhanced Broadcasting в назначении Twitch: без него Twitch получает тот же сигнал, что и остальные назначения, и оповещение до него не доходит.",
-                "Aktiviere Enhanced Broadcasting im Twitch-Ziel: Ohne es teilt Twitch das Signal mit den anderen Zielen und der Alert kommt dort nie an.",
-                "Twitch の配信先で Enhanced Broadcasting をオンにしてください。オフだと Twitch は他の配信先と同じ映像を受け取り、アラートが届きません。",
-            )),
+            None => Some(tr!("ui.dialogs.add_a_twitch_destination_in")),
+            Some(dest) if !dest.enhanced => Some(tr!("ui.dialogs.turn_on_enhanced_broadcasting_in")),
             Some(_) => None,
         };
         let editor = cx.entity().downgrade();
@@ -1251,16 +1016,7 @@ impl SourceEditor {
         let test = Button::new("alert-test")
             .small()
             .outline()
-            .label(tr(
-                "Probar alerta",
-                "Test alert",
-                "Tester l’alerte",
-                "Testar alerta",
-                "Тестовое оповещение",
-                "Test-Alert",
-                "テストアラート",
-            ))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            .label(tr!("ui.dialogs.test_alert")).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 if let Some(main) = this.main.upgrade() {
                     let chat = main.read(cx).chat.clone();
                     chat.update(cx, |c, cx| c.test_twitch_alert(cx));
@@ -1269,91 +1025,58 @@ impl SourceEditor {
         ));
         vec![
             row(
-                tr("Dónde", "Where", "Où", "Onde", "Где", "Wo", "表示先"),
+                tr!("ui.dialogs.where"),
                 v_flex()
                     .gap_1()
                     .child(div().text_xs().text_color(muted).child(
-                        tr(
-                            "Sólo en la emisión de Twitch. En el preview se ve con un marco morado; el resto de destinos y la grabación no la reciben. Va siempre por encima de las demás fuentes.",
-                            "Only on the Twitch stream. The preview shows it with a purple frame; other destinations and the recording don't get it. It always stays above the other sources.",
-                            "Uniquement sur le stream Twitch. L’aperçu l’affiche avec un cadre violet ; les autres destinations et l’enregistrement ne la reçoivent pas. Elle reste toujours au-dessus des autres sources.",
-                            "Só na transmissão da Twitch. A prévia mostra com uma moldura roxa; os outros destinos e a gravação não recebem. Fica sempre acima das outras fontes.",
-                            "Только в трансляции Twitch. В предпросмотре видно в фиолетовой рамке; другие назначения и запись его не получают. Всегда остаётся поверх других источников.",
-                            "Nur im Twitch-Stream. Die Vorschau zeigt ihn mit violettem Rahmen; andere Ziele und die Aufnahme bekommen ihn nicht. Er bleibt immer über den anderen Quellen.",
-                            "Twitch の配信だけに表示されます。プレビューでは紫の枠付きで表示され、他の配信先や録画には入りません。常に他のソースより前面に表示されます。",
-                        ),
+                        tr!("ui.dialogs.only_on_the_twitch_stream"),
                     ))
                     .when_some(warning, |el, warning| el.child(div().text_xs().text_color(palette::warn()).child(warning))),
                 app,
             ),
             row(
-                tr("Avisar de", "Alert on", "Alerter pour", "Alertar sobre", "Оповещать о", "Alert bei", "アラート対象"),
+                tr!("ui.dialogs.alert_on"),
                 h_flex()
                     .gap_4()
                     .child(event(
                         "alert-subs",
-                        tr("Suscripciones", "Subscriptions", "Abonnements", "Inscrições", "Подписки", "Abos", "サブスク"),
+                        tr!("ui.dialogs.subscriptions"),
                         style.subscriptions,
                         |s, on| s.subscriptions = on,
                     ))
                     .child(event(
                         "alert-resubs",
-                        tr(
-                            "Renovaciones",
-                            "Resubscriptions",
-                            "Réabonnements",
-                            "Renovações",
-                            "Продления подписки",
-                            "Abo-Verlängerungen",
-                            "サブスク継続",
-                        ),
+                        tr!("ui.dialogs.resubscriptions"),
                         style.resubscriptions,
                         |s, on| s.resubscriptions = on,
                     ))
                     .child(event(
                         "alert-gifts",
-                        tr("Regalos", "Gifts", "Cadeaux", "Presentes", "Подарки", "Geschenke", "ギフト"),
+                        tr!("ui.dialogs.gifts"),
                         style.gifts,
                         |s, on| s.gifts = on,
                     )),
                 app,
             ),
             row(
-                tr("Letra", "Font", "Police", "Fonte", "Шрифт", "Schrift", "フォント"),
+                tr!("ui.dialogs.font"),
                 h_flex().gap_2().child(font).child(div().w(px(110.)).flex_none().child(Input::new(&f.size).suffix(unit("px")))),
                 app,
             ),
-            color_row(tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト"), &f.rgb, app),
+            color_row(tr!("common.text"), &f.rgb, app),
             row(
-                tr("Fondo", "Background", "Fond", "Fundo", "Фон", "Hintergrund", "背景"),
+                tr!("ui.dialogs.background"),
                 v_flex().gap_2().child(color_input(&f.bg_rgb, app)).child(
                     h_flex()
                         .gap_3()
                         .child(div().flex_1().child(Slider::new(&f.bg_opacity)))
-                        .child(div().w(px(40.)).text_xs().child(trf!(
-                            "{:.0} %",
-                            "{:.0}%",
-                            "{:.0} %",
-                            "{:.0}%",
-                            "{:.0}%",
-                            "{:.0} %",
-                            "{:.0}%",
-                            style.bg_opacity * 100.,
-                        ))),
+                        .child(div().w(px(40.)).text_xs().child(tr!("ui.dialogs.percent", { percent: format!("{:.0}", style.bg_opacity * 100.) }))),
                 ),
                 app,
             ),
             row(
-                tr("Mensaje", "Message", "Message", "Mensagem", "Сообщение", "Nachricht", "メッセージ"),
-                Switch::new("alert-message").small().label(tr(
-                    "Lo que escribe al suscribirse",
-                    "What they write when subscribing",
-                    "Ce qu’ils écrivent en s’abonnant",
-                    "O que escrevem ao se inscrever",
-                    "Что пишут при подписке",
-                    "Was beim Abonnieren geschrieben wird",
-                    "サブスク時に書かれたメッセージ",
-                )).checked(style.message).on_change(
+                tr!("ui.dialogs.message"),
+                Switch::new("alert-message").small().label(tr!("ui.dialogs.what_they_write_when_subscribing")).checked(style.message).on_change(
                     cx.listener(|this, on: &bool, _, cx| {
                         let on = *on;
                         this.update_alerts(|style| style.message = on, cx);
@@ -1362,21 +1085,13 @@ impl SourceEditor {
                 app,
             ),
             row(
-                tr("Duración", "Duration", "Durée", "Duração", "Длительность", "Dauer", "長さ"),
+                tr!("common.duration"),
                 div().w(px(110.)).child(Input::new(&f.duration).suffix(unit("s"))),
                 app,
             ),
             row(
-                tr("Prueba", "Test", "Test", "Teste", "Тест", "Test", "テスト"),
-                h_flex().gap_3().child(test).child(unit(tr(
-                    "Se ve en el preview; no se emite.",
-                    "Shown in the preview; not streamed.",
-                    "Visible dans l’aperçu ; non diffusé.",
-                    "Aparece na prévia; não é transmitido.",
-                    "Видно в предпросмотре; не транслируется.",
-                    "In der Vorschau zu sehen; wird nicht gestreamt.",
-                    "プレビューに表示され、配信はされません。",
-                ))),
+                tr!("ui.dialogs.test"),
+                h_flex().gap_3().child(test).child(unit(tr!("ui.dialogs.shown_in_the_preview_not"))),
                 app,
             ),
         ]
@@ -1426,7 +1141,7 @@ impl SourceEditor {
         let name_rgb = feed.name_rgb;
         vec![
             row(
-                tr("Mostrar", "Show", "Afficher", "Mostrar", "Показать", "Anzeigen", "表示"),
+                tr!("common.show"),
                 v_flex()
                     .gap_1()
                     .child(
@@ -1441,46 +1156,29 @@ impl SourceEditor {
                             })),
                     )
                     .when(!connected, |el| {
-                        el.child(unit(tr(
-                            "Conecta Twitch o YouTube en Ajustes → Emisión.",
-                            "Connect Twitch or YouTube in Settings → Stream.",
-                            "Connecte Twitch ou YouTube dans Réglages → Diffusion.",
-                            "Conecte a Twitch ou o YouTube em Ajustes → Transmissão.",
-                            "Подключите Twitch или YouTube в Настройки → Трансляция.",
-                            "Verbinde Twitch oder YouTube unter Einstellungen → Stream.",
-                            "設定 → 配信 で Twitch または YouTube を接続してください。",
-                        )))
+                        el.child(unit(tr!("ui.dialogs.connect_twitch_or_youtube_in")))
                     }),
                 app,
             ),
             row(
-                tr("Estilo", "Style", "Style", "Estilo", "Стиль", "Stil", "スタイル"),
+                tr!("ui.dialogs.style"),
                 h_flex().debug_selector(|| "chat-presets".into()).gap_1().children(presets),
                 app,
             ),
             row(
-                tr("Letra", "Font", "Police", "Fonte", "Шрифт", "Schrift", "フォント"),
+                tr!("ui.dialogs.font"),
                 h_flex().gap_2().child(font).child(div().w(px(110.)).flex_none().child(Input::new(&f.size).suffix(unit("px")))),
                 app,
             ),
-            color_row(tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト"), &f.rgb, app),
+            color_row(tr!("common.text"), &f.rgb, app),
             row(
-                tr("Nombres", "Names", "Noms", "Nomes", "Имена", "Namen", "名前"),
+                tr!("ui.dialogs.names"),
                 v_flex()
                     .gap_2()
                     .child(
                         Switch::new("chat-author-colors")
                             .small()
-                            .label(tr(
-                                "El color de cada autor",
-                                "Each author's color",
-                                "La couleur de chaque auteur",
-                                "A cor de cada autor",
-                                "Свой цвет у каждого автора",
-                                "Farbe jedes Autors",
-                                "投稿者ごとの色",
-                            ))
-                            .checked(name_rgb.is_none())
+                            .label(tr!("ui.dialogs.each_authors_color")).checked(name_rgb.is_none())
                             .on_change(cx.listener(|this, on: &bool, _, cx| {
                                 let color = this.chat.as_ref().and_then(|f| parse_hex_color(&f.name_rgb.read(cx).value()));
                                 let name_rgb = (!*on).then(|| color.unwrap_or(0xFFFFFF));
@@ -1491,7 +1189,7 @@ impl SourceEditor {
                 app,
             ),
             row(
-                tr("Fondo", "Background", "Fond", "Fundo", "Фон", "Hintergrund", "背景"),
+                tr!("ui.dialogs.background"),
                 v_flex()
                     .gap_2()
                     .child(
@@ -1508,35 +1206,24 @@ impl SourceEditor {
                     .when(feed.background != ChatBackground::None, |el| {
                         el.child(color_input(&f.bg_rgb, app)).child(
                             Input::new(&f.bg_radius)
-                                .prefix(unit(tr("Radio", "Radius", "Rayon", "Raio", "Радиус", "Radius", "角の半径")))
-                                .suffix(unit("px")),
+                                .prefix(unit(tr!("ui.dialogs.radius"))).suffix(unit("px")),
                         )
                     }),
                 app,
             ),
             row(
-                tr("Separación", "Spacing", "Espacement", "Espaçamento", "Интервал", "Abstand", "間隔"),
+                tr!("ui.dialogs.spacing"),
                 div().w(px(110.)).child(Input::new(&f.gap).suffix(unit("px"))),
                 app,
             ),
             row(
-                tr("Detalles", "Details", "Détails", "Detalhes", "Детали", "Details", "詳細"),
+                tr!("ui.dialogs.details"),
                 h_flex()
                     .gap_4()
                     .child(
                         Switch::new("chat-logos")
                             .small()
-                            .label(tr(
-                                "Logo de la plataforma",
-                                "Platform logo",
-                                "Logo de la plateforme",
-                                "Logo da plataforma",
-                                "Логотип платформы",
-                                "Plattform-Logo",
-                                "プラットフォームのロゴ",
-                            ))
-                            .checked(feed.logos)
-                            .on_change(cx.listener(|this, on: &bool, _, cx| {
+                            .label(tr!("ui.dialogs.platform_logo")).checked(feed.logos).on_change(cx.listener(|this, on: &bool, _, cx| {
                                 let on = *on;
                                 this.update_chat(|feed| feed.logos = on, cx);
                             })),
@@ -1544,17 +1231,7 @@ impl SourceEditor {
                     .child(
                         Switch::new("chat-shadow")
                             .small()
-                            .label(tr(
-                                "Sombra del texto",
-                                "Text shadow",
-                                "Ombre du texte",
-                                "Sombra do texto",
-                                "Тень текста",
-                                "Textschatten",
-                                "テキストの影",
-                            ))
-                            .checked(feed.shadow)
-                            .on_change(cx.listener(|this, on: &bool, _, cx| {
+                            .label(tr!("ui.dialogs.text_shadow")).checked(feed.shadow).on_change(cx.listener(|this, on: &bool, _, cx| {
                                 let on = *on;
                                 this.update_chat(|feed| feed.shadow = on, cx);
                             })),
@@ -1590,50 +1267,24 @@ impl SourceEditor {
         let reload = Button::new("browser-reload")
             .small()
             .outline()
-            .label(tr("Recargar", "Reload", "Recharger", "Recarregar", "Перезагрузить", "Neu laden", "再読み込み"))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            .label(tr!("ui.dialogs.reload")).on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.main.update(cx, |m, _| m.reload_source(id)).ok();
             },
         ));
         vec![
             row("URL", h_flex().gap_2().child(div().flex_1().child(Input::new(&fields.url))).child(reload), app),
             row(
-                tr("Página", "Page", "Page", "Página", "Страница", "Seite", "ページ"),
+                tr!("ui.dialogs.page"),
                 v_flex()
                     .gap_1()
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(Input::new(&fields.size[0]).prefix(div().text_xs().child(tr(
-                                "An",
-                                "W",
-                                "L",
-                                "L",
-                                "Ш",
-                                "B",
-                                "幅",
-                            ))))
-                            .child(Input::new(&fields.size[1]).prefix(div().text_xs().child(tr(
-                                "Al",
-                                "H",
-                                "H",
-                                "A",
-                                "В",
-                                "H",
-                                "高",
-                            ))))
-                            .child(fps),
+                            .child(Input::new(&fields.size[0]).prefix(div().text_xs().child(tr!("ui.dialogs.w"))))
+                            .child(Input::new(&fields.size[1]).prefix(div().text_xs().child(tr!("ui.dialogs.h")))).child(fps),
                     )
                     .child(div().text_xs().text_color(muted).child(
-                        tr(
-                            "Sólo se carga mientras la fuente se ve y sólo se captura si hay preview o emisión. Intro aplica los cambios.",
-                            "Only loaded while the source is visible, and only captured when there is a preview or stream. Enter applies changes.",
-                            "Chargée uniquement quand la source est visible, et capturée seulement s’il y a un aperçu ou une diffusion. Entrée applique les changements.",
-                            "Só carrega enquanto a fonte está visível e só é capturada se houver prévia ou transmissão. Enter aplica as alterações.",
-                            "Загружается, только пока источник видим, и захватывается, только когда есть предпросмотр или трансляция. Enter применяет изменения.",
-                            "Wird nur geladen, solange die Quelle sichtbar ist, und nur bei Vorschau oder Stream aufgenommen. Enter übernimmt die Änderungen.",
-                            "ソースが表示されている間だけ読み込み、プレビューか配信があるときだけキャプチャします。Enter で変更を適用します。",
-                        ),
+                        tr!("ui.dialogs.only_loaded_while_the_source"),
                     )),
                 app,
             ),
@@ -1666,22 +1317,14 @@ impl SourceEditor {
         );
         let mut rows = vec![
             row(
-                tr("Forma", "Shape", "Forme", "Forma", "Форма", "Form", "形"),
+                tr!("ui.dialogs.shape"),
                 h_flex().gap_2().child(shape).when(fx.mask == Mask::Rounded, |el| {
-                    el.child(div().w(px(110.)).child(Input::new(&fields.radius).prefix(div().text_xs().child(tr(
-                        "Radio",
-                        "Radius",
-                        "Rayon",
-                        "Raio",
-                        "Радиус",
-                        "Radius",
-                        "角の半径",
-                    )))))
+                    el.child(div().w(px(110.)).child(Input::new(&fields.radius).prefix(div().text_xs().child(tr!("ui.dialogs.radius")))))
                 }),
                 app,
             ),
             row(
-                tr("Borde", "Border", "Bordure", "Borda", "Рамка", "Rahmen", "枠線"),
+                tr!("ui.dialogs.border"),
                 h_flex()
                     .gap_2()
                     .child(div().w(px(110.)).child(Input::new(&fields.border_width).prefix(div().text_xs().child("Px"))))
@@ -1689,20 +1332,10 @@ impl SourceEditor {
                 app,
             ),
             row(
-                tr("Sombra", "Shadow", "Ombre", "Sombra", "Тень", "Schatten", "影"),
+                tr!("ui.dialogs.shadow"),
                 Switch::new("fx-shadow")
                     .small()
-                    .label(tr(
-                        "Sombra suave debajo",
-                        "Soft shadow underneath",
-                        "Ombre douce en dessous",
-                        "Sombra suave embaixo",
-                        "Мягкая тень снизу",
-                        "Weicher Schatten darunter",
-                        "下にやわらかい影",
-                    ))
-                    .checked(fx.shadow)
-                    .on_change(cx.listener(|this, on: &bool, _, cx| {
+                    .label(tr!("ui.dialogs.soft_shadow_underneath")).checked(fx.shadow).on_change(cx.listener(|this, on: &bool, _, cx| {
                         let on = *on;
                         this.update_effects(|fx| fx.shadow = on, cx);
                     },
@@ -1712,7 +1345,7 @@ impl SourceEditor {
         ];
         if kind.supports_background_removal() {
             rows.push(row(
-                tr("Fondo", "Background", "Fond", "Fundo", "Фон", "Hintergrund", "背景"),
+                tr!("ui.dialogs.background"),
                 v_flex()
                     .gap_1()
                     .child(
@@ -1721,16 +1354,7 @@ impl SourceEditor {
                             .child(
                                 Switch::new("fx-remove-bg")
                                     .small()
-                                    .label(tr(
-                                        "Quitar el fondo (sin croma)",
-                                        "Remove background (no chroma key)",
-                                        "Supprimer l’arrière-plan (sans fond vert)",
-                                        "Remover o fundo (sem chroma key)",
-                                        "Убрать фон (без хромакея)",
-                                        "Hintergrund entfernen (ohne Chroma Key)",
-                                        "背景を除去（クロマキー不要）",
-                                    ))
-                                    .checked(fx.remove_background)
+                                    .label(tr!("ui.dialogs.remove_background_no_chroma_key")).checked(fx.remove_background)
                                     .on_change(cx.listener(|this, on: &bool, _, cx| {
                                         let on = *on;
                                         this.update_effects(|fx| fx.remove_background = on, cx);
@@ -1739,17 +1363,7 @@ impl SourceEditor {
                             .child(
                                 Switch::new("fx-fast-cutout")
                                     .small()
-                                    .label(tr(
-                                        "Recorte rápido",
-                                        "Fast cutout",
-                                        "Détourage rapide",
-                                        "Recorte rápido",
-                                        "Быстрая вырезка",
-                                        "Schnelles Freistellen",
-                                        "高速切り抜き",
-                                    ))
-                                    .checked(fx.fast_cutout)
-                                    .disabled(!fx.remove_background)
+                                    .label(tr!("ui.dialogs.fast_cutout")).checked(fx.fast_cutout).disabled(!fx.remove_background)
                                     .on_change(cx.listener(|this, on: &bool, _, cx| {
                                         let on = *on;
                                         this.update_effects(|fx| fx.fast_cutout = on, cx);
@@ -1757,15 +1371,7 @@ impl SourceEditor {
                             ),
                     )
                     .child(div().text_xs().text_color(muted).child(
-                        tr(
-                            "Vision recorta a la persona en el Neural Engine. El recorte rápido gasta la mitad de CPU con bordes algo peores.",
-                            "Vision cuts out the person on the Neural Engine. Fast cutout uses half the CPU, with slightly rougher edges.",
-                            "Vision détoure la personne sur le Neural Engine. Le détourage rapide utilise deux fois moins de CPU, avec des bords un peu moins nets.",
-                            "O Vision recorta a pessoa no Neural Engine. O recorte rápido usa metade da CPU, com bordas um pouco piores.",
-                            "Vision вырезает человека на Neural Engine. Быстрая вырезка использует вдвое меньше CPU, края чуть грубее.",
-                            "Vision stellt die Person auf der Neural Engine frei. Schnelles Freistellen braucht halb so viel CPU, mit etwas gröberen Kanten.",
-                            "Vision が Neural Engine で人物を切り抜きます。高速切り抜きは CPU 使用量が半分で、輪郭が少し粗くなります。",
-                        ),
+                        tr!("ui.dialogs.vision_cuts_out_the_person"),
                     )),
                 app,
             ));
@@ -1857,38 +1463,14 @@ impl SourceEditor {
     }
 
     fn camera_row(&self, device_id: &str, cx: &Context<Self>) -> Div {
-        let default = tr(
-            "Predeterminado del sistema",
-            "System default",
-            "Par défaut du système",
-            "Padrão do sistema",
-            "Системное по умолчанию",
-            "Systemstandard",
-            "システムのデフォルト",
-        );
+        let default = tr!("common.system_default");
         let cameras = self.cameras.as_deref().unwrap_or_default();
         let label = if self.cameras.is_none() {
-            tr(
-                "Buscando dispositivos…",
-                "Looking for devices…",
-                "Recherche d’appareils…",
-                "Procurando dispositivos…",
-                "Ищем устройства…",
-                "Suche nach Geräten…",
-                "デバイスを検索中…",
-            )
+            tr!("ui.dialogs.looking_for_devices")
         } else if device_id.is_empty() {
             default
         } else {
-            cameras.iter().find(|d| d.id == device_id).map(|d| d.name.as_str()).unwrap_or(tr(
-                "Dispositivo desconectado",
-                "Device disconnected",
-                "Appareil déconnecté",
-                "Dispositivo desconectado",
-                "Устройство отключено",
-                "Gerät getrennt",
-                "デバイスが切断されました",
-            ))
+            cameras.iter().find(|d| d.id == device_id).map(|d| d.name.as_str()).unwrap_or(tr!("ui.dialogs.device_disconnected"))
         };
         let devices = self.cameras.clone();
         let current = device_id.to_owned();
@@ -1910,16 +1492,7 @@ impl SourceEditor {
                 }
                 let editor = editor.clone();
                 menu.separator().item(
-                    PopupMenuItem::new(tr(
-                        "Actualizar dispositivos",
-                        "Refresh devices",
-                        "Actualiser les appareils",
-                        "Atualizar dispositivos",
-                        "Обновить устройства",
-                        "Geräte aktualisieren",
-                        "デバイスを更新",
-                    ))
-                    .on_click(move |_, _, cx| {
+                    PopupMenuItem::new(tr!("ui.dialogs.refresh_devices")).on_click(move |_, _, cx| {
                         editor
                             .update(cx, |this, cx| {
                                 this.cameras = None;
@@ -1931,27 +1504,11 @@ impl SourceEditor {
                 )
             });
         row(
-            tr(
-                "Dispositivo de vídeo",
-                "Video device",
-                "Appareil vidéo",
-                "Dispositivo de vídeo",
-                "Видеоустройство",
-                "Videogerät",
-                "ビデオデバイス",
-            ),
+            tr!("ui.dialogs.video_device"),
             v_flex().gap_1().child(h_flex().debug_selector(|| "camera-picker".into()).child(picker)).when(
                 self.cameras.is_some() && cameras.is_empty(),
                 |el| {
-                    el.child(div().text_xs().text_color(cx.theme().muted_foreground).child(tr(
-                        "No se detectan cámaras ni capturadoras.",
-                        "No cameras or capture cards detected.",
-                        "Aucune caméra ni carte d’acquisition détectée.",
-                        "Nenhuma câmera ou placa de captura detectada.",
-                        "Камеры и карты захвата не найдены.",
-                        "Keine Kameras oder Capture-Karten erkannt.",
-                        "カメラやキャプチャカードが見つかりません。",
-                    )))
+                    el.child(div().text_xs().text_color(cx.theme().muted_foreground).child(tr!("ui.dialogs.no_cameras_or_capture_cards")))
                 },
             ),
             cx,
@@ -1966,39 +1523,14 @@ impl SourceEditor {
         let current_id = current.flatten().map(|s| s.id);
         let (label, detail): (String, Option<String>) = match current {
             None => (
-                tr(
-                    "Buscando pantallas…",
-                    "Looking for screens…",
-                    "Recherche d’écrans…",
-                    "Procurando telas…",
-                    "Ищем экраны…",
-                    "Suche nach Bildschirmen…",
-                    "画面を検索中…",
-                ).into(),
+                tr!("ui.dialogs.looking_for_screens").into(),
                 None,
             ),
             Some(Some(screen)) => (screen.title.clone(), Some(screen.detail.clone())),
             Some(None) => (
-                tr(
-                    "Pantalla no conectada",
-                    "Screen not connected",
-                    "Écran non connecté",
-                    "Tela não conectada",
-                    "Экран не подключён",
-                    "Bildschirm nicht verbunden",
-                    "画面が接続されていません",
-                ).into(),
+                tr!("ui.dialogs.screen_not_connected").into(),
                 Some(
-                    tr(
-                        "No se captura otra en su lugar: aparece en cuanto vuelva.",
-                        "No other screen is captured instead: it shows up as soon as it's back.",
-                        "Aucun autre écran n’est capturé à sa place : il réapparaît dès qu’il revient.",
-                        "Nenhuma outra tela é capturada no lugar: ela aparece assim que voltar.",
-                        "Другой экран вместо него не захватывается: он появится, как только вернётся.",
-                        "Es wird kein anderer Bildschirm stattdessen aufgenommen: Er erscheint, sobald er wieder da ist.",
-                        "代わりに別の画面をキャプチャすることはありません。戻りしだい表示されます。",
-                    )
-                    .into(),
+                    tr!("ui.dialogs.no_other_screen_is_captured").into(),
                 ),
             ),
         };
@@ -2024,17 +1556,7 @@ impl SourceEditor {
             });
         let cursor = Switch::new("screen-cursor")
             .small()
-            .label(tr(
-                "Mostrar cursor",
-                "Show cursor",
-                "Afficher le curseur",
-                "Mostrar cursor",
-                "Показывать курсор",
-                "Mauszeiger anzeigen",
-                "カーソルを表示",
-            ))
-            .checked(cursor)
-            .on_change(cx.listener(|this, on: &bool, _, cx| this.set_cursor(*on, cx)));
+            .label(tr!("ui.dialogs.show_cursor")).checked(cursor).on_change(cx.listener(|this, on: &bool, _, cx| this.set_cursor(*on, cx)));
         row(
             "Monitor",
             v_flex()
@@ -2094,55 +1616,23 @@ impl SourceEditor {
         let clock = c.clock_text(now);
         let (status, toggle_label, toggle_icon) = match c.state {
             CountdownState::Stopped => (
-                trf!(
-                    "Parada · {clock}",
-                    "Stopped · {clock}",
-                    "Arrêté · {clock}",
-                    "Parada · {clock}",
-                    "Остановлен · {clock}",
-                    "Gestoppt · {clock}",
-                    "停止中 · {clock}",
-                ),
-                tr("Iniciar", "Start", "Démarrer", "Iniciar", "Старт", "Starten", "開始"),
+                tr!("ui.dialogs.stopped", { clock }),
+                tr!("ui.dialogs.start"),
                 AppIcon::Play,
             ),
             _ if c.is_finished(now) => (
-                tr("Terminada", "Finished", "Terminé", "Terminada", "Завершён", "Beendet", "終了").to_string(),
-                tr(
-                    "Volver a empezar",
-                    "Start over",
-                    "Recommencer",
-                    "Recomeçar",
-                    "Начать заново",
-                    "Neu starten",
-                    "最初から",
-                ),
+                tr!("ui.dialogs.finished").to_string(),
+                tr!("ui.dialogs.start_over"),
                 AppIcon::Play,
             ),
             CountdownState::Running { .. } => (
-                trf!(
-                    "En marcha · {clock}",
-                    "Running · {clock}",
-                    "En cours · {clock}",
-                    "Rodando · {clock}",
-                    "Идёт · {clock}",
-                    "Läuft · {clock}",
-                    "実行中 · {clock}",
-                ),
-                tr("Pausar", "Pause", "Pause", "Pausar", "Пауза", "Pause", "一時停止"),
+                tr!("ui.dialogs.running", { clock }),
+                tr!("ui.dialogs.pause"),
                 AppIcon::Pause,
             ),
             CountdownState::Paused { .. } => (
-                trf!(
-                    "En pausa · {clock}",
-                    "Paused · {clock}",
-                    "En pause · {clock}",
-                    "Pausada · {clock}",
-                    "На паузе · {clock}",
-                    "Pausiert · {clock}",
-                    "一時停止中 · {clock}",
-                ),
-                tr("Reanudar", "Resume", "Reprendre", "Retomar", "Продолжить", "Fortsetzen", "再開"),
+                tr!("ui.dialogs.paused", { clock }),
+                tr!("ui.dialogs.resume"),
                 AppIcon::Play,
             ),
         };
@@ -2156,7 +1646,7 @@ impl SourceEditor {
         let style = &c.style;
         vec![
             row(
-                tr("Duración", "Duration", "Durée", "Duração", "Длительность", "Dauer", "長さ"),
+                tr!("common.duration"),
                 v_flex()
                     .gap_1()
                     .child(
@@ -2168,15 +1658,7 @@ impl SourceEditor {
                     )
                     .child(h_flex().gap_1().children(presets))
                     .when(!stopped, |el| {
-                        el.child(div().text_xs().text_color(muted).child(tr(
-                            "La nueva duración se aplica al reiniciar.",
-                            "The new duration applies on reset.",
-                            "La nouvelle durée s’applique à la réinitialisation.",
-                            "A nova duração vale ao reiniciar.",
-                            "Новая длительность применится при сбросе.",
-                            "Die neue Dauer gilt nach dem Zurücksetzen.",
-                            "新しい長さはリセット時に適用されます。",
-                        )))
+                        el.child(div().text_xs().text_color(muted).child(tr!("ui.dialogs.the_new_duration_applies_on")))
                     }),
                 app,
             ),
@@ -2197,17 +1679,7 @@ impl SourceEditor {
                             .small()
                             .outline()
                             .icon(AppIcon::RotateCcw.icon())
-                            .label(tr(
-                                "Reiniciar",
-                                "Reset",
-                                "Réinitialiser",
-                                "Reiniciar",
-                                "Сбросить",
-                                "Zurücksetzen",
-                                "リセット",
-                            ))
-                            .disabled(stopped)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            .label(tr!("ui.dialogs.reset")).disabled(stopped).on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.update_countdown(Countdown::reset, window, cx)
                             })),
                     )
@@ -2215,30 +1687,13 @@ impl SourceEditor {
                 app,
             ),
             row(
-                tr(
-                    "Al mostrar",
-                    "When shown",
-                    "À l’affichage",
-                    "Ao mostrar",
-                    "При показе",
-                    "Beim Einblenden",
-                    "表示されたとき",
-                ),
+                tr!("ui.dialogs.when_shown"),
                 v_flex()
                     .gap_2()
                     .child(
                         Switch::new("countdown-auto-start")
                             .small()
-                            .label(tr(
-                                "Iniciar automáticamente al mostrar",
-                                "Start automatically when shown",
-                                "Démarrer automatiquement à l’affichage",
-                                "Iniciar automaticamente ao mostrar",
-                                "Запускать автоматически при показе",
-                                "Beim Einblenden automatisch starten",
-                                "表示されたら自動で開始",
-                            ))
-                            .checked(c.auto_start)
+                            .label(tr!("ui.dialogs.start_automatically_when_shown")).checked(c.auto_start)
                             .on_change(cx.listener(|this, on: &bool, window, cx| {
                                 let on = *on;
                                 this.update_countdown(move |c| c.auto_start = on, window, cx);
@@ -2247,16 +1702,7 @@ impl SourceEditor {
                     .child(
                         Switch::new("countdown-auto-reset")
                             .small()
-                            .label(tr(
-                                "Reiniciar automáticamente al mostrar",
-                                "Reset automatically when shown",
-                                "Réinitialiser automatiquement à l’affichage",
-                                "Reiniciar automaticamente ao mostrar",
-                                "Сбрасывать автоматически при показе",
-                                "Beim Einblenden automatisch zurücksetzen",
-                                "表示されたら自動でリセット",
-                            ))
-                            .checked(c.auto_reset)
+                            .label(tr!("ui.dialogs.reset_automatically_when_shown")).checked(c.auto_reset)
                             .on_change(cx.listener(|this, on: &bool, window, cx| {
                                 let on = *on;
                                 this.update_countdown(move |c| c.auto_reset = on, window, cx);
@@ -2265,33 +1711,17 @@ impl SourceEditor {
                 app,
             ),
             row(
-                tr(
-                    "Texto antes",
-                    "Text before",
-                    "Texte avant",
-                    "Texto antes",
-                    "Текст перед",
-                    "Text davor",
-                    "前に表示するテキスト",
-                ),
+                tr!("ui.dialogs.text_before"),
                 Input::new(&f.prefix),
                 app,
             ),
             row(
-                tr(
-                    "Al terminar",
-                    "When finished",
-                    "À la fin",
-                    "Ao terminar",
-                    "По завершении",
-                    "Wenn beendet",
-                    "終了したとき",
-                ),
+                tr!("ui.dialogs.when_finished"),
                 Input::new(&f.end_text),
                 app,
             ),
             row(
-                tr("Formato", "Format", "Format", "Formato", "Формат", "Format", "形式"),
+                tr!("ui.dialogs.format"),
                 countdown_picker(
                     "countdown-format",
                     editor.clone(),
@@ -2302,7 +1732,7 @@ impl SourceEditor {
                 app,
             ),
             row(
-                tr("Letra", "Font", "Police", "Fonte", "Шрифт", "Schrift", "フォント"),
+                tr!("ui.dialogs.font"),
                 h_flex()
                     .gap_2()
                     .child(countdown_picker(
@@ -2324,7 +1754,7 @@ impl SourceEditor {
             ),
             color_row("Color", color, app),
             row(
-                tr("Fondo", "Background", "Fond", "Fundo", "Фон", "Hintergrund", "背景"),
+                tr!("ui.dialogs.background"),
                 v_flex()
                     .gap_2()
                     .child(
@@ -2337,69 +1767,26 @@ impl SourceEditor {
                                 },
                             )))
                             .child(div().text_xs().text_color(muted).child(if style.background {
-                                tr(
-                                    "Caja redondeada detrás del texto",
-                                    "Rounded box behind the text",
-                                    "Boîte arrondie derrière le texte",
-                                    "Caixa arredondada atrás do texto",
-                                    "Скруглённая подложка под текстом",
-                                    "Abgerundeter Kasten hinter dem Text",
-                                    "テキストの後ろに角丸ボックス",
-                                )
+                                tr!("ui.dialogs.rounded_box_behind_the_text")
                             } else {
-                                tr(
-                                    "Sin fondo",
-                                    "No background",
-                                    "Sans fond",
-                                    "Sem fundo",
-                                    "Без фона",
-                                    "Kein Hintergrund",
-                                    "背景なし",
-                                )
+                                tr!("common.no_background")
                             })),
                     )
                     .when(style.background, |el| {
                         el.child(color_input(&f.bg_color, app))
                             .child(h_flex().gap_3().child(div().flex_1().child(Slider::new(&f.bg_opacity))).child(
-                                div().w(px(40.)).text_xs().child(trf!(
-                                    "{:.0} %",
-                                    "{:.0}%",
-                                    "{:.0} %",
-                                    "{:.0}%",
-                                    "{:.0}%",
-                                    "{:.0} %",
-                                    "{:.0}%",
-                                    style.bg_opacity * 100.,
-                                )),
+                                div().w(px(40.)).text_xs().child(tr!("ui.dialogs.percent", { percent: format!("{:.0}", style.bg_opacity * 100.) })),
                             ))
                             .child(
                                 h_flex()
                                     .gap_2()
                                     .child(
                                         Input::new(&f.bg_radius)
-                                            .prefix(unit(tr(
-                                                "Radio",
-                                                "Radius",
-                                                "Rayon",
-                                                "Raio",
-                                                "Радиус",
-                                                "Radius",
-                                                "角の半径",
-                                            )))
-                                            .suffix(unit("px")),
+                                            .prefix(unit(tr!("ui.dialogs.radius"))).suffix(unit("px")),
                                     )
                                     .child(
                                         Input::new(&f.bg_padding)
-                                            .prefix(unit(tr(
-                                                "Margen",
-                                                "Padding",
-                                                "Marge intérieure",
-                                                "Margem interna",
-                                                "Отступ",
-                                                "Innenabstand",
-                                                "余白",
-                                            )))
-                                            .suffix(unit("px")),
+                                            .prefix(unit(tr!("ui.dialogs.padding"))).suffix(unit("px")),
                                     ),
                             )
                     }),
@@ -2426,11 +1813,11 @@ fn countdown_picker<T: Copy + PartialEq + 'static>(
 /// español, sigue sirviendo de identificador).
 fn chat_preset_label(name: &'static str) -> &'static str {
     match name {
-        "Burbujas" => tr("Burbujas", "Bubbles", "Bulles", "Balões", "Пузыри", "Blasen", "吹き出し"),
+        "Burbujas" => tr!("common.bubbles"),
         "Transparente" => {
-            tr("Transparente", "Transparent", "Transparent", "Transparente", "Прозрачный", "Transparent", "透明")
+            tr!("ui.dialogs.transparent")
         }
-        "Claro" => tr("Claro", "Light", "Clair", "Claro", "Светлый", "Hell", "ライト"),
+        "Claro" => tr!("ui.dialogs.light"),
         other => other,
     }
 }
@@ -2479,15 +1866,7 @@ fn color_input(state: &Entity<InputState>, cx: &App) -> Div {
         )
         .child(Input::new(state))
         .when(valid.is_none(), |el| {
-            el.child(div().text_xs().text_color(palette::warn()).child(tr(
-                "Usa #RRGGBB",
-                "Use #RRGGBB",
-                "Utilise #RRGGBB",
-                "Use #RRGGBB",
-                "Используйте #RRGGBB",
-                "Verwende #RRGGBB",
-                "#RRGGBB を使用してください",
-            )))
+            el.child(div().text_xs().text_color(palette::warn()).child(tr!("ui.dialogs.use_rrggbb")))
         })
 }
 
@@ -2519,16 +1898,7 @@ impl Render for SourceEditor {
                 let (vw, vh) = crop.visible(n);
                 format!("Original {:.0}×{:.0} · visible {vw:.0}×{vh:.0}", n.0, n.1)
             }
-            None => tr(
-                "Esperando la primera imagen de la fuente…",
-                "Waiting for the source's first frame…",
-                "En attente de la première image de la source…",
-                "Aguardando o primeiro quadro da fonte…",
-                "Ждём первый кадр источника…",
-                "Warte auf das erste Bild der Quelle…",
-                "ソースの最初のフレームを待っています…",
-            )
-            .to_string(),
+            None => tr!("ui.dialogs.waiting_for_the_sources_first").to_string(),
         };
         let kind = current.as_ref().map(|s| &s.kind);
         // La cuenta atrás tiene su propia sección (incluye tamaño y color de letra).
@@ -2565,26 +1935,15 @@ impl Render for SourceEditor {
         let app: &App = cx;
         v_flex()
             .gap_3()
-            .child(row(tr("Nombre", "Name", "Nom", "Nome", "Название", "Name", "名前"), Input::new(&self.name), app))
-            .children(device_row)
-            .children(countdown_rows)
-            .children(chat_rows)
+            .child(row(tr!("common.name"), Input::new(&self.name), app)).children(device_row).children(countdown_rows).children(chat_rows)
             .children(alert_rows)
             .when_some(self.text.as_ref(), |el, text| {
-                el.child(row(tr("Texto", "Text", "Texte", "Texto", "Текст", "Text", "テキスト"), Input::new(text), app))
+                el.child(row(tr!("common.text"), Input::new(text), app))
             })
             .when(!is_countdown, |el| {
                 el.when_some(self.font_size.as_ref(), |el, size| {
                     el.child(row(
-                        tr(
-                            "Tamaño (px)",
-                            "Size (px)",
-                            "Taille (px)",
-                            "Tamanho (px)",
-                            "Размер (px)",
-                            "Größe (px)",
-                            "サイズ（px）",
-                        ),
+                        tr!("ui.dialogs.size_px"),
                         Input::new(size),
                         app,
                     ))
@@ -2593,7 +1952,7 @@ impl Render for SourceEditor {
             })
             .when_some(self.path.as_ref(), |el, path| {
                 el.child(row(
-                    tr("Archivo", "File", "Fichier", "Arquivo", "Файл", "Datei", "ファイル"),
+                    tr!("ui.dialogs.file"),
                     Input::new(path),
                     app,
                 ))
@@ -2601,23 +1960,13 @@ impl Render for SourceEditor {
             .children(browser_rows)
             .when_some(video, |el, (looping, muted)| {
                 el.child(row(
-                    tr("Reproducción", "Playback", "Lecture", "Reprodução", "Воспроизведение", "Wiedergabe", "再生"),
+                    tr!("ui.dialogs.playback"),
                     h_flex()
                         .gap_4()
                         .child(
                             Switch::new("video-loop")
                                 .small()
-                                .label(tr(
-                                    "Repetir en bucle",
-                                    "Loop",
-                                    "Lire en boucle",
-                                    "Repetir em loop",
-                                    "Повтор",
-                                    "Schleife",
-                                    "ループ",
-                                ))
-                                .checked(looping)
-                                .on_change(cx.listener(move |this, on: &bool, _, cx| {
+                                .label(tr!("ui.dialogs.loop")).checked(looping).on_change(cx.listener(move |this, on: &bool, _, cx| {
                                     let on = *on;
                                     this.update_video(cx, |looping, _| *looping = on);
                                 })),
@@ -2625,17 +1974,7 @@ impl Render for SourceEditor {
                         .child(
                             Switch::new("video-mute")
                                 .small()
-                                .label(tr(
-                                    "Silenciar audio",
-                                    "Mute audio",
-                                    "Couper le son",
-                                    "Silenciar áudio",
-                                    "Без звука",
-                                    "Ton aus",
-                                    "音声をミュート",
-                                ))
-                                .checked(muted)
-                                .on_change(cx.listener(move |this, on: &bool, _, cx| {
+                                .label(tr!("ui.dialogs.mute_audio")).checked(muted).on_change(cx.listener(move |this, on: &bool, _, cx| {
                                     let on = *on;
                                     this.update_video(cx, |_, muted| *muted = on);
                                 })),
@@ -2644,38 +1983,30 @@ impl Render for SourceEditor {
                 ))
             })
             .child(row(
-                tr("Posición", "Position", "Position", "Posição", "Положение", "Position", "位置"),
+                tr!("ui.dialogs.position"),
                 h_flex().gap_2().child(Input::new(&self.rect[0]).prefix(div().text_xs().child("X"))).child(
                     Input::new(&self.rect[1]).prefix(div().text_xs().child("Y")),
                 ),
                 app,
             ))
             .child(row(
-                tr("Tamaño", "Size", "Taille", "Tamanho", "Размер", "Größe", "サイズ"),
+                tr!("ui.dialogs.size"),
                 h_flex()
                     .gap_2()
                     .child(
                         Input::new(&self.rect[2])
-                            .prefix(div().text_xs().child(tr("An", "W", "L", "L", "Ш", "B", "幅"))),
+                            .prefix(div().text_xs().child(tr!("ui.dialogs.w"))),
                     )
                     .child(
                         Input::new(&self.rect[3])
-                            .prefix(div().text_xs().child(tr("Al", "H", "H", "A", "В", "H", "高"))),
+                            .prefix(div().text_xs().child(tr!("ui.dialogs.h"))),
                     ),
                 app,
             ))
             .when_some(self.crop.as_ref(), |el, [left, top, right, bottom]| {
                 let muted = app.theme().muted_foreground;
                 el.child(row(
-                    tr(
-                        "Recorte (px)",
-                        "Crop (px)",
-                        "Recadrage (px)",
-                        "Corte (px)",
-                        "Обрезка (px)",
-                        "Zuschnitt (px)",
-                        "切り抜き（px）",
-                    ),
+                    tr!("ui.dialogs.crop_px"),
                     v_flex()
                         .gap_1()
                         .child(
@@ -2683,69 +2014,43 @@ impl Render for SourceEditor {
                                 .gap_2()
                                 .child(
                                     Input::new(left)
-                                        .prefix(div().text_xs().child(tr("Izq", "L", "G", "E", "Л", "L", "左"))),
+                                        .prefix(div().text_xs().child(tr!("ui.dialogs.l"))),
                                 )
                                 .child(
                                     Input::new(top)
-                                        .prefix(div().text_xs().child(tr("Arr", "T", "H", "T", "В", "O", "上"))),
+                                        .prefix(div().text_xs().child(tr!("ui.dialogs.t"))),
                                 )
                                 .child(
                                     Input::new(right)
-                                        .prefix(div().text_xs().child(tr("Der", "R", "D", "D", "П", "R", "右"))),
+                                        .prefix(div().text_xs().child(tr!("ui.dialogs.r"))),
                                 )
                                 .child(
                                     Input::new(bottom)
-                                        .prefix(div().text_xs().child(tr("Abj", "B", "B", "B", "Н", "U", "下"))),
+                                        .prefix(div().text_xs().child(tr!("ui.dialogs.b"))),
                                 ),
                         )
                         .child(div().text_xs().text_color(muted).child(crop_hint))
-                        .child(div().text_xs().text_color(muted).child(tr(
-                            "En el preview: arrastra los tiradores laterales, o ⌥ + esquina.",
-                            "In the preview: drag the side handles, or ⌥ + corner.",
-                            "Dans l’aperçu : fais glisser les poignées latérales, ou ⌥ + coin.",
-                            "Na prévia: arraste as alças laterais, ou ⌥ + canto.",
-                            "В предпросмотре: тяните боковые маркеры или ⌥ + угол.",
-                            "In der Vorschau: Ziehe die seitlichen Griffe oder ⌥ + Ecke.",
-                            "プレビューで側面のハンドル、または ⌥ + 角をドラッグします。",
-                        ))),
+                        .child(div().text_xs().text_color(muted).child(tr!("ui.dialogs.in_the_preview_drag_the"))),
                     app,
                 ))
             })
             .child(row(
-                tr("Opacidad", "Opacity", "Opacité", "Opacidade", "Непрозрачность", "Deckkraft", "不透明度"),
+                tr!("ui.dialogs.opacity"),
                 h_flex().gap_3().child(div().flex_1().child(Slider::new(&self.opacity))).child(
-                    div().w(px(40.)).text_xs().child(trf!(
-                        "{:.0} %",
-                        "{:.0}%",
-                        "{:.0} %",
-                        "{:.0}%",
-                        "{:.0}%",
-                        "{:.0} %",
-                        "{:.0}%",
-                        opacity * 100.,
-                    )),
+                    div().w(px(40.)).text_xs().child(tr!("ui.dialogs.percent", { percent: format!("{:.0}", opacity * 100.) })),
                 ),
                 app,
             ))
             .children(effect_rows)
             .child(row(
-                tr("Ajuste", "Arrange", "Disposition", "Ajuste", "Расположить", "Anordnen", "配置"),
+                tr!("ui.dialogs.arrange"),
                 h_flex()
                     .gap_2()
                     .child(
                         Button::new("fit")
                             .small()
                             .outline()
-                            .label(tr(
-                                "Ajustar al lienzo",
-                                "Fit to canvas",
-                                "Ajuster au canevas",
-                                "Ajustar ao canvas",
-                                "Вписать в холст",
-                                "An Leinwand anpassen",
-                                "キャンバスに合わせる",
-                            ))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            .label(tr!("ui.dialogs.fit_to_canvas")).on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 this.main.update(cx, |m, cx| m.fit_to_canvas(id, cx)).ok();
                                 this.reload_rect(window, cx);
                             })),
@@ -2754,8 +2059,7 @@ impl Render for SourceEditor {
                         Button::new("center")
                             .small()
                             .outline()
-                            .label(tr("Centrar", "Center", "Centrer", "Centralizar", "По центру", "Zentrieren", "中央"))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            .label(tr!("ui.dialogs.center")).on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 this.main.update(cx, |m, cx| m.center_source(id, cx)).ok();
                                 this.reload_rect(window, cx);
                             })),
@@ -2765,24 +2069,7 @@ impl Render for SourceEditor {
                             Button::new("actual-size")
                                 .small()
                                 .outline()
-                                .label(tr(
-                                    "Tamaño real",
-                                    "Actual size",
-                                    "Taille réelle",
-                                    "Tamanho real",
-                                    "Реальный размер",
-                                    "Originalgröße",
-                                    "実際のサイズ",
-                                ))
-                                .tooltip(tr(
-                                    "Caja al tamaño de la letra (1:1), sin escalar",
-                                    "Box at the font size (1:1), unscaled",
-                                    "Boîte à la taille de la police (1:1), sans mise à l’échelle",
-                                    "Caixa no tamanho da fonte (1:1), sem escala",
-                                    "Рамка по размеру шрифта (1:1), без масштабирования",
-                                    "Kasten in Schriftgröße (1:1), ohne Skalierung",
-                                    "フォントサイズ通りの枠（1:1）、拡大縮小なし",
-                                ))
+                                .label(tr!("ui.dialogs.actual_size")).tooltip(tr!("ui.dialogs.box_at_the_font_size"))
                                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                     this.main.update(cx, |m, cx| m.countdown_actual_size(id, cx)).ok();
                                     this.reload_rect(window, cx);
@@ -2794,16 +2081,7 @@ impl Render for SourceEditor {
                             Button::new("reset-crop")
                                 .small()
                                 .outline()
-                                .label(tr(
-                                    "Quitar recorte",
-                                    "Remove crop",
-                                    "Retirer le recadrage",
-                                    "Remover corte",
-                                    "Убрать обрезку",
-                                    "Zuschnitt entfernen",
-                                    "切り抜きを解除",
-                                ))
-                                .disabled(!cropped)
+                                .label(tr!("ui.dialogs.remove_crop")).disabled(!cropped)
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.reset_crop(window, cx))),
                         )
                     }),
@@ -2825,7 +2103,7 @@ pub fn edit_source(m: &mut MainView, id: u64, window: &mut Window, cx: &mut Cont
             .w(px(520.))
             .child(div().max_h(px(560.)).overflow_y_scrollbar().child(super::measured::Measured::element(&body, cx)))
             .footer(DialogFooter::new().child(DialogClose::new().trigger(|b: Button| {
-                b.primary().label(tr("Hecho", "Done", "Terminé", "Concluído", "Готово", "Fertig", "完了"))
+                b.primary().label(tr!("common.done"))
             })))
     });
 }
