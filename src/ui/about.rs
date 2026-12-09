@@ -5,7 +5,6 @@
 //! redistribuir con esa licencia y cómo leerla. Aquí va también la atribución que
 //! exigen los términos adicionales de `NOTICE.md` a quien parta de Midulive.
 
-use crate::i18n::tr;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, StyledExt as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -38,27 +37,33 @@ fn body(cx: &App) -> Div {
                     div()
                         .text_sm()
                         .text_color(theme.muted_foreground)
-                        .child(trf!("Versión {} · por midudev", "Version {} · by midudev", env!("CARGO_PKG_VERSION"))),
+                        .child(tr!("ui.about.version_by_midudev", { version: env!("CARGO_PKG_VERSION") })),
                 ),
         )
         .child(div().text_sm().child("Copyright © 2026 Miguel Ángel Durán (midudev)"))
-        .child(div().text_xs().text_color(theme.muted_foreground).child(tr(
-            "Software libre: puedes redistribuirlo y modificarlo según la GNU General Public License versión 3, \
-             con los términos adicionales de atribución y marca de NOTICE.md. Se ofrece SIN NINGUNA GARANTÍA.",
-            "Free software: you can redistribute and modify it under the GNU General Public License version 3, \
-             with the additional attribution and trademark terms in NOTICE.md. It comes with ABSOLUTELY NO WARRANTY.",
-        )))
-        .child(
+        .child(div().text_xs().text_color(theme.muted_foreground).child(tr!("ui.about.free_software_you_can_redistribute"))).child(
             h_flex()
                 .gap_1()
                 .flex_wrap()
                 .justify_center()
-                .child(link("about-source", tr("Código fuente", "Source code"), REPO.into()))
-                .child(link("about-license", tr("Licencia", "License"), format!("{REPO}/blob/main/LICENSE")))
-                .child(link("about-notice", tr("Términos adicionales", "Additional terms"), format!("{REPO}/blob/main/NOTICE.md")))
+                .child(link(
+                    "about-source",
+                    tr!("ui.about.source_code"),
+                    REPO.into(),
+                ))
+                .child(link(
+                    "about-license",
+                    tr!("ui.about.license"),
+                    format!("{REPO}/blob/main/LICENSE"),
+                ))
+                .child(link(
+                    "about-notice",
+                    tr!("ui.about.additional_terms"),
+                    format!("{REPO}/blob/main/NOTICE.md"),
+                ))
                 .child(link(
                     "about-third-party",
-                    tr("Licencias de terceros", "Third-party licenses"),
+                    tr!("ui.about.third_party_licenses"),
                     format!("{REPO}/blob/main/THIRD_PARTY_LICENSES.md"),
                 )),
         )

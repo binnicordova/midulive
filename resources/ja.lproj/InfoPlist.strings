@@ -1,0 +1,5 @@
+/* macOS permission prompts, in Japanese. */
+"NSCameraUsageDescription" = "Midulive は配信や録画の映像ソースとしてカメラを使用します。";
+"NSMicrophoneUsageDescription" = "Midulive は配信や録画の音声ソースとしてマイクを使用します。";
+"NSScreenCaptureUsageDescription" = "Midulive はソースとして追加した画面やウインドウをキャプチャします。";
+"NSAudioCaptureUsageDescription" = "Midulive は配信に含めるためにシステムオーディオをキャプチャします。";

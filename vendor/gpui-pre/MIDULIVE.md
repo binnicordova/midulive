@@ -1,8 +1,9 @@
 # gpui-pre 0.3.12 parcheado
 
-Copia de `gpui-pre` 0.3.12 (crates.io) con dos cambios de rendimiento. Sólo incluye lo
-necesario para compilar la librería (sin ejemplos, tests ni benchmarks). Archivos tocados:
-`src/tab_stop.rs`, `src/view.rs`, `src/window.rs` y `src/text_system/line_layout.rs`.
+Copia de `gpui-pre` 0.3.12 (crates.io) con dos cambios de rendimiento y uno de
+accesibilidad. Sólo incluye lo necesario para compilar la librería (sin ejemplos, tests ni
+benchmarks). Archivos tocados: `src/tab_stop.rs`, `src/view.rs`, `src/window.rs`,
+`src/text_system/line_layout.rs` y `src/elements/div.rs`.
 
 ## 1. Registro de elementos enfocables (`tab_stop.rs`)
 
@@ -47,9 +48,16 @@ Lo comprueban los tests `live_tick_only_rebuilds_the_live_stats` (sólo se rehac
 columnas que cambian) y `a_reused_dock_column_keeps_its_clicks` (una columna reutilizada
 mientras se rehace el panel sigue recibiendo clics y abre su menú).
 
+## 3. Nombre accesible de cualquier elemento interactivo (`div.rs`)
+
+`aria_label` sólo está en `StatefulInteractiveElement`, y los `Button` de gpui-component
+implementan `InteractiveElement` a secas: un botón con sólo un icono no tiene nombre para
+VoiceOver. `Interactivity::set_aria_label` deja ponérselo desde fuera; Midulive lo usa en
+`ui::a11y::Accessible` para que cada botón de icono lea lo mismo que su tooltip.
+
 ## Al actualizar gpui-kit
 
 Si gpui-kit pasa a otra versión de `gpui-pre`, el parche deja de aplicarse (cargo avisa de
 que no se usa). Borra `vendor/gpui-pre` y la sección `[patch.crates-io]` de `Cargo.toml`, o
 vuelve a copiar la nueva versión y aplica de nuevo los cambios (buscan «Midulive» en los
-comentarios de `view.rs`, `window.rs` y `line_layout.rs`, y `tab_stop.rs` entero).
+comentarios de `view.rs`, `window.rs`, `line_layout.rs` y `div.rs`, y `tab_stop.rs` entero).

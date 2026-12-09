@@ -7,7 +7,6 @@
 //! se suman.
 
 use super::api::{self, Client};
-use crate::i18n::tr;
 use crossbeam_channel::{Receiver, Sender};
 use serde_json::Value;
 use std::collections::{HashSet, VecDeque};
@@ -169,7 +168,7 @@ pub fn connect(client: Arc<Client>, events: async_channel::Sender<Event>) -> Cha
         });
     if let Err(e) = spawned {
         log::error!("Chat de YouTube: no se pudo crear su hilo: {e}");
-        let _ = report.try_send(Event::Status(Status::Error(trf!("sin hilo para el chat: {e}", "could not start the chat thread: {e}"))));
+        let _ = report.try_send(Event::Status(Status::Error(tr!("common.could_not_start_the_chat", { e }))));
     }
     handle
 }
@@ -280,7 +279,9 @@ impl Poller {
     /// Envía a todos los chats; el mensaje propio se muestra una sola vez.
     fn send(&mut self, live_chat_ids: &[String], text: &str) {
         if live_chat_ids.is_empty() {
-            self.emit(Event::SendFailed(tr("No hay ningún directo activo en YouTube", "There is no active stream on YouTube").into()));
+            self.emit(Event::SendFailed(
+                tr!("youtube.chat.there_is_no_active_stream").into(),
+            ));
             return;
         }
         let mut shown = false;
@@ -474,7 +475,9 @@ impl Poller {
             }
         }
         if page.offline {
-            self.emit(Event::Notice(tr("El directo de YouTube ha terminado", "The YouTube stream has ended").into()));
+            self.emit(Event::Notice(
+                tr!("youtube.chat.the_youtube_stream_has_ended").into(),
+            ));
             return Poll::Ended;
         }
         chat.page_token = page.next_page_token.or(chat.page_token.take());
@@ -488,8 +491,7 @@ impl Poller {
         let Some(first) = chats.first() else { return };
         let title = match chats.len() {
             1 => first.broadcast.title.clone(),
-            2 => trf!("{} (+1 directo)", "{} (+1 stream)", first.broadcast.title),
-            n => trf!("{} (+{} directos)", "{} (+{} streams)", first.broadcast.title, n - 1),
+            n => tr!("youtube.chat.streams", { title: first.broadcast.title, count: n - 1 }),
         };
         self.emit(Event::Status(Status::Live { title }));
     }
@@ -561,7 +563,9 @@ pub fn parse_item(item: &Value) -> Option<Event> {
             let banned = text(&snippet["userBannedDetails"]["bannedUserDetails"]["channelId"]);
             (!banned.is_empty()).then_some(Event::Banned(banned))
         }
-        "chatEndedEvent" => Some(Event::Notice(tr("El chat de YouTube ha terminado", "The YouTube chat has ended").into())),
+        "chatEndedEvent" => Some(Event::Notice(
+            tr!("youtube.chat.the_youtube_chat_has_ended").into(),
+        )),
         _ => None,
     }
 }

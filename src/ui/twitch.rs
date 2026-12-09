@@ -1,11 +1,11 @@
 //! Twitch en la interfaz: la sesión (entidad `Twitch`) y el bloque «Conectar
 //! con Twitch» de Ajustes → Emisión. Sus mensajes van al chat combinado.
 
+use super::a11y::Hint as _;
 use super::chat::{self as combined, Badge, BadgeKey, Chat, Line};
 use super::main_view::MainView;
 use super::{AppIcon, palette};
 use crate::config::{Destination, Platform, TwitchAccount, TwitchAlertEvent};
-use crate::i18n::tr;
 use crate::twitch::chat::{ChatEvent, ChatMessage, ChatStatus, NoticeKind};
 use crate::twitch::commands::{self, Command};
 use crate::twitch::{self, api, chat};
@@ -31,18 +31,18 @@ const VIEWERS_EVERY: Duration = Duration::from_secs(20);
 /// con su nombre en el idioma de la interfaz.
 pub fn languages() -> [(&'static str, &'static str); 12] {
     [
-        ("es", tr("Español", "Spanish")),
-        ("en", tr("Inglés", "English")),
-        ("ca", tr("Catalán", "Catalan")),
-        ("pt", tr("Portugués", "Portuguese")),
-        ("fr", tr("Francés", "French")),
-        ("de", tr("Alemán", "German")),
-        ("it", tr("Italiano", "Italian")),
-        ("ja", tr("Japonés", "Japanese")),
-        ("ko", tr("Coreano", "Korean")),
-        ("zh", tr("Chino", "Chinese")),
-        ("ru", tr("Ruso", "Russian")),
-        ("other", tr("Otro", "Other")),
+        ("es", tr!("ui.twitch.spanish")),
+        ("en", tr!("ui.twitch.english")),
+        ("ca", tr!("ui.twitch.catalan")),
+        ("pt", tr!("ui.twitch.portuguese")),
+        ("fr", tr!("ui.twitch.french")),
+        ("de", tr!("ui.twitch.german")),
+        ("it", tr!("ui.twitch.italian")),
+        ("ja", tr!("ui.twitch.japanese")),
+        ("ko", tr!("ui.twitch.korean")),
+        ("zh", tr!("ui.twitch.chinese")),
+        ("ru", tr!("ui.twitch.russian")),
+        ("other", tr!("ui.twitch.other")),
     ]
 }
 
@@ -56,7 +56,9 @@ pub async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> +
     std::thread::Builder::new().name("twitch-api".into()).spawn(move || {
         let _ = tx.send_blocking(f());
     })?;
-    rx.recv().await.map_err(|_| anyhow!(tr("La petición a Twitch se interrumpió", "The request to Twitch was interrupted")))?
+    rx.recv().await.map_err(|_| {
+        anyhow!(tr!("ui.twitch.the_request_to_twitch_was"))
+    })?
 }
 
 /// Cola compartida con 2 hilos dedicados para descargar insignias y emojis sin abrir
@@ -174,7 +176,7 @@ impl Twitch {
             // Sin Client ID no se puede usar la sesión guardada: se ofrece volver a conectar.
             self.user = Some(user);
             self.expired = true;
-            self.chat_status = ChatStatus::Disconnected(tr("falta el Client ID de Twitch", "Twitch Client ID missing").into());
+            self.chat_status = ChatStatus::Disconnected(tr!("ui.twitch.twitch_client_id_missing").into());
             cx.notify();
             return;
         };
@@ -360,8 +362,7 @@ impl Twitch {
     pub fn begin_login(&mut self, cx: &mut Context<Self>) {
         let Some(client_id) = twitch::client_id() else {
             self.login = Login::Failed(
-                tr("Falta el Client ID de Twitch (MIDULIVE_TWITCH_CLIENT_ID).", "Twitch Client ID missing (MIDULIVE_TWITCH_CLIENT_ID).")
-                    .into(),
+                tr!("ui.twitch.twitch_client_id_missing_midulive").into(),
             );
             cx.notify();
             return;
@@ -415,11 +416,7 @@ impl Twitch {
         let name = user.display_name.clone();
         self.begin_session(client, user, true, cx);
         self.toast(
-            Notification::success(trf!(
-                "Conectado como {name}. La clave de emisión ya está configurada.",
-                "Connected as {name}. The stream key is already set up."
-            ))
-                .title("Twitch"),
+            Notification::success(tr!("ui.twitch.connected_as_the_stream_key", { name })).title("Twitch"),
             cx,
         );
     }
@@ -574,7 +571,9 @@ impl Twitch {
                 ChatEvent::Clear(None) => {
                     flush(&self.chat, &mut lines, cx);
                     self.mark_deleted(|_| true, cx);
-                    lines.push(Line::Notice(tr("Un moderador ha vaciado el chat de Twitch", "A moderator cleared the Twitch chat").into()));
+                    lines.push(Line::Notice(
+                        tr!("ui.twitch.a_moderator_cleared_the_twitch").into(),
+                    ));
                 }
                 ChatEvent::Delete(id) => {
                     flush(&self.chat, &mut lines, cx);
@@ -639,7 +638,7 @@ impl Twitch {
             return false;
         }
         if !chat.send(if action { format!("/me {text}") } else { text.to_string() }) {
-            self.push(Line::Error(tr("Twitch: no se pudo encolar el mensaje", "Twitch: couldn't queue the message").into()), cx);
+            self.push(Line::Error(tr!("ui.twitch.twitch_couldnt_queue_the_message").into()), cx);
             return false;
         }
         let me = self.me.clone().unwrap_or_else(|| Me {
@@ -667,7 +666,7 @@ impl Twitch {
 
     fn run_command(&mut self, command: Command, cx: &mut Context<Self>) {
         let (Some(client), Some(user)) = (self.client.clone(), self.user.clone()) else {
-            self.push(Line::Error(tr("Vuelve a conectar Twitch para usar los comandos", "Reconnect Twitch to use commands").into()), cx);
+            self.push(Line::Error(tr!("ui.twitch.reconnect_twitch_to_use_commands").into()), cx);
             cx.notify();
             return;
         };
@@ -858,7 +857,7 @@ impl Twitch {
                         this.channel = Some(info);
                         this.channel_revision += 1;
                         this.sync_tokens(cx);
-                        this.toast(Notification::success(tr("Información del stream actualizada", "Stream info updated")).title("Twitch"), cx);
+                        this.toast(Notification::success(tr!("ui.twitch.stream_info_updated")).title("Twitch"), cx);
                     }
                     Err(e) => {
                         this.channel_error = Some(format!("{e:#}"));
@@ -901,17 +900,17 @@ async fn run_login(
         true
     })?;
     if !still_active {
-        bail!(tr("Cancelado", "Cancelled"));
+        bail!(tr!("ui.twitch.cancelled"));
     }
     let deadline = Instant::now() + Duration::from_secs(code.expires_in.max(60));
     let interval = Duration::from_secs(code.interval.clamp(1, 30));
     let tokens = loop {
         cx.background_executor().timer(interval).await;
         if !this.update(cx, |this, _| this.login_attempt == attempt)? {
-            bail!(tr("Cancelado", "Cancelled"));
+            bail!(tr!("ui.twitch.cancelled"));
         }
         if Instant::now() > deadline {
-            bail!(tr("El código ha caducado. Vuelve a intentarlo.", "The code has expired. Try again."));
+            bail!(tr!("common.the_code_has_expired_try"));
         }
         let (id, device_code) = (client_id.clone(), code.device_code.clone());
         match blocking(move || api::poll_device(&id, &device_code)).await? {
@@ -1022,13 +1021,7 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
         return div()
             .text_xs()
             .text_color(muted)
-            .child(tr(
-                "Para iniciar sesión con Twitch hace falta el Client ID de una aplicación registrada en \
-                 dev.twitch.tv/console (tipo de cliente «Público»), en MIDULIVE_TWITCH_CLIENT_ID o, al compilar, en .env.local.",
-                "Signing in with Twitch requires the Client ID of an app registered at \
-                 dev.twitch.tv/console (client type “Public”), in MIDULIVE_TWITCH_CLIENT_ID or, at build time, in .env.local.",
-            ))
-            .into_any_element();
+            .child(tr!("ui.twitch.signing_in_with_twitch_requires")).into_any_element();
     }
     // Con la sesión caducada, al volver a conectar se muestra el proceso de inicio de sesión.
     let relogging = (t.expired || t.missing_scopes) && t.login != Login::Idle;
@@ -1036,23 +1029,20 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
         let (color, title, detail) = if t.expired {
             (
                 palette::warn(),
-                trf!("La sesión de {} ha caducado", "{}'s session has expired", user.display_name),
-                tr("Vuelve a conectar para usar el chat y la información del stream.", "Reconnect to use the chat and stream info."),
+                tr!("ui.twitch.s_session_has_expired", { user: user.display_name }),
+                tr!("ui.twitch.reconnect_to_use_the_chat"),
             )
         } else if t.missing_scopes {
             (
                 palette::warn(),
-                trf!("Conectado como {}", "Connected as {}", user.display_name),
-                tr(
-                    "Vuelve a conectar para conceder los permisos de los comandos del chat (/ban, /slow, /raid…).",
-                    "Reconnect to grant the permissions for chat commands (/ban, /slow, /raid…).",
-                ),
+                tr!("ui.twitch.connected_as", { user: user.display_name }),
+                tr!("ui.twitch.reconnect_to_grant_the_permissions"),
             )
         } else {
             (
                 palette::ok(),
-                trf!("Conectado como {}", "Connected as {}", user.display_name),
-                tr("La clave de emisión se obtiene de tu cuenta.", "The stream key comes from your account."),
+                tr!("ui.twitch.connected_as", { user: user.display_name }),
+                tr!("ui.twitch.the_stream_key_comes_from"),
             )
         };
         let show_panel = {
@@ -1068,7 +1058,7 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
             let main = main.clone();
             h_flex()
                 .gap_2()
-                .child(div().flex_1().text_sm().child(tr("Mostrar las insignias de Twitch en el chat", "Show Twitch badges in the chat")))
+                .child(div().flex_1().text_sm().child(tr!("ui.twitch.show_twitch_badges_in_the")))
                 .child(Switch::new("twitch-badges").small().checked(main.read(cx).config.ui.twitch_badges).on_change(
                     move |on, _, cx| {
                         let on = *on;
@@ -1090,7 +1080,10 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
             )
             .when(t.expired || t.missing_scopes, |el| {
                 el.child(
-                    Button::new("twitch-relogin").primary().small().label(tr("Volver a conectar", "Reconnect")).on_click(act(Twitch::begin_login)),
+                    Button::new("twitch-relogin")
+                        .primary()
+                        .small()
+                        .label(tr!("common.reconnect")).on_click(act(Twitch::begin_login)),
                 )
             })
             .when(!t.expired, |el| {
@@ -1099,11 +1092,15 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                         .ghost()
                         .small()
                         .icon(lucide("panel-right"))
-                        .tooltip(tr("Mostrar el panel de Twitch", "Show the Twitch panel"))
-                        .on_click(show_panel),
+                        .hint(tr!("ui.twitch.show_the_twitch_panel")).on_click(show_panel),
                 )
             })
-            .child(Button::new("twitch-logout").ghost().small().label(tr("Desconectar", "Disconnect")).on_click(act(Twitch::logout)));
+            .child(
+                Button::new("twitch-logout")
+                    .ghost()
+                    .small()
+                    .label(tr!("common.disconnect")).on_click(act(Twitch::logout)),
+            );
         return v_flex().gap_2().child(status).child(badges).into_any_element();
     }
     let connect = |label: &'static str| {
@@ -1115,16 +1112,12 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
             .child(
                 h_flex()
                     .gap_3()
-                    .child(connect(tr("Conectar con Twitch", "Connect to Twitch")))
-                    .child(
+                    .child(connect(tr!("ui.twitch.connect_to_twitch"))).child(
                         div()
                             .flex_1()
                             .text_xs()
                             .text_color(muted)
-                            .child(tr(
-                                "Configura la clave sola y abre el chat y la información del stream. O pega la clave a mano:",
-                                "Sets up the stream key for you and opens the chat and stream info. Or paste the key manually:",
-                            )),
+                            .child(tr!("ui.twitch.sets_up_the_stream_key")),
                     ),
             )
             .when_some(
@@ -1136,7 +1129,7 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
             )
             .into_any_element(),
         Login::Requesting => h_flex()
-            .child(Button::new("twitch-login").primary().small().loading(true).label(tr("Conectando con Twitch…", "Connecting to Twitch…")).disabled(true))
+            .child(Button::new("twitch-login").primary().small().loading(true).label(tr!("ui.twitch.connecting_to_twitch")).disabled(true))
             .into_any_element(),
         Login::Waiting { user_code, uri } => {
             let (code, uri) = (user_code.clone(), uri.clone());
@@ -1146,38 +1139,30 @@ pub fn settings_block(twitch: &Entity<Twitch>, main: &Entity<MainView>, cx: &App
                 .py_2p5()
                 .rounded(theme.radius)
                 .bg(palette::accent().opacity(0.1))
-                .child(div().text_sm().child(tr(
-                    "Autoriza Midulive en la pestaña que se ha abierto en tu navegador.",
-                    "Authorize Midulive in the tab that opened in your browser.",
-                )))
-                .child(
+                .child(div().text_sm().child(tr!("ui.twitch.authorize_midulive_in_the_tab"))).child(
                     h_flex()
                         .gap_3()
-                        .child(div().text_xs().text_color(muted).child(tr("Si te lo pide, introduce el código:", "If asked, enter the code:")))
+                        .child(div().text_xs().text_color(muted).child(tr!("ui.twitch.if_asked_enter_the_code")))
                         .child(div().text_lg().font_bold().font_family("Menlo").child(code.clone())),
                 )
                 .child(
                     h_flex()
                         .gap_2()
                         .child(
-                            Button::new("twitch-open").outline().small().icon(lucide("external-link")).label(tr("Abrir de nuevo", "Open again")).on_click(
+                            Button::new("twitch-open").outline().small().icon(lucide("external-link")).label(tr!("common.open_again")).on_click(
                                 move |_, _, cx| cx.open_url(&uri),
                             ),
                         )
-                        .child(Button::new("twitch-copy").ghost().small().icon(IconName::Copy).label(tr("Copiar código", "Copy code")).on_click(
+                        .child(Button::new("twitch-copy").ghost().small().icon(IconName::Copy).label(tr!("ui.twitch.copy_code")).on_click(
                             move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(code.clone())),
                         ))
                         .child(div().flex_1())
-                        .child(Button::new("twitch-cancel").ghost().small().label(tr("Cancelar", "Cancel")).on_click(act(Twitch::cancel_login))),
+                        .child(Button::new("twitch-cancel").ghost().small().label(tr!("common.cancel")).on_click(act(Twitch::cancel_login))),
                 )
                 .into_any_element()
         }
         Login::Finishing => status_box(palette::accent(), cx)
-            .child(div().text_sm().child(tr(
-                "Autorizado. Obteniendo tu canal y la clave de emisión…",
-                "Authorized. Getting your channel and stream key…",
-            )))
-            .into_any_element(),
+            .child(div().text_sm().child(tr!("common.authorized_getting_your_channel_and"))).into_any_element(),
     }
 }
 

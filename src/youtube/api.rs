@@ -2,7 +2,6 @@
 //! la parte de la API de YouTube que usa Midulive. Todo es bloqueante.
 
 use super::pkce::{Pkce, random_state};
-use crate::i18n::tr;
 use crate::twitch::http::{self, Body, Response, encode, form};
 use anyhow::{Context, Result, anyhow, bail};
 use parking_lot::Mutex;
@@ -25,10 +24,7 @@ pub struct NeedsLogin;
 
 impl std::fmt::Display for NeedsLogin {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(tr(
-            "La sesión de YouTube ha caducado: vuelve a conectar tu cuenta",
-            "Your YouTube session has expired: reconnect your account",
-        ))
+        f.write_str(tr!("youtube.api.your_youtube_session_has_expired"))
     }
 }
 
@@ -49,14 +45,8 @@ pub struct ApiError {
 impl std::fmt::Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.reason.as_str() {
-            "quotaExceeded" | "dailyLimitExceeded" => f.write_str(tr(
-                "Se ha agotado la cuota diaria de la API de YouTube (se renueva a medianoche, hora del Pacífico)",
-                "The daily YouTube API quota has run out (it resets at midnight Pacific Time)",
-            )),
-            "liveStreamingNotEnabled" => f.write_str(tr(
-                "Tu canal no tiene activadas las emisiones en directo (YouTube Studio)",
-                "Live streaming is not enabled on your channel (YouTube Studio)",
-            )),
+            "quotaExceeded" | "dailyLimitExceeded" => f.write_str(tr!("youtube.api.the_daily_youtube_api_quota")),
+            "liveStreamingNotEnabled" => f.write_str(tr!("youtube.api.live_streaming_is_not_enabled")),
             _ => write!(f, "{} ({})", self.message, self.status),
         }
     }
@@ -119,9 +109,9 @@ fn token_request(fields: &[(&str, &str)]) -> Result<Tokens> {
         Ok(e) if e.error == "invalid_grant" => Err(NeedsLogin.into()),
         Ok(e) => bail!(
             "{}",
-            trf!("Google rechazó el inicio de sesión: {} {}", "Google rejected the sign-in: {} {}", e.error, e.error_description)
+            tr!("youtube.api.sign_in_rejected_with_error", { error: e.error, description: e.error_description })
         ),
-        Err(_) => bail!("{}", trf!("Google rechazó el inicio de sesión ({})", "Google rejected the sign-in ({})", resp.status)),
+        Err(_) => bail!("{}", tr!("youtube.api.sign_in_rejected_with_status", { status: resp.status })),
     }
 }
 
@@ -143,10 +133,7 @@ pub struct Authorization {
 
 impl Authorization {
     pub fn start(client_id: &str) -> Result<Self> {
-        let listener = TcpListener::bind(("127.0.0.1", 0)).context(tr(
-            "No se pudo abrir el puerto local para el inicio de sesión",
-            "Could not open the local port for sign-in",
-        ))?;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).context(tr!("youtube.api.could_not_open_the_local"))?;
         listener.set_nonblocking(true)?;
         let redirect_uri = format!("http://127.0.0.1:{}", listener.local_addr()?.port());
         let (pkce, state) = (Pkce::new(), random_state());
@@ -179,10 +166,10 @@ impl Authorization {
         let deadline = Instant::now() + Duration::from_secs(10 * 60);
         loop {
             if cancel.load(Ordering::Relaxed) {
-                bail!("{}", tr("Cancelado", "Canceled"));
+                bail!("{}", tr!("youtube.api.canceled"));
             }
             if Instant::now() > deadline {
-                bail!("{}", tr("No se completó el inicio de sesión a tiempo. Vuelve a intentarlo.", "Sign-in was not completed in time. Try again."));
+                bail!("{}", tr!("youtube.api.sign_in_was_not_completed"));
             }
             match self.listener.accept() {
                 Ok((stream, _)) => {
@@ -248,8 +235,8 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "400 Bad Request",
-            tr("Petición no válida", "Invalid request"),
-            tr("Vuelve a Midulive e inténtalo de nuevo.", "Go back to Midulive and try again."),
+            tr!("youtube.api.invalid_request"),
+            tr!("youtube.api.go_back_to_midulive_and"),
         );
         return Ok(None);
     }
@@ -257,19 +244,19 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         respond(
             &mut stream,
             "200 OK",
-            tr("No se ha conectado YouTube", "YouTube was not connected"),
-            tr("Puedes cerrar esta pestaña.", "You can close this tab."),
+            tr!("youtube.api.youtube_was_not_connected"),
+            tr!("youtube.api.you_can_close_this_tab"),
         );
         if error == "access_denied" {
-            bail!("{}", tr("Has rechazado el acceso en Google.", "You denied access on Google."));
+            bail!("{}", tr!("youtube.api.you_denied_access_on_google"));
         }
-        bail!("{}", trf!("Google devolvió un error: {error}", "Google returned an error: {error}"));
+        bail!("{}", tr!("youtube.api.google_returned_an_error", { error }));
     }
     respond(
         &mut stream,
         "200 OK",
-        tr("YouTube conectado", "YouTube connected"),
-        tr("Ya puedes cerrar esta pestaña y volver a Midulive.", "You can now close this tab and go back to Midulive."),
+        tr!("youtube.api.youtube_connected"),
+        tr!("youtube.api.you_can_now_close_this"),
     );
     Ok(code)
 }
@@ -498,7 +485,9 @@ impl Client {
 
     pub fn channel(&self) -> Result<Channel> {
         let data = self.call("GET", "/channels?part=snippet&mine=true", None)?;
-        let item = data["items"].get(0).ok_or_else(|| anyhow!(tr("Esta cuenta de Google no tiene canal de YouTube", "This Google account has no YouTube channel")))?;
+        let item = data["items"].get(0).ok_or_else(|| {
+            anyhow!(tr!("youtube.api.this_google_account_has_no"))
+        })?;
         Ok(Channel {
             id: item["id"].as_str().unwrap_or_default().to_string(),
             title: item["snippet"]["title"].as_str().unwrap_or_default().to_string(),
@@ -509,10 +498,7 @@ impl Client {
     pub fn ingest(&self) -> Result<Ingest> {
         let data = self.call("GET", "/liveStreams?part=snippet,cdn&mine=true&maxResults=50", None)?;
         pick_ingest(&data).ok_or_else(|| {
-            anyhow!(tr(
-                "No hay ninguna clave de emisión: crea una en YouTube Studio → Emitir en directo",
-                "There is no stream key: create one in YouTube Studio → Go live",
-            ))
+            anyhow!(tr!("youtube.api.there_is_no_stream_key"))
         })
     }
 

@@ -6,7 +6,6 @@ use super::twitch::Twitch;
 use super::{AppIcon, palette};
 use crate::config::{ChatHighlight, ChatMessage, Platform, UiSettings};
 use crate::engine::Engine;
-use crate::i18n::tr;
 use gpui_kit::component::message_scroller::MessageScrollerState;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex};
@@ -591,10 +590,10 @@ fn badge_element(id: usize, badge: &Badge, twitch: &Twitch, scale: f32) -> Optio
             let (image, title) = twitch.badge(key)?;
             badge_box(id, title, scale).when_some(image, |el, image| el.child(img(image).size_full())).into_any_element()
         }
-        Badge::Owner => role(AppIcon::Radio.icon(), 0xCC0000, tr("Propietario del canal", "Channel owner")),
-        Badge::Moderator => role(AppIcon::Wrench.icon(), 0x5E84F1, tr("Moderador", "Moderator")),
-        Badge::Member => role(Icon::new(gpui_kit::component::IconName::Star), 0x2BA640, tr("Miembro", "Member")),
-        Badge::Verified => role(AppIcon::BadgeCheck.icon(), 0x606060, tr("Verificado", "Verified")),
+        Badge::Owner => role(AppIcon::Radio.icon(), 0xCC0000, tr!("ui.chat.channel_owner")),
+        Badge::Moderator => role(AppIcon::Wrench.icon(), 0x5E84F1, tr!("ui.chat.moderator")),
+        Badge::Member => role(Icon::new(gpui_kit::component::IconName::Star), 0x2BA640, tr!("ui.chat.member")),
+        Badge::Verified => role(AppIcon::BadgeCheck.icon(), 0x606060, tr!("ui.chat.verified")),
     })
 }
 
@@ -670,7 +669,11 @@ fn message_text(chat: &Chat, message: &Message, deleted: bool, muted: Hsla) -> A
     // Sobre el fondo de un Super Chat todo va de su color.
     let paid: Option<Hsla> = message.super_chat.as_ref().filter(|_| !deleted).map(|paid| rgb(paid.color).into());
     let color = paid.unwrap_or_else(|| name_color(message));
-    let body = if deleted { tr("mensaje eliminado", "message deleted") } else { message.text.as_str() };
+    let body = if deleted {
+        tr!("ui.chat.message_deleted")
+    } else {
+        message.text.as_str()
+    };
     let separator = match message.action {
         _ if body.is_empty() => "",
         true => " ",

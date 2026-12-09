@@ -1,5 +1,6 @@
 //! Interfaz GPUI: arranque de la app, tema, recursos y utilidades compartidas.
 
+mod a11y;
 mod about;
 mod clipboard;
 mod dialogs;
@@ -18,8 +19,8 @@ mod mouse_tests;
 #[cfg(test)]
 mod ui_tests;
 
+use crate::i18n::Decimal;
 use crate::config::{Config, Platform};
-use crate::i18n::tr;
 use gpui_kit::component::{Icon, Sizable as _, Theme, ThemeMode, TitleBar};
 use gpui_kit::*;
 use std::borrow::Cow;
@@ -305,64 +306,65 @@ fn bind_keys(cx: &mut App) {
 pub fn set_menus(cx: &mut App) {
     cx.set_menus([
         Menu::new("Midulive").items([
-            MenuItem::action(tr("Acerca de Midulive", "About Midulive"), ShowAbout),
+            MenuItem::action(tr!("ui.about_midulive"), ShowAbout),
             MenuItem::separator(),
-            MenuItem::action(tr("Ajustes…", "Settings…"), OpenSettings),
+            MenuItem::action(tr!("ui.settings_menu"), OpenSettings),
             MenuItem::separator(),
-            MenuItem::action(tr("Salir de Midulive", "Quit Midulive"), Quit),
+            MenuItem::action(tr!("ui.quit_midulive"), Quit),
         ]),
-        Menu::new(tr("Edición", "Edit")).items([
-            MenuItem::action(tr("Deshacer", "Undo"), Undo),
-            MenuItem::action(tr("Rehacer", "Redo"), Redo),
+        Menu::new(tr!("ui.edit")).items([
+            MenuItem::action(tr!("ui.undo"), Undo),
+            MenuItem::action(tr!("ui.redo"), Redo),
             MenuItem::separator(),
-            MenuItem::action(tr("Copiar escena o fuente", "Copy Scene or Source"), CopyItem),
-            MenuItem::action(tr("Pegar", "Paste"), PasteItem),
+            MenuItem::action(tr!("ui.copy_scene_or_source"), CopyItem),
+            MenuItem::action(tr!("common.paste"), PasteItem),
         ]),
-        Menu::new(tr("Emisión", "Stream")).items([
-            MenuItem::action(tr("Iniciar / detener transmisión", "Start / Stop Streaming"), ToggleStream),
-            MenuItem::action(tr("Iniciar / detener grabación", "Start / Stop Recording"), ToggleRecord),
+        Menu::new(tr!("common.stream")).items([
+            MenuItem::action(tr!("ui.start_stop_streaming"), ToggleStream),
+            MenuItem::action(tr!("ui.start_stop_recording"), ToggleRecord),
             MenuItem::separator(),
-            MenuItem::action(tr("Mostrar / ocultar panel de chat", "Show / Hide Chat Panel"), ToggleChatPanel),
+            MenuItem::action(tr!("ui.show_hide_chat_panel"), ToggleChatPanel),
         ]),
     ]);
 }
 
 pub fn run() {
-    gpui_kit::application().with_assets(AppAssets).with_quit_mode(QuitMode::LastWindowClosed).run(
-        |cx: &mut App| {
-            gpui_kit::init(cx);
-            apply_theme(cx);
-            bind_keys(cx);
-            // El idioma del sistema antes de cargar: una configuración nueva crea
-            // su escena por defecto con el nombre en ese idioma.
-            crate::i18n::apply(crate::i18n::Language::System);
-            let config = Config::load();
-            crate::i18n::apply(config.ui.language);
-            set_menus(cx);
-            let bounds = Bounds::centered(None, size(px(1320.), px(860.)), cx);
-            let opened = gpui_kit::open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    window_min_size: Some(size(px(1040.), px(640.))),
-                    titlebar: Some(TitlebarOptions {
-                        // gpui-component coloca los semáforos para una barra de 34 px (y = 9);
-                        // la nuestra es más alta, así que los bajamos para centrarlos.
-                        traffic_light_position: Some(point(px(9.), px(9. + (main_view::TOP_HEIGHT - 34.) / 2.))),
-                        ..TitleBar::title_bar_options()
-                    }),
-                    ..TitleBar::window_options()
-                },
-                cx,
-                |window, cx| cx.new(|cx| main_view::Shell::new(config, window, cx)),
+    gpui_kit::application().with_assets(AppAssets).with_quit_mode(QuitMode::LastWindowClosed).run(|cx: &mut App| {
+        gpui_kit::init(cx);
+        apply_theme(cx);
+        bind_keys(cx);
+        // El idioma del sistema antes de cargar: una configuración nueva crea
+        // su escena por defecto con el nombre en ese idioma.
+        crate::i18n::apply(crate::i18n::Language::System);
+        let config = Config::load();
+        crate::i18n::apply(config.ui.language);
+        set_menus(cx);
+        let bounds = Bounds::centered(None, size(px(1320.), px(860.)), cx);
+        let opened = gpui_kit::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(1040.), px(640.))),
+                titlebar: Some(TitlebarOptions {
+                    // gpui-component coloca los semáforos para una barra de 34 px (y = 9);
+                    // la nuestra es más alta, así que los bajamos para centrarlos.
+                    traffic_light_position: Some(point(px(9.), px(9. + (main_view::TOP_HEIGHT - 34.) / 2.))),
+                    ..TitleBar::title_bar_options()
+                }),
+                ..TitleBar::window_options()
+            },
+            cx,
+            |window, cx| cx.new(|cx| main_view::Shell::new(config, window, cx)),
+        );
+        if let Err(error) = opened {
+            eprintln!(
+                "{}",
+                tr!("ui.could_not_open_the_window", { error: format!("{error:#}") })
             );
-            if let Err(error) = opened {
-                eprintln!("{}", trf!("No se pudo abrir la ventana: {error:#}", "Could not open the window: {error:#}"));
-                cx.quit();
-                return;
-            }
-            cx.activate(true);
-        },
-    );
+            cx.quit();
+            return;
+        }
+        cx.activate(true);
+    });
 }
 
 /// Cifras de ancho fijo (OpenType `tnum`): un contador que cambia no mueve lo
@@ -375,13 +377,13 @@ pub fn tabular_figures() -> FontFeatures {
 /// la barra de estado no baile cuando cambian las cifras. Con
 /// [`tabular_figures`], basta con que la plantilla tenga tantos dígitos como el
 /// valor más largo esperado.
-pub fn steady(text: impl Into<SharedString>, template: &'static str) -> Div {
+pub fn steady(text: impl Into<SharedString>, template: impl Into<SharedString>) -> Div {
     div()
         .flex()
         .flex_col()
         .whitespace_nowrap()
         // Sin alto ni pintura: sólo aporta su ancho.
-        .child(div().h_0().overflow_hidden().child(template))
+        .child(div().h_0().overflow_hidden().child(template.into()))
         .child(text.into())
 }
 
@@ -393,7 +395,11 @@ pub fn format_clock(secs: u64) -> String {
 pub fn format_bytes(bytes: u64) -> String {
     const MB: f64 = 1024.0 * 1024.0;
     let b = bytes as f64;
-    if b >= 1024.0 * MB { format!("{:.2} GB", b / (1024.0 * MB)) } else { format!("{:.1} MB", b / MB) }
+    if b >= 1024.0 * MB {
+        format!("{} GB", Decimal::new(b / (1024.0 * MB), 2))
+    } else {
+        format!("{} MB", Decimal::new(b / MB, 1))
+    }
 }
 
 /// Acepta "#RRGGBB", "RRGGBB" o "#RGB".
@@ -417,8 +423,9 @@ mod tests {
     #[core::prelude::v1::test]
     fn formats() {
         assert_eq!(format_clock(3723), "01:02:03");
-        assert_eq!(format_bytes(5 * 1024 * 1024), "5.0 MB");
-        assert_eq!(format_bytes(3 * 1024 * 1024 * 1024), "3.00 GB");
+        // Los tests corren en español: coma decimal.
+        assert_eq!(format_bytes(5 * 1024 * 1024), "5,0 MB");
+        assert_eq!(format_bytes(3 * 1024 * 1024 * 1024), "3,00 GB");
     }
 
     #[core::prelude::v1::test]

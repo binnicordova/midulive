@@ -14,8 +14,8 @@ pub enum Clip {
 impl Clip {
     pub fn label(&self) -> String {
         match self {
-            Clip::Scene(scene) => trf!("Escena «{}»", "Scene “{}”", scene.name),
-            Clip::Source(source) => trf!("Fuente «{}»", "Source “{}”", source.name),
+            Clip::Scene(scene) => tr!("ui.clipboard.scene", { scene: scene.name }),
+            Clip::Source(source) => tr!("ui.clipboard.source", { source: source.name }),
         }
     }
 }
@@ -30,7 +30,13 @@ pub fn unique_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
     }
     let base = strip_copy_suffix(name);
     (1..)
-        .map(|n| if n == 1 { trf!("{base} (copia)", "{base} (copy)") } else { trf!("{base} (copia {n})", "{base} (copy {n})") })
+        .map(|n| {
+            if n == 1 {
+                tr!("ui.clipboard.copy_name", { base })
+            } else {
+                tr!("ui.clipboard.copy_name_numbered", { base, n })
+            }
+        })
         .find(|candidate| !taken(candidate))
         .expect("siempre hay un nombre libre")
 }

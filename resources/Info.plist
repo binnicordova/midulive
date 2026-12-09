@@ -38,6 +38,11 @@
 	<array>
 		<string>en</string>
 		<string>es</string>
+		<string>fr</string>
+		<string>pt</string>
+		<string>ru</string>
+		<string>de</string>
+		<string>ja</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Midulive uses the camera as a video source for your streams and recordings.</string>

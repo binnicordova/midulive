@@ -2,12 +2,12 @@
 //! composición y la codificación van de verdad por GPU / hardware o han caído
 //! a la CPU, y qué hacer para arreglarlo.
 
+use crate::i18n::Percent;
 use super::main_view::MainView;
 use super::{palette, settings};
 use crate::config::EncoderKind;
 use crate::engine::Stats;
 use crate::engine::gpu::{self, EncoderStatus, Finding, Fix, Level, Renderer, Thermal};
-use crate::i18n::tr;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex};
@@ -39,17 +39,13 @@ pub fn status_item(main: &Entity<MainView>, cx: &App) -> Stateful<Div> {
     let found = findings(s, m.config.output.encoder);
     let level = gpu::level(&found);
     let text = match (&s.gpu.renderer, s.gpu.utilization) {
-        (Renderer::Failed, _) => tr("GPU: sin Metal", "GPU: no Metal").to_string(),
-        (_, Some(u)) => trf!("GPU {u:.0} %", "GPU {u:.0}%"),
+        (Renderer::Failed, _) => tr!("ui.gpu.gpu_no_metal").to_string(),
+        (_, Some(u)) => tr!("ui.gpu.gpu", { u: Percent::new(u.into(), 0) }),
         (_, None) => "GPU".to_string(),
     };
     let tooltip = match found.first() {
-        Some(f) => trf!("{}\nHaz clic para ver por qué y cómo arreglarlo.", "{}\nClick to see why and how to fix it.", f.title),
-        None => tr(
-            "Composición y codificación en la GPU.\nHaz clic para ver los detalles.",
-            "Compositing and encoding on the GPU.\nClick for details.",
-        )
-        .to_string(),
+        Some(f) => tr!("ui.gpu.click_to_see_why_and", { title: f.title }),
+        None => tr!("ui.gpu.compositing_and_encoding_on_the").to_string(),
     };
     let main = main.clone();
     h_flex()
@@ -105,9 +101,8 @@ fn panel_body(main: &Entity<MainView>, cx: &App) -> Div {
     let level = gpu::level(&found);
     let theme = cx.theme();
     let summary = match level {
-        Level::Ok => tr("Todo se procesa en la GPU", "Everything runs on the GPU").to_string(),
-        _ if found.len() == 1 => tr("Hay 1 aviso", "1 warning").to_string(),
-        _ => trf!("Hay {} avisos", "{} warnings", found.len()),
+        Level::Ok => tr!("ui.gpu.everything_runs_on_the_gpu").to_string(),
+        _ => tr!("ui.gpu.warnings", { count: found.len() }),
     };
     v_flex()
         .gap_4()
@@ -128,10 +123,7 @@ fn panel_body(main: &Entity<MainView>, cx: &App) -> Div {
             div()
                 .text_xs()
                 .text_color(theme.muted_foreground)
-                .child(tr(
-                    "Captura, composición, preview y codificación comparten buffers de GPU (IOSurface): el vídeo no pasa por la CPU mientras todo esté en verde.",
-                    "Capture, compositing, preview and encoding share GPU buffers (IOSurface): video never goes through the CPU while everything is green.",
-                )),
+                .child(tr!("ui.gpu.capture_compositing_preview_and_encoding")),
         )
 }
 
@@ -150,21 +142,25 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
     };
     let (composition, composition_level) = match &s.gpu.renderer {
         Renderer::Metal { name, .. } => (format!("Metal · {name}"), Level::Ok),
-        Renderer::Pending => (tr("Sin componer todavía", "Not compositing yet").into(), Level::Ok),
-        Renderer::Failed => (tr("Sin GPU: no se pudo crear el dispositivo Metal", "No GPU: could not create the Metal device").into(), Level::Bad),
+        Renderer::Pending => (tr!("ui.gpu.not_compositing_yet").into(), Level::Ok),
+        Renderer::Failed => (tr!("ui.gpu.no_gpu_could_not_create").into(), Level::Bad),
     };
     let encoder_rows: Vec<Div> = if s.encoders.is_empty() {
         let level = if configured == EncoderKind::H264Software { Level::Warn } else { Level::Ok };
-        let value = trf!("{} · al emitir o grabar", "{} · when streaming or recording", encoder_name(configured, None));
-        vec![row(tr("Codificación", "Encoding"), value, Some(level))]
+        let value = tr!("ui.gpu.when_streaming_or_recording", { encoder: encoder_name(configured, None) });
+        vec![row(
+            tr!("ui.gpu.encoding"),
+            value,
+            Some(level),
+        )]
     } else {
         s.encoders
             .iter()
             .map(|e| {
                 let label = if s.encoders.len() > 1 && e.canvas == crate::config::Canvas::Vertical {
-                    tr("Codificación (vertical)", "Encoding (vertical)")
+                    tr!("ui.gpu.encoding_vertical")
                 } else {
-                    tr("Codificación", "Encoding")
+                    tr!("ui.gpu.encoding")
                 };
                 let value = match &e.detail {
                     Some(detail) => format!("{detail} · {}", encoder_name(e.kind, Some(e))),
@@ -175,29 +171,48 @@ fn stages(s: &Stats, configured: EncoderKind, cx: &App) -> Div {
             .collect()
     };
     let usage = match (s.gpu.utilization, s.gpu.utilization_avg) {
-        (Some(u), Some(avg)) => (trf!("{u:.0} % en todo el sistema", "{u:.0}% system-wide"), Some(if avg >= gpu::BUSY_PERCENT { Level::Warn } else { Level::Ok })),
-        _ => (tr("No disponible", "Not available").to_string(), None),
+        (Some(u), Some(avg)) => (
+            tr!("ui.gpu.system_wide", { u: Percent::new(u.into(), 0) }),
+            Some(if avg >= gpu::BUSY_PERCENT { Level::Warn } else { Level::Ok }),
+        ),
+        _ => (tr!("ui.gpu.not_available").to_string(), None),
     };
     let thermal = match s.gpu.thermal {
         Thermal::Nominal => ("Normal", Level::Ok),
-        Thermal::Fair => (tr("Algo elevada", "Slightly elevated"), Level::Ok),
-        Thermal::Serious => (tr("Alta: macOS reduce el rendimiento", "High: macOS reduces performance"), Level::Warn),
-        Thermal::Critical => (tr("Crítica: macOS reduce mucho el rendimiento", "Critical: macOS greatly reduces performance"), Level::Bad),
+        Thermal::Fair => (tr!("ui.gpu.slightly_elevated"), Level::Ok),
+        Thermal::Serious => (tr!("ui.gpu.high_macos_reduces_performance"), Level::Warn),
+        Thermal::Critical => (tr!("ui.gpu.critical_macos_greatly_reduces_performance"), Level::Bad),
     };
     v_flex()
         .text_sm()
-        .child(row(tr("Composición", "Compositing"), composition, Some(composition_level)))
+        .child(row(
+            tr!("ui.gpu.compositing"),
+            composition,
+            Some(composition_level),
+        ))
         .child(row(
             "Preview",
-            tr("Reescalado en la GPU desde la composición", "Scaled on the GPU from the composite").into(),
+            tr!("ui.gpu.scaled_on_the_gpu_from").into(),
             Some(composition_level),
         ))
         .children(encoder_rows)
-        .child(row(tr("Uso de GPU", "GPU usage"), usage.0, usage.1))
-        .child(row(tr("Temperatura", "Temperature"), thermal.0.into(), Some(thermal.1)))
         .child(row(
-            tr("Bajo consumo", "Low Power Mode"),
-            if s.gpu.low_power_mode { tr("Activado", "On").into() } else { tr("Desactivado", "Off").into() },
+            tr!("ui.gpu.gpu_usage"),
+            usage.0,
+            usage.1,
+        ))
+        .child(row(
+            tr!("ui.gpu.temperature"),
+            thermal.0.into(),
+            Some(thermal.1),
+        ))
+        .child(row(
+            tr!("ui.gpu.low_power_mode"),
+            if s.gpu.low_power_mode {
+                tr!("ui.gpu.on").into()
+            } else {
+                tr!("ui.gpu.off").into()
+            },
             Some(if s.gpu.low_power_mode { Level::Warn } else { Level::Ok }),
         ))
 }
@@ -206,12 +221,12 @@ fn encoder_name(kind: EncoderKind, status: Option<&EncoderStatus>) -> String {
     let base = match kind {
         EncoderKind::H264Hardware => "VideoToolbox H.264",
         EncoderKind::HevcHardware => "VideoToolbox HEVC",
-        EncoderKind::H264Software => tr("VideoToolbox H.264 por software (CPU)", "VideoToolbox H.264 software (CPU)"),
+        EncoderKind::H264Software => tr!("ui.gpu.videotoolbox_h_264_software_cpu"),
     };
     match (kind, status.and_then(|s| s.hardware)) {
         (EncoderKind::H264Software, _) => base.into(),
         (_, Some(true)) => format!("{base} · hardware (Media Engine)"),
-        (_, Some(false)) => trf!("{base} · ¡en la CPU!", "{base} · on the CPU!"),
+        (_, Some(false)) => tr!("ui.gpu.on_the_cpu", { base }),
         (_, None) => format!("{base} · hardware"),
     }
 }
@@ -230,13 +245,16 @@ fn finding_card(ix: usize, f: Finding, main: &Entity<MainView>, cx: &App) -> Div
     let action = f.action.map(|fix| {
         let main = main.clone();
         let (label, icon) = match fix {
-            Fix::UseHardwareEncoder => (tr("Usar H.264 por hardware", "Use hardware H.264"), IconName::Cpu),
-            Fix::OpenBatterySettings => (tr("Abrir ajustes de batería", "Open battery settings"), IconName::ExternalLink),
-            Fix::OpenVideoSettings => (tr("Ajustes de vídeo", "Video settings"), IconName::Settings),
+            Fix::UseHardwareEncoder => (tr!("ui.gpu.use_hardware_h_264"), IconName::Cpu),
+            Fix::OpenBatterySettings => (tr!("ui.gpu.open_battery_settings"), IconName::ExternalLink),
+            Fix::OpenVideoSettings => (tr!("ui.gpu.video_settings"), IconName::Settings),
         };
-        Button::new(("gpu-fix", ix)).small().outline().icon(icon).label(label).on_click(move |_, window, cx| {
-            apply(fix, &main, window, cx)
-        })
+        Button::new(("gpu-fix", ix))
+            .small()
+            .outline()
+            .icon(icon)
+            .label(label)
+            .on_click(move |_, window, cx| apply(fix, &main, window, cx))
     });
     v_flex()
         .gap_1()
@@ -254,12 +272,7 @@ fn finding_card(ix: usize, f: Finding, main: &Entity<MainView>, cx: &App) -> Div
                 .child(f.title),
         )
         .child(div().text_xs().child(f.why))
-        .child(
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(trf!("Qué hacer: {}", "What to do: {}", f.fix)),
-        )
+        .child(div().text_xs().text_color(theme.muted_foreground).child(tr!("ui.gpu.what_to_do", { fix: f.fix })))
         .when_some(action, |el, button| el.child(h_flex().pt_1().child(button)))
 }
 

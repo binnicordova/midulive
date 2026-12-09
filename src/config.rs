@@ -1,6 +1,6 @@
 //! Configuración persistente: escenas, fuentes, destinos y ajustes de salida.
 
-use crate::i18n::tr;
+use crate::i18n::Text;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -54,7 +54,7 @@ impl Platform {
             Platform::Instagram => "Instagram",
             Platform::TikTok => "TikTok",
             Platform::X => "X",
-            Platform::Custom => tr("RTMP personalizado", "Custom RTMP"),
+            Platform::Custom => tr!("config.custom_rtmp"),
         }
     }
 
@@ -73,28 +73,13 @@ impl Platform {
 
     pub fn hint(self) -> &'static str {
         match self {
-            Platform::YouTube => tr(
-                "YouTube Studio → Emitir en directo → Clave de emisión",
-                "YouTube Studio → Go live → Stream key",
-            ),
-            Platform::Twitch => tr(
-                "Panel de control del creador → Configuración → Emisión",
-                "Creator Dashboard → Settings → Stream",
-            ),
+            Platform::YouTube => tr!("config.youtube_studio_go_live_stream"),
+            Platform::Twitch => tr!("config.creator_dashboard_settings_stream"),
             Platform::Kick => "Dashboard → Settings → Stream URL & Key",
-            Platform::Instagram => tr(
-                "Instagram web → Crear → Vídeo en directo → Clave de stream",
-                "Instagram web → Create → Live video → Stream key",
-            ),
-            Platform::TikTok => tr(
-                "TikTok LIVE Studio / LIVE Producer → URL del servidor y clave (requiere acceso RTMP)",
-                "TikTok LIVE Studio / LIVE Producer → Server URL and key (requires RTMP access)",
-            ),
-            Platform::X => tr(
-                "Media Studio → Producer → Sources → RTMP (requiere Premium)",
-                "Media Studio → Producer → Sources → RTMP (requires Premium)",
-            ),
-            Platform::Custom => tr("Cualquier servidor RTMP o RTMPS", "Any RTMP or RTMPS server"),
+            Platform::Instagram => tr!("config.instagram_web_create_live_video"),
+            Platform::TikTok => tr!("config.tiktok_live_studio_live_producer"),
+            Platform::X => tr!("config.media_studio_producer_sources_rtmp"),
+            Platform::Custom => tr!("config.any_rtmp_or_rtmps_server"),
         }
     }
 
@@ -297,8 +282,8 @@ impl RateControl {
     pub const ALL: [RateControl; 2] = [RateControl::Cbr, RateControl::Abr];
     pub fn label(self) -> &'static str {
         match self {
-            RateControl::Cbr => tr("CBR (constante)", "CBR (constant)"),
-            RateControl::Abr => tr("ABR (medio)", "ABR (average)"),
+            RateControl::Cbr => tr!("config.cbr_constant"),
+            RateControl::Abr => tr!("config.abr_average"),
         }
     }
 }
@@ -320,9 +305,9 @@ impl RecordQuality {
 
     pub fn label(self) -> &'static str {
         match self {
-            RecordQuality::SameAsStream => tr("Igual que la emisión", "Same as stream"),
-            RecordQuality::High => tr("Alta calidad (recomendado)", "High quality (recommended)"),
-            RecordQuality::Indistinguishable => tr("Calidad muy alta (archivos grandes)", "Very high quality (large files)"),
+            RecordQuality::SameAsStream => tr!("config.same_as_stream"),
+            RecordQuality::High => tr!("config.high_quality_recommended"),
+            RecordQuality::Indistinguishable => tr!("config.very_high_quality_large_files"),
         }
     }
 
@@ -366,8 +351,8 @@ impl RecordCodec {
 
     pub fn label(self) -> &'static str {
         match self {
-            RecordCodec::Hevc => tr("HEVC (H.265, recomendado)", "HEVC (H.265, recommended)"),
-            RecordCodec::H264 => tr("H.264 (máxima compatibilidad)", "H.264 (maximum compatibility)"),
+            RecordCodec::Hevc => tr!("config.hevc_h_265_recommended"),
+            RecordCodec::H264 => tr!("config.h_264_maximum_compatibility"),
         }
     }
 
@@ -395,25 +380,25 @@ impl Default for VideoSettings {
     }
 }
 
-/// Resoluciones del lienzo con su nombre en español y en inglés. `iter()` da
+/// Resoluciones del lienzo con su nombre en cada idioma. `iter()` da
 /// `(ancho, alto, nombre)` con el nombre en el idioma actual.
 #[derive(Clone, Copy)]
-pub struct Resolutions(&'static [(u32, u32, &'static str, &'static str)]);
+pub struct Resolutions(&'static [(u32, u32, Text)]);
 
 impl Resolutions {
     pub fn iter(self) -> impl Iterator<Item = (&'static u32, &'static u32, &'static str)> {
-        self.0.iter().map(|(w, h, es, en)| (w, h, tr(es, en)))
+        self.0.iter().map(|(w, h, name)| (w, h, name.current()))
     }
 }
 
 pub const RESOLUTIONS: Resolutions = Resolutions(&[
-    (1280, 720, "1280×720 (720p)", "1280×720 (720p)"),
-    (1920, 1080, "1920×1080 (1080p)", "1920×1080 (1080p)"),
-    (2560, 1440, "2560×1440 (1440p)", "2560×1440 (1440p)"),
-    (3840, 2160, "3840×2160 (4K)", "3840×2160 (4K)"),
-    (720, 1280, "720×1280 (vertical 720p)", "720×1280 (vertical 720p)"),
-    (1080, 1920, "1080×1920 (vertical 1080p)", "1080×1920 (vertical 1080p)"),
-    (1080, 1080, "1080×1080 (cuadrado)", "1080×1080 (square)"),
+    (1280, 720, Text::same("1280×720 (720p)")),
+    (1920, 1080, Text::same("1920×1080 (1080p)")),
+    (2560, 1440, Text::same("2560×1440 (1440p)")),
+    (3840, 2160, Text::same("3840×2160 (4K)")),
+    (720, 1280, Text::same("720×1280 (vertical 720p)")),
+    (1080, 1920, Text::same("1080×1920 (vertical 1080p)")),
+    (1080, 1080, tr_text!("config.1080_1080_square")),
 ]);
 
 pub const FRAME_RATES: [u32; 5] = [24, 25, 30, 50, 60];
@@ -456,9 +441,9 @@ impl TransitionKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            TransitionKind::Cut => tr("Corte", "Cut"),
-            TransitionKind::Fade => tr("Fundido", "Fade"),
-            TransitionKind::FadeToBlack => tr("Fundido a negro", "Fade to black"),
+            TransitionKind::Cut => tr!("config.cut"),
+            TransitionKind::Fade => tr!("config.fade"),
+            TransitionKind::FadeToBlack => tr!("config.fade_to_black"),
         }
     }
 }
@@ -594,10 +579,10 @@ impl CountdownFont {
         [CountdownFont::System, CountdownFont::Rounded, CountdownFont::Serif, CountdownFont::Mono];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownFont::System => tr("Sistema", "System"),
-            CountdownFont::Rounded => tr("Redondeada", "Rounded"),
+            CountdownFont::System => tr!("config.system"),
+            CountdownFont::Rounded => tr!("config.rounded"),
             CountdownFont::Serif => "Serif",
-            CountdownFont::Mono => tr("Monoespaciada", "Monospaced"),
+            CountdownFont::Mono => tr!("config.monospaced"),
         }
     }
 }
@@ -616,10 +601,10 @@ impl CountdownWeight {
         [CountdownWeight::Regular, CountdownWeight::Semibold, CountdownWeight::Bold, CountdownWeight::Black];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownWeight::Regular => tr("Normal", "Regular"),
-            CountdownWeight::Semibold => tr("Seminegrita", "Semibold"),
-            CountdownWeight::Bold => tr("Negrita", "Bold"),
-            CountdownWeight::Black => tr("Extra negrita", "Black"),
+            CountdownWeight::Regular => tr!("config.regular"),
+            CountdownWeight::Semibold => tr!("config.semibold"),
+            CountdownWeight::Bold => tr!("config.bold"),
+            CountdownWeight::Black => tr!("config.black"),
         }
     }
 }
@@ -643,10 +628,10 @@ impl CountdownFormat {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            CountdownFormat::Auto => tr("Automático", "Automatic"),
+            CountdownFormat::Auto => tr!("config.automatic"),
             CountdownFormat::HoursMinutesSeconds => "HH:MM:SS",
             CountdownFormat::MinutesSeconds => "MM:SS",
-            CountdownFormat::Seconds => tr("Segundos", "Seconds"),
+            CountdownFormat::Seconds => tr!("common.seconds"),
         }
     }
 
@@ -919,9 +904,9 @@ impl Mask {
 
     pub fn label(self) -> &'static str {
         match self {
-            Mask::None => tr("Rectangular", "Rectangle"),
-            Mask::Rounded => tr("Esquinas redondeadas", "Rounded corners"),
-            Mask::Circle => tr("Círculo", "Circle"),
+            Mask::None => tr!("config.rectangle"),
+            Mask::Rounded => tr!("config.rounded_corners"),
+            Mask::Circle => tr!("config.circle"),
         }
     }
 }
@@ -1028,7 +1013,7 @@ impl ChatPlatforms {
 
     pub fn label(self) -> &'static str {
         match self {
-            ChatPlatforms::Both => tr("Ambos", "Both"),
+            ChatPlatforms::Both => tr!("config.both"),
             ChatPlatforms::Twitch => "Twitch",
             ChatPlatforms::YouTube => "YouTube",
         }
@@ -1058,8 +1043,8 @@ impl ChatBackground {
 
     pub fn label(self) -> &'static str {
         match self {
-            ChatBackground::None => tr("Sin fondo", "No background"),
-            ChatBackground::Bubbles => tr("Burbujas", "Bubbles"),
+            ChatBackground::None => tr!("common.no_background"),
+            ChatBackground::Bubbles => tr!("common.bubbles"),
             ChatBackground::Panel => "Panel",
         }
     }
@@ -1278,18 +1263,18 @@ impl SourceKind {
 
     pub fn type_label(&self) -> &'static str {
         match self {
-            SourceKind::Display { .. } => tr("Pantalla", "Screen"),
-            SourceKind::Window { .. } => tr("Ventana", "Window"),
-            SourceKind::Camera { .. } => tr("Cámara", "Camera"),
-            SourceKind::Image { .. } => tr("Imagen", "Image"),
-            SourceKind::Video { .. } => tr("Vídeo", "Video"),
+            SourceKind::Display { .. } => tr!("config.screen"),
+            SourceKind::Window { .. } => tr!("config.window"),
+            SourceKind::Camera { .. } => tr!("common.camera"),
+            SourceKind::Image { .. } => tr!("common.image"),
+            SourceKind::Video { .. } => tr!("common.video"),
             SourceKind::Color { .. } => "Color",
-            SourceKind::Text { .. } => tr("Texto", "Text"),
-            SourceKind::Countdown(_) => tr("Cuenta atrás", "Countdown"),
-            SourceKind::Chat(_) => tr("Chat individual", "Chat message"),
+            SourceKind::Text { .. } => tr!("common.text"),
+            SourceKind::Countdown(_) => tr!("common.countdown"),
+            SourceKind::Chat(_) => tr!("common.chat_message"),
             SourceKind::ChatFeed(_) => "Chat",
-            SourceKind::Browser(_) => tr("Navegador", "Browser"),
-            SourceKind::TwitchAlerts(_) => tr("Alertas de Twitch", "Twitch alerts"),
+            SourceKind::Browser(_) => tr!("common.browser"),
+            SourceKind::TwitchAlerts(_) => tr!("common.twitch_alerts"),
         }
     }
 }
@@ -1731,7 +1716,7 @@ pub struct UiSettings {
 
 impl Default for Config {
     fn default() -> Self {
-        let scene = Scene::new(tr("Escena", "Scene"));
+        let scene = Scene::new(tr!("config.scene"));
         let active_scene = scene.id;
         Self {
             video: VideoSettings::default(),
@@ -1836,7 +1821,7 @@ impl Config {
             crop.bottom = finite_clamp(crop.bottom, 0.0, 0.0, 32768.0);
         }
         if self.scenes.is_empty() {
-            self.scenes.push(Scene::new(tr("Escena", "Scene")));
+            self.scenes.push(Scene::new(tr!("config.scene")));
         }
         self.video.fps = self.video.fps.clamp(1, 120);
         self.video.width = self.video.width.clamp(160, 7680) & !1;
@@ -2057,7 +2042,7 @@ impl Config {
             let SourceKind::Chat(style) = &mut source.kind else { continue };
             // El nombre que se le ponía antes.
             if source.name == "Mensaje del chat" {
-                source.name = tr("Chat individual", "Chat message").into();
+                source.name = tr!("common.chat_message").into();
             }
             if style.size == ChatOverlayStyle::OLD_SIZE {
                 style.size = ChatOverlayStyle::SIZE;

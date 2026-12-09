@@ -12,7 +12,6 @@ use crate::engine::gpu::EncoderStatus;
 use crate::engine::output::{BroadcastOptions, Broadcaster, DestState};
 use crate::engine::video_encoder::{KeyframeClock, KeyframeRequester, VideoEncoder, VideoEncoderConfig};
 use crate::engine::{DestStats, Stats};
-use crate::i18n::tr;
 use anyhow::{Context, Result};
 use parking_lot::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -257,7 +256,7 @@ impl Engine {
         let _init = self.inner.pipeline_init.lock();
         let fps = config.video.fps.max(1);
         let out = &config.output;
-        let first = plan.tracks.first().context(tr("Twitch no ha devuelto calidades", "Twitch returned no quality levels"))?;
+        let first = plan.tracks.first().context(tr!("engine.core.enhanced_session.twitch_returned_no_quality_levels"))?;
         let first_div = first.divisor.max(1);
         let hub = Arc::new(Hub {
             interleaver: Some(Mutex::new(Interleaver::new(plan.tracks.len()))),
@@ -300,7 +299,7 @@ impl Engine {
                 keyframes.clone(),
             )
             .with_context(|| {
-                trf!("No se pudo crear el codificador de {}×{}", "Could not create the {}×{} encoder", t.width, t.height)
+                tr!("engine.core.enhanced_session.could_not_create_the_encoder", { width: t.width, height: t.height })
             })?;
             sizes[ix(t.canvas)] = Some(match t.canvas {
                 Canvas::Main => (config.video.width, config.video.height),

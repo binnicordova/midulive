@@ -2,7 +2,6 @@
 //! conexión que lee y escribe; se reconecta solo con espera creciente.
 
 use super::api::Client;
-use crate::i18n::tr;
 use anyhow::{Result, anyhow, bail};
 use crossbeam_channel::{Receiver, Sender};
 use std::io::{ErrorKind, Read, Write};
@@ -177,7 +176,7 @@ pub fn connect(client: Arc<Client>, login: String, events: async_channel::Sender
         });
     if let Err(e) = spawned {
         log::error!("Chat de Twitch: no se pudo crear su hilo: {e}");
-        let _ = report.try_send(ChatEvent::Status(ChatStatus::Disconnected(trf!("sin hilo para el chat: {e}", "could not start the chat thread: {e}"))));
+        let _ = report.try_send(ChatEvent::Status(ChatStatus::Disconnected(tr!("common.could_not_start_the_chat", { e }))));
     }
     handle
 }
@@ -218,7 +217,7 @@ fn session(
             sent = true;
         }
         match ping_sent {
-            Some(at) if at.elapsed() >= PONG_WAIT => bail!("{}", tr("El chat dejó de responder", "The chat stopped responding")),
+            Some(at) if at.elapsed() >= PONG_WAIT => bail!("{}", tr!("twitch.chat.the_chat_stopped_responding")),
             Some(_) => {}
             None if last_data.elapsed() >= PING_AFTER || (sent && last_data.elapsed() >= PING_AFTER_SEND) => {
                 stream.write_all(b"PING :midulive\r\n")?;
@@ -232,7 +231,9 @@ fn session(
             let buffered = stream
                 .conn
                 .process_new_packets()
-                .map_err(|e| anyhow!(e).context(tr("Conexión del chat perdida", "Chat connection lost")))?
+                .map_err(|e| {
+                    anyhow!(e).context(tr!("twitch.chat.chat_connection_lost"))
+                })?
                 .plaintext_bytes_to_read()
                 > 0;
             let left = match ping_sent {
@@ -245,7 +246,7 @@ fn session(
             }
         }
         match stream.read(&mut buf) {
-            Ok(0) => bail!("{}", tr("El servidor de chat cerró la conexión", "The chat server closed the connection")),
+            Ok(0) => bail!("{}", tr!("twitch.chat.the_chat_server_closed_the")),
             Ok(n) => {
                 last_data = Instant::now();
                 ping_sent = None;
@@ -254,7 +255,7 @@ fn session(
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
                 continue;
             }
-            Err(e) => return Err(anyhow!(e).context(tr("Conexión del chat perdida", "Chat connection lost"))),
+            Err(e) => return Err(anyhow!(e).context(tr!("twitch.chat.chat_connection_lost"))),
         }
         let mut consumed = 0;
         let mut action_result = Ok(());
@@ -279,14 +280,9 @@ fn session(
                     // «Login authentication failed» / «Improperly formatted auth»: token caducado.
                     let text = msg.trailing.unwrap_or_default();
                     if text.to_lowercase().contains("auth") {
-                        action_result = client
-                            .refresh(generation)
-                            .and_then(|()| {
-                                Err(anyhow!(tr(
-                                    "Autenticación del chat rechazada; se reintenta con un token nuevo",
-                                    "Chat authentication rejected; retrying with a new token",
-                                )))
-                            });
+                        action_result = client.refresh(generation).and_then(|()| {
+                            Err(anyhow!(tr!("twitch.chat.chat_authentication_rejected_retrying_with")))
+                        });
                         break;
                     }
                     let _ = events.send_blocking(ChatEvent::Notice(text));
@@ -306,7 +302,7 @@ fn session(
             return Ok(());
         }
         if pending.len() > 64 * 1024 {
-            bail!("{}", tr("Línea IRC demasiado larga", "IRC line too long"));
+            bail!("{}", tr!("twitch.chat.irc_line_too_long"));
         }
     }
 }
@@ -439,57 +435,51 @@ fn notice(msg: &IrcMessage) -> (NoticeKind, String) {
     let param = |name: &str| msg.tag(&format!("msg-param-{name}"));
     let count = |name: &str| param(name).and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
     match msg.tag("msg-id").unwrap_or_default() {
-        "announcement" => (NoticeKind::Announcement, tr("Anuncio", "Announcement").into()),
+        "announcement" => (NoticeKind::Announcement, tr!("twitch.chat.announcement").into()),
         id @ ("sub" | "resub") => {
             let plan = match param("sub-plan") {
-                Some("Prime") => tr("Suscripción con Prime", "Prime subscription"),
-                Some("2000") => tr("Suscripción de nivel 2", "Tier 2 subscription"),
-                Some("3000") => tr("Suscripción de nivel 3", "Tier 3 subscription"),
-                _ => tr("Suscripción", "Subscription"),
+                Some("Prime") => tr!("twitch.chat.prime_subscription"),
+                Some("2000") => tr!("twitch.chat.tier_2_subscription"),
+                Some("3000") => tr!("twitch.chat.tier_3_subscription"),
+                _ => tr!("twitch.chat.subscription"),
             };
             let months = count("cumulative-months");
-            let text = if months > 1 { trf!("{plan} · {months} meses", "{plan} · {months} months") } else { plan.into() };
+            let text = if months > 1 {
+                tr!("twitch.chat.months", { plan, months })
+            } else {
+                plan.into()
+            };
             (NoticeKind::Subscription { renewal: id == "resub" }, text)
         }
         "subgift" => {
             let to = param("recipient-display-name").or_else(|| param("recipient-user-name"));
             let bundled = param("community-gift-id").is_some();
             let text = match to {
-                Some(to) => trf!("Regala una suscripción a {to}", "Gifts a subscription to {to}"),
-                None => tr("Regala una suscripción", "Gifts a subscription").into(),
+                Some(to) => tr!("twitch.chat.gifts_a_subscription_to", { to }),
+                None => tr!("twitch.chat.gifts_a_subscription").into(),
             };
             (NoticeKind::Gift { bundled }, text)
         }
         "submysterygift" => {
-            let text = match count("mass-gift-count") {
-                1 => tr("Regala 1 suscripción", "Gifts 1 subscription").into(),
-                n => trf!("Regala {n} suscripciones", "Gifts {n} subscriptions"),
-            };
+            let text = tr!("twitch.chat.gifts_subscriptions", { n: count("mass-gift-count") });
             (NoticeKind::Gift { bundled: false }, text)
         }
         "raid" => {
-            let text = match count("viewerCount") {
-                1 => tr("Raid con 1 espectador", "Raid with 1 viewer").into(),
-                n => trf!("Raid con {n} espectadores", "Raid with {n} viewers"),
-            };
+            let text = tr!("twitch.chat.raid_with_viewers", { n: count("viewerCount") });
             (NoticeKind::Raid, text)
         }
         "viewermilestone" if param("category") == Some("watch-streak") => {
-            let text = match count("value") {
-                1 => tr("Racha de 1 directo", "1-stream watch streak").into(),
-                n => trf!("Racha de {n} directos", "{n}-stream watch streak"),
-            };
+            let text = tr!("twitch.chat.stream_watch_streak", { n: count("value") });
             (NoticeKind::Streak, text)
         }
         // El resto, como lo cuenta Twitch (en inglés).
-        _ => (NoticeKind::Other, msg.tag("system-msg").unwrap_or(tr("Aviso", "Notice")).to_string()),
+        _ => (NoticeKind::Other, msg.tag("system-msg") .unwrap_or(tr!("twitch.chat.notice")).to_string()),
     }
 }
 
 fn to_event(msg: &IrcMessage, channel: &str) -> Option<ChatEvent> {
-    let display_name = |msg: &IrcMessage| {
-        msg.tag("display-name").map(str::to_string).or_else(|| msg.nick.clone()).unwrap_or_default()
-    };
+    let display_name =
+        |msg: &IrcMessage| msg.tag("display-name").map(str::to_string).or_else(|| msg.nick.clone()).unwrap_or_default();
     match msg.command.as_str() {
         "JOIN" if msg.nick.as_deref() == Some(channel) => Some(ChatEvent::Status(ChatStatus::Connected)),
         "PRIVMSG" => {

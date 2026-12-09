@@ -30,7 +30,7 @@
 - **Camera background removal** without a green screen, on the Neural Engine.
 - **Recording** to MP4 straight from the stream, no second encode. The file stays playable even if your Mac loses power.
 - **Built for long streams**: adaptive bitrate when your upload struggles, and cameras, mics and captures that recover by themselves.
-- In **English and Spanish**.
+- In **English, Spanish, French, Portuguese, Russian, German and Japanese**. It starts in your Mac's language and you can switch it in Settings → General. Icon-only buttons have VoiceOver labels.
 
 ## Light by design
 

@@ -1,7 +1,6 @@
 //! Cliente HTTPS mínimo (HTTP/1.1, una petición por conexión) sobre el mismo
 //! rustls que usa RTMPS. Suficiente para la API de Twitch, sin dependencias nuevas.
 
-use crate::i18n::tr;
 use anyhow::{Context, Result, anyhow, bail};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -22,7 +21,7 @@ impl Response {
     }
 
     pub fn json<T: serde::de::DeserializeOwned>(&self) -> Result<T> {
-        serde_json::from_slice(&self.body).context(tr("Respuesta JSON inesperada", "Unexpected JSON response"))
+        serde_json::from_slice(&self.body).context(tr!("twitch.http.unexpected_json_response"))
     }
 
     /// El campo `message` de los errores de Twitch, o el cuerpo tal cual.
@@ -41,7 +40,7 @@ impl Response {
 pub fn download(url: &str) -> Result<Vec<u8>> {
     let resp = request("GET", url, &[], Body::None)?;
     if !resp.ok() {
-        bail!("{}", trf!("Descarga fallida ({}): {url}", "Download failed ({}): {url}", resp.status));
+        bail!("{}", tr!("twitch.http.download_failed", { status: resp.status, url }));
     }
     Ok(resp.body)
 }
@@ -52,8 +51,12 @@ pub fn tls_connect(
     port: u16,
     timeout: Duration,
 ) -> Result<rustls::StreamOwned<rustls::ClientConnection, TcpStream>> {
-    let addrs: Vec<_> =
-        (host, port).to_socket_addrs().with_context(|| trf!("No se pudo resolver {host}", "Could not resolve {host}"))?.collect();
+    let addrs: Vec<_> = (host, port)
+        .to_socket_addrs()
+        .with_context(|| {
+            tr!("common.could_not_resolve", { host })
+        })?
+        .collect();
     let mut last_err = None;
     let per_addr = if addrs.len() > 1 { timeout.min(Duration::from_secs(4)) } else { timeout };
     let deadline = std::time::Instant::now() + timeout;
@@ -67,31 +70,36 @@ pub fn tls_connect(
             TcpStream::connect_timeout(addr, per_addr.min(left)).map_err(|e| last_err = Some(e)).ok()
         })
         .ok_or_else(|| {
-            let reason = last_err.map(|e| e.to_string()).unwrap_or_else(|| tr("sin direcciones", "no addresses").into());
-            anyhow!(trf!("No se pudo conectar a {host}:{port} ({reason})", "Could not connect to {host}:{port} ({reason})"))
+            let reason = last_err.map(|e| e.to_string()).unwrap_or_else(|| {
+                tr!("common.no_addresses").into()
+            });
+            anyhow!(tr!("twitch.http.could_not_connect_to", { host, port, reason }))
         })?;
     sock.set_nodelay(true).ok();
     sock.set_read_timeout(Some(timeout))?;
     sock.set_write_timeout(Some(timeout))?;
-    let name = rustls::pki_types::ServerName::try_from(host.to_string())
-        .map_err(|_| anyhow!(tr("Nombre de servidor inválido para TLS", "Invalid server name for TLS")))?;
+    let name = rustls::pki_types::ServerName::try_from(host.to_string()).map_err(|_| {
+        anyhow!(tr!("common.invalid_server_name_for_tls"))
+    })?;
     let conn = rustls::ClientConnection::new(crate::engine::rtmp::tls_config(), name)?;
     Ok(rustls::StreamOwned::new(conn, sock))
 }
 
 /// `https://host[:puerto]/ruta?consulta` → (host, puerto, "/ruta?consulta").
 fn split_url(url: &str) -> Result<(&str, u16, &str)> {
-    let rest = url.strip_prefix("https://").ok_or_else(|| anyhow!(tr("Sólo se admiten URLs https", "Only https URLs are supported")))?;
+    let rest = url.strip_prefix("https://").ok_or_else(|| {
+        anyhow!(tr!("twitch.http.only_https_urls_are_supported"))
+    })?;
     let (authority, path) = match rest.find('/') {
         Some(ix) => rest.split_at(ix),
         None => (rest, "/"),
     };
     let (host, port) = match authority.rsplit_once(':') {
-        Some((host, port)) => (host, port.parse().context(tr("Puerto inválido", "Invalid port"))?),
+        Some((host, port)) => (host, port.parse().context(tr!("common.invalid_port"))?),
         None => (authority, 443),
     };
     if host.is_empty() {
-        bail!("{}", tr("URL sin servidor", "URL without a server"));
+        bail!("{}", tr!("twitch.http.url_without_a_server"));
     }
     Ok((host, port, path))
 }
@@ -163,11 +171,11 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
             if parsed_head.is_none() {
                 if let Some(h) = parse_head(&buf)? {
                     if h.content_length.is_some_and(|len| len > MAX_RESPONSE) {
-                        bail!("{}", tr("Respuesta demasiado grande", "Response too large"));
+                        bail!("{}", tr!("twitch.http.response_too_large"));
                     }
                     parsed_head = Some(h);
                 } else if buf.len() > 64 * 1024 {
-                    bail!("{}", tr("Cabeceras HTTP demasiado grandes", "HTTP headers too large"));
+                    bail!("{}", tr!("twitch.http.http_headers_too_large"));
                 }
             }
             if let Some(h) = &parsed_head
@@ -176,7 +184,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                 break (response, h.location.clone());
             }
             if buf.len() > MAX_RESPONSE + 64 * 1024 {
-                bail!("{}", tr("Respuesta demasiado grande", "Response too large"));
+                bail!("{}", tr!("twitch.http.response_too_large"));
             }
             match stream.read(&mut chunk) {
                 Ok(0) => break (parse_response_eof(&buf)?, parsed_head.and_then(|h| h.location)),
@@ -185,7 +193,11 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
                 Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                     break (parse_response_eof(&buf)?, parsed_head.and_then(|h| h.location));
                 }
-                Err(e) => return Err(e).with_context(|| trf!("Error leyendo de {host}", "Error reading from {host}")),
+                Err(e) => {
+                    return Err(e).with_context(|| {
+                        tr!("twitch.http.error_reading_from", { host })
+                    });
+                }
             }
         };
         if method == "GET"
@@ -201,7 +213,7 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Body) ->
         }
         return Ok(resp);
     }
-    bail!("{}", tr("Demasiadas redirecciones HTTP", "Too many HTTP redirects"))
+    bail!("{}", tr!("twitch.http.too_many_http_redirects"))
 }
 
 struct Head {
@@ -214,20 +226,18 @@ struct Head {
 
 fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
     let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else { return Ok(None) };
-    let text = std::str::from_utf8(&buf[..end]).context(tr("Cabeceras HTTP no válidas", "Invalid HTTP headers"))?;
+    let text = std::str::from_utf8(&buf[..end]).context(tr!("twitch.http.invalid_http_headers"))?;
     let mut lines = text.split("\r\n");
     let status_line = lines.next().unwrap_or_default();
-    let status = status_line
-        .split_whitespace()
-        .nth(1)
-        .and_then(|s| s.parse().ok())
-        .ok_or_else(|| anyhow!(trf!("Respuesta HTTP no válida: {status_line}", "Invalid HTTP response: {status_line}")))?;
+    let status = status_line.split_whitespace().nth(1).and_then(|s| s.parse().ok()).ok_or_else(|| {
+        anyhow!(tr!("twitch.http.invalid_http_response", { status_line }))
+    })?;
     let (mut content_length, mut chunked, mut location) = (None, false, None);
     for line in lines {
         let Some((name, value)) = line.split_once(':') else { continue };
         let value = value.trim();
         if name.eq_ignore_ascii_case("content-length") {
-            content_length = Some(value.parse().context(tr("Content-Length inválido", "Invalid Content-Length"))?);
+            content_length = Some(value.parse().context(tr!("twitch.http.invalid_content_length"))?);
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             chunked = value.to_ascii_lowercase().contains("chunked");
         } else if name.eq_ignore_ascii_case("location") && !value.is_empty() {
@@ -260,15 +270,17 @@ fn parse_response(buf: &[u8]) -> Result<Option<Response>> {
 }
 
 fn parse_response_eof(buf: &[u8]) -> Result<Response> {
-    let head = parse_head(buf)?.ok_or_else(|| anyhow!(tr("La conexión se cerró antes de recibir la respuesta", "The connection closed before the response arrived")))?;
+    let head = parse_head(buf)?.ok_or_else(|| {
+        anyhow!(tr!("twitch.http.the_connection_closed_before_the"))
+    })?;
     if let Some(resp) = finish_response(&head, buf)? {
         return Ok(resp);
     }
     if head.chunked || head.content_length.is_some() {
-        bail!("{}", tr("La conexión se cerró a mitad de la respuesta", "The connection closed in the middle of the response"));
+        bail!("{}", tr!("twitch.http.the_connection_closed_in_the"));
     }
     if buf.len() - head.body_start > MAX_RESPONSE {
-        bail!("{}", tr("Respuesta demasiado grande", "Response too large"));
+        bail!("{}", tr!("twitch.http.response_too_large"));
     }
     Ok(Response { status: head.status, body: buf[head.body_start..].to_vec() })
 }
@@ -287,25 +299,28 @@ fn chunked_body(mut data: &[u8], mut out: Option<&mut Vec<u8>>) -> Result<Option
     let mut total = 0usize;
     loop {
         let Some(line_end) = data.windows(2).position(|w| w == b"\r\n") else { return Ok(None) };
-        let line = std::str::from_utf8(&data[..line_end]).context(tr("Trozo HTTP no válido", "Invalid HTTP chunk"))?;
+        let line = std::str::from_utf8(&data[..line_end]).context(tr!("twitch.http.invalid_http_chunk"))?;
         let size_text = line.split(';').next().unwrap_or_default().trim();
-        let size = usize::from_str_radix(size_text, 16).with_context(|| trf!("Tamaño de trozo inválido: {line}", "Invalid chunk size: {line}"))?;
+        let size = usize::from_str_radix(size_text, 16).with_context(|| {
+            tr!("twitch.http.invalid_chunk_size", { line })
+        })?;
         data = &data[line_end + 2..];
         if size == 0 {
             return if data.len() >= 2 { Ok(Some(total)) } else { Ok(None) };
         }
         // Un tamaño absurdo no puede desbordar la suma (y abortar la app).
-        let Some(needed) = size.checked_add(2) else { anyhow::bail!("{}", trf!("Tamaño de trozo inválido: {line}", "Invalid chunk size: {line}")) };
+        let Some(needed) = size.checked_add(2) else {
+            anyhow::bail!("{}", tr!("twitch.http.invalid_chunk_size", { line }))
+        };
         if data.len() < needed {
             return Ok(None);
         }
         if &data[size..size + 2] != b"\r\n" {
-            bail!("{}", tr("Trozo HTTP mal terminado", "HTTP chunk not properly terminated"));
+            bail!("{}", tr!("twitch.http.http_chunk_not_properly_terminated"));
         }
-        total = total
-            .checked_add(size)
-            .filter(|&t| t <= MAX_RESPONSE)
-            .ok_or_else(|| anyhow!(tr("Respuesta demasiado grande", "Response too large")))?;
+        total = total.checked_add(size).filter(|&t| t <= MAX_RESPONSE).ok_or_else(|| {
+            anyhow!(tr!("twitch.http.response_too_large"))
+        })?;
         if let Some(out) = out.as_deref_mut() {
             out.extend_from_slice(&data[..size]);
         }
